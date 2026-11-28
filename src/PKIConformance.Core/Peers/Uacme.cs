@@ -17,6 +17,9 @@ public sealed class Uacme(String TrustedRootFile) : Peer("uacme", TrustedRootFil
     /// <summary>The hook Debian ships, which writes the answers of http-01 as files.</summary>
     public const String Hook = "/usr/share/uacme/uacme.sh";
 
+    /// <summary>The hook of dns-01 Debian ships, which writes the record by nsupdate (RFC 2136) and waits until the name servers answer it.</summary>
+    public const String NSUpdateHook = "/usr/share/uacme/nsupdate.sh";
+
     #region Properties
 
     /// <summary>What <c>uacme --version</c> says.</summary>
@@ -46,6 +49,70 @@ public sealed class Uacme(String TrustedRootFile) : Peer("uacme", TrustedRootFil
 
         => Shell($"{(WellKnown is not null ? $"UACME_CHALLENGE_PATH={Quote(WellKnown)} " : "")}uacme -v -a {Quote(DirectoryURL)} -c {Quote(WslDirectory)} {Arguments}",
                  Timeout ?? TimeSpan.FromSeconds(180));
+
+    #endregion
+
+    #region ConfigureNSUpdate(DNS)
+
+    /// <summary>
+    /// A copy of Debian's <see cref="NSUpdateHook"/>, configured as its
+    /// comments say - the settings at its top - for the BIND of the test: the
+    /// server and its port, the TSIG key, and the dig it asks. Nothing else
+    /// of the hook is changed.
+    /// </summary>
+    /// <remarks>
+    /// The hook asks whether the record is there yet at each name server of
+    /// the zone, by name - "dig @ns.acme.test. ..." - which no resolver of the
+    /// bench knows (and /etc/hosts never matches with the final dot). Its dig
+    /// is therefore one that asks the BIND of the test for every server: in
+    /// the bench, every name server of the zone is that BIND.
+    /// </remarks>
+    /// <returns>The path of the copy, as the peer sees it - for -h.</returns>
+    public String ConfigureNSUpdate(Bind DNS)
+    {
+
+        var dig      = Write("dig.sh", $$"""
+                                         #!/bin/sh
+                                         # dig of the bench: every name server of the zone is the BIND of the test.
+                                         for argument do
+                                             shift
+                                             case "$argument" in
+                                                 @*) ;;
+                                                 *)  set -- "$@" "$argument" ;;
+                                             esac
+                                         done
+                                         exec dig -p {{DNS.Port}} @127.0.0.1 "$@"
+                                         """.ReplaceLineEndings("\n") + "\n");
+
+        Shell($"chmod 0755 {Quote(dig)}", TimeSpan.FromSeconds(15));
+
+        var hook     = Shell($"cat {NSUpdateHook}", TimeSpan.FromSeconds(15));
+        var settings = new Dictionary<String, String> {
+                           [ "DIG=dig"          ] = $"DIG={Quote(dig)}",
+                           [ "NSUPDATE_SERVER=" ] = $"NSUPDATE_SERVER=\"127.0.0.1 {DNS.Port}\"",
+                           [ "NSUPDATE_KEY="    ] = $"NSUPDATE_KEY={Quote(DNS.KeyFile)}"
+                       };
+
+        var lines    = hook.StdOut.Split('\n');
+
+        foreach (var (setting, value) in settings)
+        {
+
+            var index = Array.IndexOf(lines, setting);
+
+            if (!hook.Success || index < 0)
+                throw new InvalidOperationException($"{NSUpdateHook} has no line \"{setting}\" to configure:\n{hook}");
+
+            lines[index] = value;
+
+        }
+
+        var path     = Write("nsupdate.sh", String.Join('\n', lines));
+        Shell($"chmod 0755 {Quote(path)}", TimeSpan.FromSeconds(15));
+
+        return path;
+
+    }
 
     #endregion
 

@@ -10,7 +10,8 @@ namespace PKIInterop.ACMEClients.Tests;
 /// uacme - Debian 13's 1.7.6 - against the ACME server under test, its row in
 /// the matrix of PLAN.md, section 4.5: certificates by http-01 through its
 /// hook into a webroot the bench serves, of names and addresses, of every
-/// kind of key, of sixteen names and of its own CSR; account keys of both
+/// kind of key, of sixteen names and of its own CSR; dns-01 by its own hook
+/// of nsupdate, Debian's nsupdate.sh, into BIND, and a wildcard; account keys of both
 /// kinds; an external account binding; a new contact, a key rollover and a
 /// deactivated account; a forced renewal, having read the window of ARI;
 /// revocation by the account and by the certificate's key; and the
@@ -31,9 +32,9 @@ public class UacmeTests(String ServerName) : InteropFixture(ServerName)
 
     protected override String   PeerName => Uacme.Name;
 
-    private async Task<Uacme> StartUacmeAsync(ACMEServerOptions? Options = null)
+    private async Task<Uacme> StartUacmeAsync(ACMEServerOptions? Options = null, Boolean DNS = false)
     {
-        await StartAsync(Options, Webroot: true);
+        await StartAsync(Options, Webroot: true, DNS: DNS);
         TestEnvironment.TrustSystemWide(Server.TLS.RootFile);
         return Keep(new Uacme(Server.TLS.RootFile));
     }
@@ -159,6 +160,59 @@ public class UacmeTests(String ServerName) : InteropFixture(ServerName)
         var chain       = uacme.Read("own-cert.pem");
 
         AssertIssued(chain, [ "127.0.0.1" ], "EC", 256, $"{account}\n{result}\n{String.Join("\n", Directory.EnumerateFiles(uacme.Directory, "*", SearchOption.AllDirectories))}");
+
+    }
+
+    #endregion
+
+    #region dns-01 (RFC 2136 by Debian's nsupdate.sh, BIND)
+
+    private Wsl.Result IssueByDNS(Uacme Uacme, params String[] Names)
+        => Uacme.Run(DirectoryURL, $"-h {Uacme.ConfigureNSUpdate(DNS!)} -t EC -b 256 issue {String.Join(" ", Names.Select(name => $"'{name}'"))}", Timeout: TimeSpan.FromMinutes(4));
+
+    /// <summary>
+    /// uacme's own hook of dns-01, Debian's nsupdate.sh, writes the record by
+    /// nsupdate into BIND, TSIG-signed, sees it answered, and takes it away
+    /// again after - whatever the server makes of it.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8555 §8.4; 2136; 8945")]
+    [Property("Level", "MUST")]
+    [Cell(InteropCells.Dns01Record)]
+    public async Task Uacme_Writes_Its_dns01_Record_By_Its_nsupdate_Hook()
+    {
+
+        var uacme   = await StartUacmeAsync(DNS: true);
+        var account = New(uacme);
+        var result  = IssueByDNS(uacme, BenchNames.WWW);
+
+        var evidence = $"{DNS!.Log}\n{account}\n{result}";
+
+        Assert.That(DNS.AddedTXT,  Has.Some.Contains($"_acme-challenge.{BenchNames.WWW}"),                 $"BIND took no TXT record of uacme's nsupdate.sh:\n{evidence}");
+        Assert.That(result.StdOut, Does.Not.Contain("challenge dns-01 declined"),                           $"nsupdate.sh gave up on its record:\n{evidence}");
+        Assert.That(DNS.Log,       Does.Contain($"deleting an RR at _acme-challenge.{BenchNames.WWW} TXT"), $"nsupdate.sh left its record behind:\n{evidence}");
+
+    }
+
+    /// <summary>
+    /// A certificate by dns-01 - and a wildcard, which only dns-01 proves.
+    /// </summary>
+    [TestCase(BenchNames.WWW)]
+    [TestCase("*.acme.test")]
+    [Property("RFC", "8555 §8.4, §7.1.3")]
+    [Property("Level", "MUST")]
+    [Category(TestCategories.KnownIssue)]
+    [Property("Finding", "V-1")]
+    [Cell(InteropCells.Wildcard, Argument = "*.acme.test")]
+    [Cell(InteropCells.Dns01Certificate)]
+    public async Task Uacme_Gets_A_Certificate_By_dns01(String Name)
+    {
+
+        var uacme   = await StartUacmeAsync(DNS: true);
+        var account = New(uacme);
+        var result  = IssueByDNS(uacme, Name);
+
+        AssertIssued(uacme.Certificate(Name), [ Name ], "EC", 256, $"{account}\n{result}\n{DNS!.Log}");
 
     }
 

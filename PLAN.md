@@ -569,7 +569,7 @@ one type.
 | EAB | kid and MAC as given, padding tolerated |
 | Manager | file layout and modes compared with what **certbot itself** writes (`live/`, `archive/`, `cert.pem`, `chain.pem`, `fullchain.pem`, `privkey.pem`) — the reference comes from a real certbot run against Pebble (§4.6) and is kept as a fixture |
 
-### 4.5 Interop A (`PKIInterop.ACMEClients.Tests`) — real clients → PKI 🔶 230
+### 4.5 Interop A (`PKIInterop.ACMEClients.Tests`) — real clients → PKI 🔶 236
 
 *Phase 4, 2026-11-27, natively in WSL: 122 tests - 111 of the matrix, the 6
 account tests of lego of phase 0, 5 of the bench itself - 116 green, 6 red,
@@ -596,9 +596,15 @@ programs, natively in WSL (`build/test-in-wsl.sh`) or on Debian (the
 nightly), in a namespace of `build/bench-namespace.sh` where the names of
 the bench resolve to the loopback. dns-01 goes through **BIND 9 with TSIG
 and RFC 2136 updates**, so that each client's *own* DNS plugin is exercised
-(`certbot-dns-rfc2136`, lego's `rfc2136`, acme.sh's `dns_nsupdate`). The
-second, simpler path through `pebble-challtestsrv` and the clients' hooks is
-not built: it would prove nothing BIND does not, until V-1 is fixed.
+(`certbot-dns-rfc2136`, lego's `rfc2136`, acme.sh's `dns_nsupdate`).
+dehydrated and uacme have no DNS plugin but hooks, and theirs write into the
+same BIND by nsupdate: uacme's own, Debian's `nsupdate.sh`, configured at
+its top as its comments say and given a dig that asks the BIND of the test
+for every name server of the zone (the hook asks `@ns.acme.test.`, which no
+resolver of the bench knows); dehydrated's a few lines of the suite's, as
+the example hook it ships proposes. The second, simpler path through
+`pebble-challtestsrv` is not built: it would prove nothing BIND does not,
+until V-1 is fixed.
 
 ✅ green · ❌ red, at a finding · — the client's version lacks it (no test,
 principle 7) · ⬜ not built yet
@@ -611,8 +617,8 @@ principle 7) · ⬜ not built yet
 | Account: key rollover (§7.3.5) | — | — | ✅ | — | — | — | ✅ |
 | Account key types | ⬜ | ⬜ | ✅ EC256/384, RSA2048-4096; ML-DSA refused | ✅ ec-256/384, 2048 | ✅ ec-256/384, 2048 | ⬜ | ✅ EC, RSA |
 | http-01 own web server / webroot | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — / ✅ | — / ✅ |
-| dns-01 RFC 2136: record written / certificate | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ⬜ hook | ⬜ hook |
-| Wildcard / 16 SANs | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ⬜ / ✅ | ⬜ / ✅ |
+| dns-01 RFC 2136: record written / certificate | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 (a hook of nsupdate) | ✅ / ❌ V-1 (`nsupdate.sh`) |
+| Wildcard / 16 SANs | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ |
 | IP identifiers v4 / v6 (RFC 8738) | — | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — (sends an address as "dns": refused ✅) | ✅ / ✅ |
 | Own CSR | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Certificate keys ec256/ec384/rsa2048/3072/4096 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (no 3072) | ✅ |
@@ -645,6 +651,13 @@ firewall between them, judged by the host's own openssl; their names are
 addresses and "localhost", the one name a Windows left as it was resolves.
 Every cell of Posh-ACME is green; win-acme's are but its certificates of
 addresses, red at I-1. The three new rows are of these clients alone.*
+
+*Phase 4's rest, 2026-11-28: dns-01 by the hooks of dehydrated and uacme, 6
+tests more natively in WSL, 189 - 175 green, 14 red at V-1. Both hooks
+write their record into BIND, TSIG-signed, and take it away after; uacme's
+sees it answered first. The certificates and the wildcards are red at V-1,
+as for the three plugins: V-1 seen now by five clients in seven versions.
+No new finding.*
 
 ✅ green · ❌ red, at a finding · — the client lacks it · ⬜ not built yet · ◻ not on
 this leg (no names on Windows but "localhost"; no port 80 without an administrator)
@@ -859,7 +872,7 @@ enrolment protocols (EST, RFC 7030) later, without renaming anything.
 | 1 ✅ | *Done 2026-11-26: 87 tests, no finding.* `RawACME` (`src/PKIConformance.Core/RawACME`: base64url, JWK, thumbprint, JWS, key authorization, EAB, key change, ARI id) + Codec tests | all RFC vectors green; Hermod ↔ RawACME ↔ PKI sign/verify in every direction |
 | 2 ✅ | *Done 2026-11-26: 224 server and 40 validation tests, round 1 of the findings: S-1 to S-13 and V-1, 14 in all.* `RawACMEClient`, `ScriptedChallengeHost`, `ScriptedDNSServer`, `RawCSR`; Server + Validation conformance | ~150 tests; first findings round for the PKI |
 | 3 ✅ | *Done 2026-11-26: 166 client tests, round 2 of the findings: C-1 to C-11 and M-1 to M-3, 14 in all; a tracker for every client ToDo.* `ScriptedACMEServer`, `BenchCA`, `BenchClock`; Client conformance | ~80 tests; first findings round for Hermod |
-| 4 🔶 | *2026-11-27: 122 interop tests natively in WSL, 116 green, the 6 red ones dns-01 at V-1; no new finding. Not built yet: dns-01 by the hooks of dehydrated and uacme, certbot's account keys, dehydrated's revocation by key, tls-alpn-01 of dehydrated and uacme.* Interop A: certbot, acme.sh, dehydrated, uacme (Debian) and **lego** (pinned upstream v5) → PKI; BIND/RFC 2136; `bench-namespace.sh` | matrix §4.5 filled except the ARI cells of certbot |
+| 4 🔶 | *2026-11-27: 122 interop tests natively in WSL, 116 green, the 6 red ones dns-01 at V-1; no new finding. 2026-11-28: dns-01 by the hooks of dehydrated and uacme, 6 tests, the 4 of a certificate red at V-1. Not built yet: certbot's account keys, dehydrated's revocation by key, tls-alpn-01 of dehydrated and uacme.* Interop A: certbot, acme.sh, dehydrated, uacme (Debian) and **lego** (pinned upstream v5) → PKI; BIND/RFC 2136; `bench-namespace.sh` | matrix §4.5 filled except the ARI cells of certbot |
 | 5 ✅ | *Done 2026-11-27: 108 interop tests natively in WSL, Boulder in Docker; round 3 of the findings: M-4; C-7 seen by Pebble and Boulder. Not built yet: EAB of step-ca, IPv6 against Boulder, authorization reuse of step-ca and Boulder.* Interop B: Hermod → Pebble 2.6.0 and 2.10.3 (+ nonce storm, chains, alternate roots), step-ca, Boulder in Docker; certbot-vs-Pebble reference layout, kept as a fixture | matrix §4.6 filled |
 | 6 ✅ | *Done 2026-11-27: certbot 5.10.0 and acme.sh 3.1.7 pinned beside Debian's, both tiers gating; the cells of certbot's ARI and addresses and of acme.sh's ARI, "replaces" and profiles filled; every interop test declares its cell, `InteropReport` renders `docs/INTEROP-MATRIX.md`; the nightly with the red cells, a `matrix` job and `against-submodule-masters`. The nightly green in all four lanes, nothing skipped; its matrix the one here, 273 ✅ · 13 ❌ of 286 interop tests, every red one a finding. The first two runs were red at their checks of skips only ("Learned in phase 6").* Upstream tier with pins; `InteropReport` → `docs/INTEROP-MATRIX.md`; nightly lanes incl. `against-submodule-masters` | matrix generated, nightly green |
 | 7 ✅ | *Done 2026-11-28: Python's acme 5.10.0, driven by a script of the suite's, 5 tests green (key change, an authorization given up, badCSR, revocation by proof); the fuzzer of the PKI's server, 28 cases, round 4 of the findings: S-14 to S-19; Posh-ACME 4.35.0 and win-acme 2.4.1 natively on Windows, 47 tests, round 5: I-1, and the nightly's `windows` lane; Let's Encrypt staging, 4 tests green, opt-in; the mutation sweep of four blocks of the PKI, 362 mutants, the 130 survivors read one by one, 12 gaps closed by tests that kill them in pass 2, 1 open ([MUTATION.md](MUTATION.md)). The matrix 327 ✅ · 15 ❌ of 342 interop tests, every red one a finding. The nightly green in all five lanes, nothing skipped, the `windows` lane at its first run; its matrix 323 ✅ · 15 ❌ of 338, as no CI runs the 4 of Let's Encrypt's staging.* Optional: Posh-ACME and win-acme on the **Windows** leg (no WSL on hosted runners — real interop there too), Python `acme` driver for what no CLI does (key change, authz deactivation), Let's Encrypt staging, mutation sweep (`MUTATION.md`), JWS/JSON fuzzing of the PKI | as far as useful |

@@ -8,13 +8,13 @@ dotnet run --project InteropReport -- <the run's TRX files or their directory>
 
 Run of 2026-11-27 23:13 UTC, against Hermod 0a93a6fb and Hermod 1823f7af and PKI a0150af1.
 
-**327 passed · 15 failed · 0 not run** of 342 interop tests.
+**329 passed · 19 failed · 0 not run** of 348 interop tests.
 
 > Every red test is a finding or a ToDo (FINDINGS.md, PLAN.md section 2.4).
 
 ## Real clients against the PKI
 
-225 tests; the rows as in PLAN.md, section 4.5.
+231 tests; the rows as in PLAN.md, section 4.5.
 
 | Cell | acme 5.10.0 (Python) | acme.sh 3.1.1 (Debian) | acme.sh 3.1.7 | certbot 4.0.0 (Debian) | certbot 5.10.0 | dehydrated 0.7.2 (Debian) | lego 5.8.1 | Posh-ACME 4.35.0 | uacme 1.7.6 (Debian) | win-acme 2.4.1 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -27,9 +27,9 @@ Run of 2026-11-27 23:13 UTC, against Hermod 0a93a6fb and Hermod 1823f7af and PKI
 | Authorization: deactivated | ✅ | – | – | – | – | – | – | ✅ | – | – |
 | http-01: own web server | ✅ | ✅ | ✅ | ✅ | ✅ | – | ✅ | – | – | – |
 | http-01: webroot | – | ✅ 2 | ✅ 2 | ✅ | ✅ | ✅ | ✅ 2 | ✅ | ✅ | ✅ |
-| dns-01 by RFC 2136: the record written | – | ✅ | ✅ | ✅ | ✅ | – | ✅ | – | – | – |
-| dns-01 by RFC 2136: the certificate | – | ❌ V-1 | ❌ V-1 | ❌ V-1 | ❌ V-1 | – | ❌ V-1 | – | – | – |
-| Wildcard | – | ❌ V-1 | ❌ V-1 | ❌ V-1 | ❌ V-1 | – | ❌ V-1 | – | – | – |
+| dns-01 by RFC 2136: the record written | – | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – | ✅ | – |
+| dns-01 by RFC 2136: the certificate | – | ❌ V-1 | ❌ V-1 | ❌ V-1 | ❌ V-1 | ❌ V-1 | ❌ V-1 | – | ❌ V-1 | – |
+| Wildcard | – | ❌ V-1 | ❌ V-1 | ❌ V-1 | ❌ V-1 | ❌ V-1 | ❌ V-1 | – | ❌ V-1 | – |
 | 16 names | – | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – | ✅ | – |
 | IP identifier v4 (RFC 8738) | – | ✅ | ✅ | – | ✅ | – | ✅ | ✅ | ✅ | ❌ I-1 |
 | IP identifier v6 (RFC 8738) | – | ✅ | ✅ | – | ✅ | – | ✅ | ✅ | ✅ | ❌ I-1 |
@@ -119,8 +119,12 @@ Tested before it judges anything: the names resolve, BIND and challtestsrv answe
 - ❌ **V-1** - certbot 4.0.0 (Debian) - `CertbotDebianTests("PKI").Certbot_Gets_A_Certificate_By_dns01("www.acme.test")`
 - ❌ **V-1** - certbot 5.10.0 - `CertbotUpstreamTests("PKI").Certbot_Gets_A_Certificate_By_dns01("*.acme.test")`
 - ❌ **V-1** - certbot 5.10.0 - `CertbotUpstreamTests("PKI").Certbot_Gets_A_Certificate_By_dns01("www.acme.test")`
+- ❌ **V-1** - dehydrated 0.7.2 (Debian) - `DehydratedTests("PKI").Dehydrated_Gets_A_Certificate_By_dns01("*.acme.test","star_acme_test")`
+- ❌ **V-1** - dehydrated 0.7.2 (Debian) - `DehydratedTests("PKI").Dehydrated_Gets_A_Certificate_By_dns01("www.acme.test","www.acme.test")`
 - ❌ **V-1** - lego 5.8.1 - `LegoTests("PKI").Lego_Gets_A_Certificate_By_dns01("*.acme.test")`
 - ❌ **V-1** - lego 5.8.1 - `LegoTests("PKI").Lego_Gets_A_Certificate_By_dns01("www.acme.test")`
+- ❌ **V-1** - uacme 1.7.6 (Debian) - `UacmeTests("PKI").Uacme_Gets_A_Certificate_By_dns01("*.acme.test")`
+- ❌ **V-1** - uacme 1.7.6 (Debian) - `UacmeTests("PKI").Uacme_Gets_A_Certificate_By_dns01("www.acme.test")`
 
 ## Legend
 

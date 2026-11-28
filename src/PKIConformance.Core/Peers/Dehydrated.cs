@@ -4,7 +4,8 @@ namespace PKIConformance.Core.Peers;
 /// dehydrated (https://github.com/dehydrated-io/dehydrated), the ACME client
 /// in bash, as a peer: Debian's package, with a configuration of the peer's
 /// own. It has no web server: http-01 answers go as files into a directory a
-/// web server of the bench serves.
+/// web server of the bench serves; and no DNS plugin: dns-01 records go by a
+/// hook (<see cref="ConfigureNSUpdate"/>).
 /// </summary>
 public sealed class Dehydrated(String TrustedRootFile) : Peer("dehydrated", TrustedRootFile)
 {
@@ -54,6 +55,42 @@ public sealed class Dehydrated(String TrustedRootFile) : Peer("dehydrated", Trus
                             {(Email is not null ? $"CONTACT_EMAIL=\"{Email}\"" : "")}
                             {More}
                             """);
+
+    #endregion
+
+    #region ConfigureNSUpdate(DNS)
+
+    /// <summary>
+    /// dns-01 by a hook: dehydrated has no DNS plugin of its own, and leaves
+    /// the record to a hook - here one that writes it by nsupdate (RFC 2136,
+    /// TSIG-signed) into the BIND of the test and takes it away again, as the
+    /// example hook dehydrated ships proposes. Returns the lines of
+    /// configuration for <see cref="Configure"/>'s More.
+    /// </summary>
+    public String ConfigureNSUpdate(Bind DNS)
+    {
+
+        var hook = Write("hook.sh", $$"""
+                                      #!/bin/sh
+                                      # dns-01 of dehydrated by nsupdate, into the BIND of the test.
+                                      set -e
+                                      case "$1" in
+                                          deploy_challenge) action=add ;;
+                                          clean_challenge)  action=delete ;;
+                                          *)                exit 0 ;;
+                                      esac
+                                      printf 'server 127.0.0.1 {{DNS.Port}}\nzone {{Bind.Zone}}\nupdate %s _acme-challenge.%s. 60 IN TXT "%s"\nsend\n' "$action" "$2" "$4" |
+                                          nsupdate -k {{Quote(DNS.KeyFile)}}
+                                      """.ReplaceLineEndings("\n") + "\n");
+
+        Shell($"chmod 0755 {Quote(hook)}", TimeSpan.FromSeconds(15));
+
+        return $"""
+                CHALLENGETYPE="dns-01"
+                HOOK="{hook}"
+                """;
+
+    }
 
     #endregion
 

@@ -11,12 +11,15 @@ namespace PKIInterop.ACMEClients.Tests;
 /// row in the matrix of PLAN.md, section 4.5: certificates by http-01
 /// through a webroot the bench serves (dehydrated has no web server of its
 /// own), of names and addresses, of every kind of key, of sixteen names and
-/// of its own CSR; an external account binding; a new contact and a
+/// of its own CSR; dns-01 by a hook that writes the record by nsupdate into
+/// BIND, and a wildcard; an external account binding; a new contact and a
 /// deactivated account; a forced renewal; revocation; and the refusals.
 /// </summary>
 /// <remarks>
-/// Grey for dehydrated 0.7.2, and so without a test here: profiles, ARI, key
-/// rollover, and dns-01 but by a hook of one's own.
+/// Grey for dehydrated 0.7.2, and so without a test here: profiles, ARI and
+/// key rollover. dns-01 it leaves to a hook altogether: the hook here is the
+/// suite's, a few lines of nsupdate, as the example hook dehydrated ships
+/// proposes.
 /// </remarks>
 [TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
 [Property("RFC", "8555 §7.4, §8")]
@@ -151,6 +154,64 @@ public class DehydratedTests(String ServerName) : InteropFixture(ServerName)
         var result      = dehydrated.Run($"--signcsr '{csr}' --full-chain");
 
         AssertIssued(result.StdOut[Math.Max(0, result.StdOut.IndexOf("-----BEGIN CERTIFICATE-----", StringComparison.Ordinal))..], [ BenchNames.WWW ], "EC", 256, $"{register}\n{result}");
+
+    }
+
+    #endregion
+
+    #region dns-01 (RFC 2136 by a hook, BIND)
+
+    private async Task<Dehydrated> StartByDNSAsync()
+    {
+        await StartAsync(DNS: true);
+        var dehydrated = Keep(new Dehydrated(Server.TLS.RootFile));
+        dehydrated.Configure(DirectoryURL, WellKnownPath, Email: "dehydrated@acme.test", More: dehydrated.ConfigureNSUpdate(DNS!));
+        return dehydrated;
+    }
+
+    /// <summary>
+    /// dehydrated hands the record of dns-01 to its hook, which writes it by
+    /// nsupdate into BIND, TSIG-signed, and has it taken away again after -
+    /// whatever the server makes of it.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8555 §8.4; 2136; 8945")]
+    [Property("Level", "MUST")]
+    [Cell(InteropCells.Dns01Record)]
+    public async Task Dehydrated_Writes_Its_dns01_Record_By_Its_Hook()
+    {
+
+        var dehydrated = await StartByDNSAsync();
+        var register   = dehydrated.Run("--register --accept-terms");
+        var result     = dehydrated.Run($"-c {Domains(BenchNames.WWW)}");
+
+        var evidence = $"{DNS!.Log}\n{register}\n{result}";
+
+        Assert.That(DNS.AddedTXT, Has.Some.Contains($"_acme-challenge.{BenchNames.WWW}"),                 $"BIND took no TXT record of dehydrated's hook:\n{evidence}");
+        Assert.That(DNS.Log,      Does.Contain($"deleting an RR at _acme-challenge.{BenchNames.WWW} TXT"), $"dehydrated left its record behind:\n{evidence}");
+
+    }
+
+    /// <summary>
+    /// A certificate by dns-01 - and a wildcard, which only dns-01 proves;
+    /// dehydrated keeps it under an alias, as a name with "*" can be none.
+    /// </summary>
+    [TestCase(BenchNames.WWW,  BenchNames.WWW)]
+    [TestCase("*.acme.test",   "star_acme_test")]
+    [Property("RFC", "8555 §8.4, §7.1.3")]
+    [Property("Level", "MUST")]
+    [Category(TestCategories.KnownIssue)]
+    [Property("Finding", "V-1")]
+    [Cell(InteropCells.Wildcard, Argument = "*.acme.test")]
+    [Cell(InteropCells.Dns01Certificate)]
+    public async Task Dehydrated_Gets_A_Certificate_By_dns01(String Name, String Alias)
+    {
+
+        var dehydrated = await StartByDNSAsync();
+        var register   = dehydrated.Run("--register --accept-terms");
+        var result     = dehydrated.Run($"-c {Domains(Name)} --alias {Alias}");
+
+        AssertIssued(dehydrated.Certificate(Alias, "fullchain.pem"), [ Name ], "EC", 256, $"{register}\n{result}\n{DNS!.Log}");
 
     }
 
