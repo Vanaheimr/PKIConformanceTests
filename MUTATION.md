@@ -6,7 +6,8 @@ against it. A test that fails has **killed** the mutant. A mutant that no
 test notices has **survived**: either nothing in the suite is watching that
 line, or the change makes no difference (an *equivalent* mutant), and only
 reading the line tells the two apart. This file is that reading, at PKI
-`ba8324a9`.
+`ba8324a9`. The pin since, `a0150af1`, changes the PKI's frontend alone, not
+a line of the four files swept.
 
 Paths below are relative to `libs/PKI/PKI/`. Results, one line per mutant,
 are in `build/mutation/results/<block>-<pki commit>.tsv` (pass 1) and

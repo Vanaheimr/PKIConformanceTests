@@ -21,11 +21,11 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-11-28, PKI `ba8324a9`, Hermod `0a93a6fb`):** phases 0 to 3
+**State (2026-11-28, PKI `a0150af1`, Hermod `1823f7af`):** phases 0 to 3
 and 5 to 7 done, phase 4 nearly. Natively in WSL 765 ✅ · 129 ❌ · 2 skipped
 of 896 (87 codec, 310 server, 40 validation, 168 client, 183 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
-5.10.0, lego 5.7.0, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
+5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
 and 108 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
 step-ca 0.30.2, Boulder in Docker); natively on Windows 45 ✅ · 2 ❌ of 47,
 Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI; and, opt-in, 4 ✅ of

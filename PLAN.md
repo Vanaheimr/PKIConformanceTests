@@ -603,7 +603,7 @@ not built: it would prove nothing BIND does not, until V-1 is fixed.
 ✅ green · ❌ red, at a finding · — the client's version lacks it (no test,
 principle 7) · ⬜ not built yet
 
-| Feature | certbot 4.0.0 | **certbot 5.10.0** | **lego 5.7.0** | acme.sh 3.1.1 | **acme.sh 3.1.7** | dehydrated 0.7.2 | uacme 1.7.6 |
+| Feature | certbot 4.0.0 | **certbot 5.10.0** | **lego 5.8.1** | acme.sh 3.1.1 | **acme.sh 3.1.7** | dehydrated 0.7.2 | uacme 1.7.6 |
 |---|---|---|---|---|---|---|---|
 | Account: new + ToS + contact | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Account: EAB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -821,8 +821,9 @@ enrolment protocols (EST, RFC 7030) later, without renaming anything.
 - **Peers** in three tiers, following NTS/SSH. Debian 13.7 candidates, as
   checked on 2026-11-26: certbot 4.0.0 (+ dns-rfc2136 4.0.0), lego **4.9.1**,
   acme.sh 3.1.1, pebble 2.6.0, dehydrated 0.7.2, uacme 1.7.6, bind9 9.20.
-  Pinned upstream: lego 5.7.0, step-ca 0.30.2, Pebble 2.10.3, Boulder
-  v0.20261117.0 (phase 5); certbot 5.10.0 and acme.sh 3.1.7 (phase 6).
+  Pinned upstream: lego 5.8.1 (5.7.0 until 2026-11-28), step-ca 0.30.2,
+  Pebble 2.10.3, Boulder v0.20261117.0 (phase 5); certbot 5.10.0 and
+  acme.sh 3.1.7 (phase 6); Posh-ACME 4.35.0 and win-acme 2.4.1 (phase 7).
   1. *Debian 13 packages* (`apt`) — gating in the nightly for certbot,
      acme.sh, Pebble, dehydrated, uacme and BIND.
   2. *Upstream, pinned* (`build/peers/pins.env` with version + SHA-256, or a
