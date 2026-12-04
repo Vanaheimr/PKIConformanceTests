@@ -159,13 +159,22 @@ public static class TestEnvironment
 
     #region Docker
 
+    /// <summary>
+    /// How long <c>docker info</c> may take. A daemon that is only waking
+    /// up - a CI runner just after boot - can take more than 5 s to answer
+    /// (the boulder lane of the nightly of 2026-12-03 skipped every test
+    /// over it); one that is not there at all fails at once, so waiting
+    /// longer costs nothing where Docker is absent.
+    /// </summary>
+    private static readonly TimeSpan DockerProbeTimeout = TimeSpan.FromSeconds(30);
+
     private static readonly Lazy<Boolean> hasDocker = new(() => {
         try
         {
 
             // On Windows the daemon lives in WSL, as everything else of the peers does.
             if (Wsl.UsesWslBridge)
-                return Wsl.IsAvailable && Wsl.Run("docker info --format '{{.ServerVersion}}'", TimeSpan.FromSeconds(15), asRoot: true).Success;
+                return Wsl.IsAvailable && Wsl.Run("docker info --format '{{.ServerVersion}}'", DockerProbeTimeout, asRoot: true).Success;
 
             using var process = Process.Start(new ProcessStartInfo {
                                                   FileName                = "docker",
@@ -179,7 +188,7 @@ public static class TestEnvironment
             if (process is null)
                 return false;
 
-            if (!process.WaitForExit(5000))
+            if (!process.WaitForExit(DockerProbeTimeout))
             {
                 try { process.Kill(entireProcessTree: true); } catch { }
                 return false;
