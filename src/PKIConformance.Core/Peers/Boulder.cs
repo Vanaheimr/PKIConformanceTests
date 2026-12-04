@@ -38,13 +38,33 @@ public sealed class Boulder : IDisposable
     /// <summary>The host's address on that network - where Hermod's responder is reached.</summary>
     public const String  HostIP       = "64.112.117.1";
 
+    /// <summary>
+    /// The IPv6 net the suite adds to Boulder's "public" one (its compose file
+    /// has none): a /64 of Let's Encrypt's own 2602:80a:6000::/48, public as
+    /// Boulder's policy wants an address to be, and not the one its
+    /// test/ident-policy.yaml blocks (2602:80a:6000:bad::/64).
+    /// </summary>
+    public const String  PublicNetV6  = "2602:80a:6000:abba";
+
+    /// <summary>What the suite lays over Boulder's compose file: its "public" network with both families.</summary>
+    private const String ComposeOverride = $$"""
+                                             networks:
+                                               publicnet:
+                                                 enable_ipv6: true
+                                                 ipam:
+                                                   config:
+                                                     - subnet: {{PublicNet}}.0/25
+                                                     - subnet: {{PublicNetV6}}::/64
+                                             """;
+
     /// <summary>The forwarder: port 80 to a host and port, connection by connection, both ways.</summary>
     private const String ForwarderCode = """
                                          import socket, sys, threading
                                          target = (sys.argv[1], int(sys.argv[2]))
-                                         server = socket.socket()
+                                         server = socket.socket(socket.AF_INET6)
                                          server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                                         server.bind(("0.0.0.0", 80))
+                                         server.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+                                         server.bind(("::", 80))
                                          server.listen(64)
                                          def pipe(source, sink):
                                              try:
@@ -102,6 +122,13 @@ public sealed class Boulder : IDisposable
     /// policy", and its own containers are at .122 and above.
     /// </summary>
     public String         ForwarderIP  { get; } = $"{PublicNet}.{System.Security.Cryptography.RandomNumberGenerator.GetInt32(10, 64)}";
+
+    /// <summary>
+    /// The forwarder's IPv6 address on the same network, of
+    /// <see cref="PublicNetV6"/> - one of its own for every start, as
+    /// <see cref="ForwarderIP"/>.
+    /// </summary>
+    public String         ForwarderIPv6 { get; } = $"{PublicNetV6}::{System.Security.Cryptography.RandomNumberGenerator.GetInt32(0x100, 0xffff):x}";
 
     /// <summary>The URL of its directory: its WFE, published on the host.</summary>
     public Uri            DirectoryURL
@@ -233,7 +260,7 @@ public sealed class Boulder : IDisposable
 
             var network = $"{Project}_publicnet";
             var image   = $"letsencrypt/boulder-tools:{Pins.Get("BOULDER_TOOLS_TAG")}";
-            var started = Docker($"run -d --name {Project}-forwarder --network {network} --ip {boulder.ForwarderIP} " +
+            var started = Docker($"run -d --name {Project}-forwarder --network {network} --ip {boulder.ForwarderIP} --ip6 {boulder.ForwarderIPv6} " +
                                  $"-v {Peer.Quote(Wsl.ToWslPath(script))}:/forward.py:ro {image} python3 -u /forward.py {HostIP} {HTTP01Port}");
 
             if (!started.Success)
@@ -259,17 +286,53 @@ public sealed class Boulder : IDisposable
     #endregion
 
 
+    #region CertificateStatus(Certificate)
+
+    /// <summary>
+    /// What Boulder keeps of the certificate - its row of certificateStatus
+    /// in its database (boulder_sa of test/config, in its MariaDB behind
+    /// ProxySQL; Vitess is test/config-next's): the
+    /// status, "good" or "revoked", and the reason of a revocation; null
+    /// where it keeps no such row - and what the database said, as evidence.
+    /// </summary>
+    public (String? Status, Int32? Reason, String Said) CertificateStatus(System.Security.Cryptography.X509Certificates.X509Certificate2 Certificate)
+    {
+
+        // core.SerialToString: "%036x".
+        var serial = Certificate.SerialNumber.ToLowerInvariant().TrimStart('0').PadLeft(36, '0');
+        var result = Docker($"exec {Project}-bmariadb-1 mysql -u root -D boulder_sa -N -B " +
+                            $"-e \"SELECT status, revokedReason FROM certificateStatus WHERE serial = '{serial}'\"");
+
+        var row    = result.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).
+                                   Select(line => line.Split('\t')).
+                                   FirstOrDefault(fields => fields.Length == 2 && Int32.TryParse(fields[1], out _));
+
+        return (row?[0], row is null ? null : Int32.Parse(row[1]), $"serial {serial}: {result}");
+
+    }
+
+    #endregion
+
     #region Compose / Docker
 
-    /// <summary>docker compose of the suite's project, with the tags of the pins.</summary>
+    /// <summary>
+    /// docker compose of the suite's project, with the tags of the pins and
+    /// the suite's override of the "public" network (<see cref="ComposeOverride"/>).
+    /// </summary>
     public static Wsl.Result Compose(String Arguments, TimeSpan Timeout)
 
         => Wsl.Run($"cd {Peer.Quote(Checkout)} && " +
                    $"BOULDER_TOOLS_TAG={Pins.Get("BOULDER_TOOLS_TAG")} " +
                    $"BOULDER_VTCOMBOSERVER_TAG={Pins.Get("BOULDER_VTCOMBOSERVER_TAG")} " +
                    $"BOULDER_SUNLIGHT_TAG={Pins.Get("BOULDER_SUNLIGHT_TAG")} " +
-                   $"docker compose -p {Project} {Arguments} 2>&1",
+                   $"docker compose -p {Project} -f docker-compose.yml -f {Peer.Quote(overrideFile.Value)} {Arguments} 2>&1",
                    Timeout);
+
+    private static readonly Lazy<String> overrideFile = new (() => {
+        var path = Path.Combine(Path.GetTempPath(), "pkiconformance-boulder-override.yml");
+        File.WriteAllText(path, ComposeOverride.ReplaceLineEndings("\n") + "\n");
+        return Wsl.ToWslPath(path);
+    });
 
     private static Wsl.Result Docker(String Arguments)
         => Wsl.Run($"docker {Arguments} 2>&1", TimeSpan.FromMinutes(2));

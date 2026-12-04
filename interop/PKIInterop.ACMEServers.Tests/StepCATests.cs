@@ -23,9 +23,14 @@ namespace PKIInterop.ACMEServers.Tests;
 /// </para>
 /// <para>
 /// What step-ca 0.30 lacks has no test (principle 7): renewal information
-/// (RFC 9773) and profiles; its directory has no "meta" at all. External
-/// account binding it has, with keys made through its admin API, which needs
-/// the step CLI - not built yet.
+/// (RFC 9773) and profiles; its directory has no "meta" at all. Nor does it
+/// reuse a valid authorization: a second order of the same name by the same
+/// account comes with a new one, pending, to be proven again (seen
+/// 2026-12-04). An external account binding it requires where its
+/// provisioner says so, and that is tested; the keys of one the open-source
+/// step-ca cannot make - its admin API answers that this "is currently only
+/// available in Certificate Manager" - so a bound account and a wrong MAC
+/// have no test.
 /// </para>
 /// </remarks>
 [Category(TestCategories.Wsl)]
@@ -97,6 +102,28 @@ public sealed class StepCATests : ServerFixture
         StartStepCA();
 
         Assert.That(await NewClient().FindAccountAsync(), Is.Null, Evidence);
+
+    }
+
+    /// <summary>
+    /// A provisioner that requires a binding ("requireEAB"): step-ca's
+    /// directory says externalAccountRequired, and Hermod, with no binding,
+    /// says so and sends no newAccount.
+    /// </summary>
+    [Test, Property("RFC", "8555 §7.3.4, §7.1.1"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodEABMissing)]
+    public async Task Without_A_Binding_Hermod_Says_So_And_Sends_Nothing()
+    {
+
+        StartStepCA(new StepCAOptions { RequireEAB = true });
+
+        var refused = await Assert.ThrowsAsync<ACMEException>(() => NewClient().CreateAccountAsync([ "admin@acme.test" ], TermsOfServiceAgreed: true));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(refused?.Message,                              Does.Contain("external account binding"), Evidence);
+            Assert.That(Wire.Exchanges.Where(e => e.Method == "POST"), Is.Empty,                                 $"no newAccount sent: {Evidence}");
+        }
 
     }
 
@@ -243,6 +270,26 @@ public sealed class StepCATests : ServerFixture
             Assert.That(listed,                            Does.ContainKey(serial),     $"the CRL lists it: {String.Join(", ", listed.Keys)}");
             Assert.That(listed.GetValueOrDefault(serial),  Is.EqualTo("Superseded"),    "for the reason given");
         }
+
+        AssertWire();
+
+    }
+
+    [Test, Property("RFC", "8555 §7.6"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodAlreadyRevoked)]
+    public async Task A_Revoked_Certificate_Revoked_Again_Is_alreadyRevoked()
+    {
+
+        StartStepCA();
+
+        var client      = await ClientWithAccountAsync();
+        var certificate = await ObtainAsync(client, Name);
+
+        await client.RevokeCertificateAsync(certificate.Certificate, Reason: 4);
+
+        var refused     = await Assert.ThrowsAsync<ACMEException>(() => client.RevokeCertificateAsync(certificate.Certificate, Reason: 4));
+
+        Assert.That(refused?.Problem?.ShortType, Is.EqualTo("alreadyRevoked"), $"step-ca holds it revoked: {refused?.Problem}\n{Evidence}");
 
         AssertWire();
 

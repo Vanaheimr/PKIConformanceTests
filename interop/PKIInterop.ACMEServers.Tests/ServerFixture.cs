@@ -88,6 +88,26 @@ public abstract class ServerFixture
     /// <summary>Every exchange of the test's clients with the server.</summary>
     protected RecordingHandler            Wire        { get; private set; } = null!;
 
+    /// <summary>
+    /// How many challenges the clients answered so far - the POSTs of an
+    /// empty object, "{}" (section 7.5.1), whatever a server names the
+    /// URLs of its challenges.
+    /// </summary>
+    protected Int32                       ChallengesAnswered
+        => Wire.Exchanges.Count(exchange => exchange.Method == "POST" && PayloadOf(exchange.RequestBody) == "e30");
+
+    private static String? PayloadOf(String RequestBody)
+    {
+        try
+        {
+            return System.Text.Json.Nodes.JsonNode.Parse(RequestBody)?["payload"]?.GetValue<String>();
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>What a red test shows: the server, every exchange, the end of the server's log.</summary>
     protected String                      Evidence
         => $"{Server?.Name}\n{Wire?.Log}\n--- {Server?.Name} ---\n{Tail(Server?.Log ?? "", 40)}";

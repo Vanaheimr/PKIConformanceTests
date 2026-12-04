@@ -705,7 +705,7 @@ its reason, and listed by the PKI's CRL (`openssl verify -crl_check`). What
 the client said - its output, certbot's `letsencrypt.log`, acme.sh's log,
 BIND's log - is the evidence of a red cell.
 
-### 4.6 Interop B (`PKIInterop.ACMEServers.Tests`) — Hermod → real servers ✅ 108
+### 4.6 Interop B (`PKIInterop.ACMEServers.Tests`) — Hermod → real servers ✅ 113
 
 *Phase 5, 2026-11-27, natively in WSL: 108 tests - 97 of the
 matrix, 4 of the reference run of certbot, 7 of the bench itself - 105
@@ -731,18 +731,18 @@ the retry after badNonce with the nonce of its answer, POST-as-GET.
 | Feature | Pebble 2.6.0 (Debian) | Pebble 2.10.3 | step-ca 0.30.2 | **Boulder** v0.20261117.0 (Docker) |
 |---|---|---|---|---|
 | Account: new + ToS + contact / found by its key / none for a new key | ✅ / ✅ / ✅ | ✅ / ✅ / ✅ | ✅ (no ToS) / ✅ / ✅ | ✅ / ✅ / ✅ |
-| EAB: bound / without one Hermod says so and sends nothing / a wrong MAC refused | ✅ / ✅ / ✅ | ✅ / ✅ / ✅ | ⬜ (keys by its admin API, the step CLI) | — |
+| EAB: bound / without one Hermod says so and sends nothing / a wrong MAC refused | ✅ / ✅ / ✅ | ✅ / ✅ / ✅ | — / ✅ (`requireEAB`) / — (keys only Certificate Manager makes) | — |
 | http-01 by Hermod's responder: a name / 16 names | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ |
 | dns-01 by Hermod's responder, record taken away after | ✅ | ✅ | ✅ | ✅ |
 | Wildcard by dns-01 and its base by http-01 | ✅ | ✅ | ✅ | ✅ |
-| IP identifiers v4 / v6 (RFC 8738) | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ in "shortlived" / ⬜ (the bench's network is v4) |
+| IP identifiers v4 / v6 (RFC 8738) | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ in "shortlived" (v6 on a net the suite adds) |
 | Certificate keys P-256, P-384, RSA 2048, 4096 | ✅ | ✅ | ✅ | ✅ |
 | `badNonce` storm of 50 % / 90 % (`PEBBLE_WFE_NONCEREJECT`) | ✅ / ✅ | ✅ / ✅ | — | — |
 | Chains of 1, 2, 4 intermediates / alternate roots: the default chain kept (choosing one: T-C6) | ✅ / ✅ | ✅ / ✅ | — | — |
-| A valid authorization reused, not proven again (`PEBBLE_AUTHZREUSE`) | ✅ | ✅ | ⬜ | ⬜ |
+| A valid authorization reused, not proven again (`PEBBLE_AUTHZREUSE`) | ✅ | ✅ | — (a new one every order) | ✅ |
 | Profiles: issued / unknown refused / an unadvertised one not asked for | — | ✅ / ✅ / ❌ C-7 | — | ✅ / ✅ / ❌ C-7 |
 | ARI: the window in the lifetime / "replaces" sent and taken | ✅ (draft 03) / ✅ | ✅ / ✅ | — | ✅ / ✅ |
-| Revocation: with a reason, as the server keeps it / again: `alreadyRevoked` | ✅ / ✅ | ✅ / ✅ | ✅ in its CRL, by openssl / ⬜ | ⬜ / ✅ |
+| Revocation: with a reason, as the server keeps it / again: `alreadyRevoked` | ✅ / ✅ | ✅ / ✅ | ✅ in its CRL, by openssl / ✅ | ✅ in its `certificateStatus` / ✅ |
 | Manager: files / renewal when the server's window is due / by a third of the lifetime, without ARI | ✅ / ✅ / — | ✅ / ✅ / — | ✅ / — / ✅ | ✅ / ✅ / — |
 | Every exchange as RFC 8555 has it, by RawACME | ✅ | ✅ | ✅ | ✅ |
 
@@ -760,6 +760,23 @@ Pebble is the gate (it exists to catch client assumptions); step-ca is a
 second, unrelated server stack; Boulder is Let's Encrypt's production code and
 the strongest evidence that Hermod works against Let's Encrypt - in the
 nightly's Docker lane, because its compose stack is heavy.
+
+*Phase 5's rest, 2026-12-04, natively in WSL - Boulder too, whose stack now
+comes up there: 5 tests more, 113, all 5 green. Boulder reuses a valid
+authorization, and Hermod proves nothing again (counted as the POSTs of
+"{}", whatever a server names its challenges); it keeps a revocation as
+Hermod asked, revoked for superseded, in its `certificateStatus` (read from
+its MariaDB); and it issues for an IPv6 address in "shortlived" - the
+forwarder's, on a /64 of Let's Encrypt's own 2602:80a:6000::/48 that the
+suite adds to Boulder's "public" network by an override of its compose
+file, the forwarder now listening on both families. step-ca answers a
+second revocation `alreadyRevoked`, and with "requireEAB" its directory says
+externalAccountRequired: Hermod says so and sends nothing. Two cells of
+step-ca are grey: it reuses no authorization - a second order comes with a
+new one, pending - and the open-source step-ca makes no keys of a binding:
+its admin API answers that this is "only available in Certificate
+Manager", so a bound account and a wrong MAC have no test. No new
+finding.*
 
 *Phase 7, 2026-11-28: **Let's Encrypt's staging** itself, over the internet
 (`PKIInterop.PublicCAs.Tests`, category Online, opt-in, no CI): 4 tests, 4
@@ -888,7 +905,7 @@ enrolment protocols (EST, RFC 7030) later, without renaming anything.
 | 2 ✅ | *Done 2026-11-26: 224 server and 40 validation tests, round 1 of the findings: S-1 to S-13 and V-1, 14 in all.* `RawACMEClient`, `ScriptedChallengeHost`, `ScriptedDNSServer`, `RawCSR`; Server + Validation conformance | ~150 tests; first findings round for the PKI |
 | 3 ✅ | *Done 2026-11-26: 166 client tests, round 2 of the findings: C-1 to C-11 and M-1 to M-3, 14 in all; a tracker for every client ToDo.* `ScriptedACMEServer`, `BenchCA`, `BenchClock`; Client conformance | ~80 tests; first findings round for Hermod |
 | 4 ✅ | *Done 2026-12-04. 2026-11-27: 122 interop tests natively in WSL, 116 green, the 6 red ones dns-01 at V-1; no new finding. 2026-11-28: dns-01 by the hooks of dehydrated and uacme, 6 tests, the 4 of a certificate red at V-1. 2026-12-04: the last cells, 17 tests - account keys of certbot and dehydrated, renewal by ARI of lego and uacme, tls-alpn-01 alone of dehydrated and uacme, dehydrated's refusal for want of a binding - all green; dehydrated 0.7.2 does not get to revoke by the certificate's key (it asks for an account of the key first, and is told accountDoesNotExist).* Interop A: certbot, acme.sh, dehydrated, uacme (Debian) and **lego** (pinned upstream v5) → PKI; BIND/RFC 2136; `bench-namespace.sh` | matrix §4.5 filled |
-| 5 ✅ | *Done 2026-11-27: 108 interop tests natively in WSL, Boulder in Docker; round 3 of the findings: M-4; C-7 seen by Pebble and Boulder. Not built yet: EAB of step-ca, IPv6 against Boulder, authorization reuse of step-ca and Boulder.* Interop B: Hermod → Pebble 2.6.0 and 2.10.3 (+ nonce storm, chains, alternate roots), step-ca, Boulder in Docker; certbot-vs-Pebble reference layout, kept as a fixture | matrix §4.6 filled |
+| 5 ✅ | *Done 2026-11-27: 108 interop tests natively in WSL, Boulder in Docker; round 3 of the findings: M-4; C-7 seen by Pebble and Boulder. 2026-12-04, the rest: 5 tests, all green - IPv6 against Boulder, its reuse of an authorization and its revocation as kept, step-ca's alreadyRevoked and its required binding; step-ca has no reuse of authorizations, and no keys of a binding outside Certificate Manager.* Interop B: Hermod → Pebble 2.6.0 and 2.10.3 (+ nonce storm, chains, alternate roots), step-ca, Boulder in Docker; certbot-vs-Pebble reference layout, kept as a fixture | matrix §4.6 filled |
 | 6 ✅ | *Done 2026-11-27: certbot 5.10.0 and acme.sh 3.1.7 pinned beside Debian's, both tiers gating; the cells of certbot's ARI and addresses and of acme.sh's ARI, "replaces" and profiles filled; every interop test declares its cell, `InteropReport` renders `docs/INTEROP-MATRIX.md`; the nightly with the red cells, a `matrix` job and `against-submodule-masters`. The nightly green in all four lanes, nothing skipped; its matrix the one here, 273 ✅ · 13 ❌ of 286 interop tests, every red one a finding. The first two runs were red at their checks of skips only ("Learned in phase 6").* Upstream tier with pins; `InteropReport` → `docs/INTEROP-MATRIX.md`; nightly lanes incl. `against-submodule-masters` | matrix generated, nightly green |
 | 7 ✅ | *Done 2026-11-28: Python's acme 5.10.0, driven by a script of the suite's, 5 tests green (key change, an authorization given up, badCSR, revocation by proof); the fuzzer of the PKI's server, 28 cases, round 4 of the findings: S-14 to S-19; Posh-ACME 4.35.0 and win-acme 2.4.1 natively on Windows, 47 tests, round 5: I-1, and the nightly's `windows` lane; Let's Encrypt staging, 4 tests green, opt-in; the mutation sweep of four blocks of the PKI, 362 mutants, the 130 survivors read one by one, 12 gaps closed by tests that kill them in pass 2, 1 open ([MUTATION.md](MUTATION.md)). The matrix 327 ✅ · 15 ❌ of 342 interop tests, every red one a finding. The nightly green in all five lanes, nothing skipped, the `windows` lane at its first run; its matrix 323 ✅ · 15 ❌ of 338, as no CI runs the 4 of Let's Encrypt's staging.* Optional: Posh-ACME and win-acme on the **Windows** leg (no WSL on hosted runners — real interop there too), Python `acme` driver for what no CLI does (key change, authz deactivation), Let's Encrypt staging, mutation sweep (`MUTATION.md`), JWS/JSON fuzzing of the PKI | as far as useful |
 

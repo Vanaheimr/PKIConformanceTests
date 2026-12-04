@@ -28,7 +28,9 @@ namespace PKIInterop.ACMEServers.Tests;
 /// <para>
 /// What this Boulder lacks has no test (principle 7): external account
 /// binding (Let's Encrypt has none) and alternate chains of Pebble's kind.
-/// Addresses it validates only in its "shortlived" profile, and public ones.
+/// Addresses it validates only in its "shortlived" profile, and public ones:
+/// the forwarder's, of IPv4 and - on the net of IPv6 the suite adds to
+/// Boulder's "public" network - of IPv6.
 /// </para>
 /// </remarks>
 [Category(TestCategories.Docker)]
@@ -199,6 +201,23 @@ public sealed class BoulderTests : ServerFixture
 
     }
 
+    /// <summary>
+    /// An IPv6 address, as the IPv4 one: the forwarder's, on the IPv6 net the
+    /// suite adds to Boulder's "public" network (<see cref="Boulder.PublicNetV6"/>),
+    /// validated by Boulder's VA at [address]:80 and handed on to Hermod's
+    /// responder.
+    /// </summary>
+    [Test, Property("RFC", "8738 §3"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodIPv6)]
+    public async Task An_IPv6_Address_By_http01_In_The_Shortlived_Profile()
+    {
+
+        var certificate = await (await ClientWithAccountAsync()).ObtainCertificateAsync([ boulder!.ForwarderIPv6 ], [ HTTP01 ], Profile: "shortlived");
+
+        await AssertIssuedAsync(certificate, [ boulder!.ForwarderIPv6 ]);
+
+    }
+
     [TestCase(ACMEKeyType.ECDSA_P256, "EC",  256)]
     [TestCase(ACMEKeyType.ECDSA_P384, "EC",  384)]
     [TestCase(ACMEKeyType.RSA_2048,   "RSA", 2048)]
@@ -285,7 +304,65 @@ public sealed class BoulderTests : ServerFixture
     #endregion
 
 
+    #region Authorizations (RFC 8555, section 7.1.3)
+
+    /// <summary>
+    /// A valid authorization of the account, reused by Boulder for a second
+    /// order of the same name - as Let's Encrypt does - and Hermod proves
+    /// nothing again: no challenge answered for it.
+    /// </summary>
+    [Test, Property("RFC", "8555 §7.1.3, §7.5"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodAuthzReuse)]
+    public async Task A_Reused_Authorization_Is_Not_Proven_Again()
+    {
+
+        var client = await ClientWithAccountAsync();
+        var name   = RandomName();
+
+        await ObtainAsync(client, name);
+        var challengesBefore = ChallengesAnswered;
+
+        var second = await ObtainAsync(client, name);
+        var challengesAfter  = ChallengesAnswered;
+
+        await AssertIssuedAsync(second, [ name ]);
+
+        Assert.That(challengesAfter, Is.EqualTo(challengesBefore), $"no challenge answered for the valid authorization Boulder reused: {Evidence}");
+
+        AssertWire();
+
+    }
+
+    #endregion
+
+
     #region Revocation (RFC 8555, section 7.6)
+
+    /// <summary>
+    /// A revocation for a reason, as Boulder keeps it: its row of
+    /// certificateStatus, revoked, for superseded (4).
+    /// </summary>
+    [Test, Property("RFC", "8555 §7.6"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodRevocation)]
+    public async Task A_Revocation_With_A_Reason_Is_Kept_So()
+    {
+
+        var client      = await ClientWithAccountAsync();
+        var certificate = await ObtainAsync(client, RandomName());
+
+        await client.RevokeCertificateAsync(certificate.Certificate, Reason: 4);
+
+        var status      = boulder!.CertificateStatus(certificate.Certificate);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(status.Status, Is.EqualTo("revoked"), $"Boulder's certificateStatus: {status.Said}\n{Evidence}");
+            Assert.That(status.Reason, Is.EqualTo(4),         "superseded");
+        }
+
+        AssertWire();
+
+    }
 
     [Test, Property("RFC", "8555 §7.6"), Property("Level", "MUST")]
     [Cell(InteropCells.HermodAlreadyRevoked)]

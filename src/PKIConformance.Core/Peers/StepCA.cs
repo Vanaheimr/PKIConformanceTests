@@ -17,6 +17,14 @@ public sealed record StepCAOptions
     /// <summary>The lifetime of what it issues.</summary>
     public TimeSpan               Validity     { get; init; } = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// Whether its ACME provisioner requires an external account binding
+    /// ("requireEAB") - which its directory then says. The keys of a binding
+    /// the open-source step-ca cannot make: its admin API answers that this
+    /// "is currently only available in Certificate Manager".
+    /// </summary>
+    public Boolean                RequireEAB   { get; init; }
+
 }
 
 
@@ -139,6 +147,7 @@ public sealed class StepCA : Peer, IACMEServerPeer
                                                        new JsonObject {
                                                            ["type"]        = "ACME",
                                                            ["name"]        = "acme",
+                                                           ["requireEAB"]  = Options.RequireEAB,
                                                            ["challenges"]  = new JsonArray([ .. Options.Challenges.Select(challenge => JsonValue.Create(challenge)) ]),
                                                            ["claims"]      = new JsonObject {
                                                                                  ["minTLSCertDuration"]      = "5m",
