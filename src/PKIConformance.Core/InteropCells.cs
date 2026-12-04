@@ -101,6 +101,8 @@ public static class InteropCells
     public const String RefusedOtherNamesCSR   = "Refused: a CSR of other names (badCSR)";
     /// <summary>RFC 8738, section 3: an address ordered as a DNS name, by a client without RFC 8738.</summary>
     public const String RefusedAddressAsName   = "Refused: an address ordered as a DNS name";
+    /// <summary>Section 7.3.1: "onlyReturnExisting" for a key of no account.</summary>
+    public const String RefusedNoAccount       = "Refused: a key of no account (accountDoesNotExist)";
 
     /// <summary>The rows of interop A, in their order.</summary>
     public static readonly IReadOnlyList<String> ClientRows = [
@@ -108,7 +110,7 @@ public static class InteropCells
         Http01OwnServer, Http01Webroot, Dns01Record, Dns01Certificate, Wildcard, SixteenNames, IPv4, IPv6,
         OwnCSR, CertificateKeys, Profiles, RenewalForced, RenewalByARI, RenewalReplaces,
         RevokedByAccount, RevokedByCertificateKey, RevokedByProof, TlsAlpn01Alone, RefusedName, RefusedNoEAB, RefusedWrongAnswer, RefusedOtherNamesCSR,
-        RefusedAddressAsName
+        RefusedAddressAsName, RefusedNoAccount
     ];
 
     #endregion

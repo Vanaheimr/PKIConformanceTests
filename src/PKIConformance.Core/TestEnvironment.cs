@@ -157,6 +157,29 @@ public static class TestEnvironment
 
     #endregion
 
+    #region Online
+
+    /// <summary>
+    /// The switch a run of the tests of the category Online needs:
+    /// PKICONFORMANCE_ONLINE=1.
+    /// </summary>
+    public const String OnlineSwitch = "PKICONFORMANCE_ONLINE";
+
+    /// <summary>
+    /// Require that the run was asked to go to the internet - a CA of the
+    /// world, where a run opens accounts. A filter that leaves the category
+    /// Online out is not enough to keep a run at home: a run with no filter
+    /// at all would go. So the tests of Online skip unless the switch is
+    /// set, whatever the filter.
+    /// </summary>
+    public static void RequireOnline()
+    {
+        if (Environment.GetEnvironmentVariable(OnlineSwitch) != "1")
+            Assert.Ignore($"A test of a CA on the internet, which opens accounts there - skipping. Opt in with {OnlineSwitch}=1.");
+    }
+
+    #endregion
+
     #region Docker
 
     /// <summary>

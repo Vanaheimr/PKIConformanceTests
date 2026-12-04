@@ -10,8 +10,9 @@ namespace PKIInterop.ACMEClients.Tests;
 /// certbot - Debian 13's 4.0.0 and upstream's at its pin - against the ACME
 /// server under test, the columns of certbot in the matrix of PLAN.md,
 /// section 4.5: certificates by http-01 from its own web server and by a
-/// webroot, of every kind of key, of sixteen names and of its own CSR; an
-/// external account binding; a new contact and a deactivated account;
+/// webroot, of every kind of key, of sixteen names and of its own CSR;
+/// account keys of every size (RSA alone); an external account binding; a
+/// new contact and a deactivated account;
 /// profiles; a forced renewal; revocation by the account and by the
 /// certificate's key; dns-01 by certbot-dns-rfc2136 into BIND; and the
 /// refusals it is to be told of.
@@ -168,6 +169,36 @@ public abstract class CertbotTests(String ServerName, CertbotBuild Build) : Inte
         {
             Assert.That(result.Success,                              Is.True,          Evidence(result, certbot));
             Assert.That(AccountOf("eab@acme.test")?.ExternalAccount, Is.EqualTo(keyId), "bound to the external account");
+        }
+
+    }
+
+    /// <summary>
+    /// Accounts of every size of key certbot makes: an account's key is
+    /// always RSA - of the size of --rsa-key-size - in both versions, which
+    /// have no other kind of account key (the key of a certificate is
+    /// ECDSA by default; the account's is not).
+    /// </summary>
+    [TestCase(2048)]
+    [TestCase(3072)]
+    [TestCase(4096)]
+    [Property("RFC", "8555 §6.2, §7.3")]
+    [Property("Level", "MUST")]
+    [Cell(InteropCells.AccountKeys)]
+    public async Task Certbot_Opens_An_Account_Of_The_Key_Asked_For(Int32 Bits)
+    {
+
+        await StartAsync();
+
+        var certbot = NewCertbot();
+        var result  = certbot.Run($"register {Common()} --rsa-key-size {Bits}", TimeSpan.FromMinutes(2));
+        var account = AccountOf("certbot@acme.test");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Success,     Is.True,              Evidence(result, certbot));
+            Assert.That(account?.KeyType,   Is.EqualTo("RSA"),    "the kind of account key");
+            Assert.That(account?.KeyDetail, Is.EqualTo($"{Bits}"), "its size");
         }
 
     }

@@ -270,6 +270,39 @@ public abstract class PeerFixture(String ServerName)
 
     #endregion
 
+    #region RevokeByItsKeyAsync(Certificate, KeyPEM, Peer)
+
+    /// <summary>
+    /// The certificate revoked by its own key, by the suite's raw client, as
+    /// superseded - out of band, as a CA in an incident would: the PKI then
+    /// moves its window of ARI into the past, and a client that asks for the
+    /// window renews unforced (RFC 9773, section 4.2).
+    /// </summary>
+    /// <param name="Certificate">The leaf.</param>
+    /// <param name="KeyPEM">Its EC key of P-256, as the peer keeps it.</param>
+    /// <param name="Peer">Who kept the key - for the message.</param>
+    protected async Task RevokeByItsKeyAsync(X509Certificate2  Certificate,
+                                             String?           KeyPEM,
+                                             String            Peer)
+    {
+
+        Assert.That(KeyPEM, Is.Not.Null, $"{Peer} keeps the certificate's key");
+
+        using var certificateKey = ECDsa.Create();
+        certificateKey.ImportFromPem(KeyPEM!);
+
+        using var raw = await RawACMEClient.ConnectAsync(Server);
+        using var jwk = new PKIConformance.Core.RawACME.RawKey(certificateKey, "ES256");
+
+        var revoked   = await raw.PostAsync(jwk, null, raw.Resource("revokeCert"),
+                                            $"{{\"certificate\":\"{PKIConformance.Core.RawACME.RawBase64Url.Encode(Certificate.RawData)}\",\"reason\":4}}");
+
+        Assert.That(revoked.Status, Is.EqualTo(200), $"revoked by its key: {revoked}");
+
+    }
+
+    #endregion
+
     #region CSR(Peer, Names, KeyType)
 
     /// <summary>

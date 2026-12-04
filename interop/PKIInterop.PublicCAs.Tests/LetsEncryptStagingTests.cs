@@ -18,7 +18,9 @@ namespace PKIInterop.PublicCAs.Tests;
 /// Opt-in, as every test of the category Online: no CI runs it, and a run
 /// opens accounts at Let's Encrypt - two, of keys made for it, with no
 /// contact - well inside staging's rate limits (50 new accounts an address
-/// in three hours).
+/// in three hours). It runs only with PKICONFORMANCE_ONLINE=1
+/// (<see cref="TestEnvironment.RequireOnline"/>): without, it skips, even in
+/// a run with no filter.
 /// </para>
 /// <para>
 /// Not here: orders, and so authorizations, certificates, revocation and
@@ -46,6 +48,10 @@ public sealed class LetsEncryptStagingTests
 
     private String Evidence
         => $"{Name}\n{wire.Log}";
+
+    [OneTimeSetUp]
+    public void RequireOnline()
+        => TestEnvironment.RequireOnline();
 
     [SetUp]
     public void StartWire()

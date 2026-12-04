@@ -312,7 +312,7 @@ public sealed class WinAcmeTests(String ServerName) : WindowsInteropFixture(Serv
         var first  = wacs.Run(Certificate(wacs, More: [ "--csr", "ec" ]));
         var before = AssertIssued(wacs.Pem("cert", "chain"), [ Name ], "EC", 256, Evidence(first, wacs));
 
-        await RevokeOutOfBandAsync(before, wacs.Pem("cert", "key"));
+        await RevokeByItsKeyAsync(before, wacs.Pem("cert", "key"), "win-acme");
 
         var renewal = wacs.Run("--renew", "--id", "t1", "--nocache");
         var after   = AssertIssued(wacs.Pem("cert", "chain"), [ Name ], "EC", 256, Evidence(renewal, wacs));
@@ -322,25 +322,6 @@ public sealed class WinAcmeTests(String ServerName) : WindowsInteropFixture(Serv
             Assert.That(after.Thumbprint, Is.Not.EqualTo(before.Thumbprint), $"renewed, unforced: {Evidence(renewal, wacs)}");
             Assert.That(renewal.StdOut,   Does.Contain("/acme/renewal-info/"), "win-acme asked for the window");
         }
-
-    }
-
-    /// <summary>The certificate revoked by its own key, by the suite's raw client - superseded.</summary>
-    private async Task RevokeOutOfBandAsync(X509Certificate2 Certificate, String? KeyPEM)
-    {
-
-        Assert.That(KeyPEM, Is.Not.Null, "win-acme keeps the certificate's key");
-
-        using var certificateKey = ECDsa.Create();
-        certificateKey.ImportFromPem(KeyPEM!);
-
-        using var raw = await RawACMEClient.ConnectAsync(Server);
-        using var jwk = new RawKey(certificateKey, "ES256");
-
-        var revoked   = await raw.PostAsync(jwk, null, raw.Resource("revokeCert"),
-                                            $"{{\"certificate\":\"{RawBase64Url.Encode(Certificate.RawData)}\",\"reason\":4}}");
-
-        Assert.That(revoked.Status, Is.EqualTo(200), $"revoked by its key: {revoked}");
 
     }
 

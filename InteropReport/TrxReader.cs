@@ -131,6 +131,12 @@ public static class TrxReader
                              Select  (group  => group.Last()).
                              ToList();
 
+        // A test skipped by its fixture on one leg - the tests of Windows in
+        // a run of WSL - has no line there, and so no cell: where it ran on
+        // its own leg, with a line, that result is the one that counts.
+        var ranWithLine = unique.Where(result => result.Matrix is not null).Select(result => result.Test).ToHashSet(StringComparer.Ordinal);
+        unique.RemoveAll(result => result.Matrix is null && result.Outcome == Outcome.NotRun && ranWithLine.Contains(result.Test));
+
         return (unique, started);
 
     }

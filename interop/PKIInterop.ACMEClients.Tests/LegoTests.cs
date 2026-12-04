@@ -11,7 +11,8 @@ namespace PKIInterop.ACMEClients.Tests;
 /// of PLAN.md, section 4.5: certificates by http-01 from its own web server
 /// and by a webroot, of names and of addresses (RFC 8738), of every kind of
 /// key, of sixteen names and of its own CSR; an external account binding;
-/// profiles; a renewal that says what it replaces (RFC 9773); revocation;
+/// profiles; a renewal that says what it replaces (RFC 9773), and one of its
+/// own when the server's window is due; revocation;
 /// a key rollover; dns-01 by its RFC 2136 provider into BIND; and the
 /// refusals it is to be told of.
 /// </summary>
@@ -264,6 +265,38 @@ public class LegoTests(String ServerName) : InteropFixture(ServerName)
 
         Assert.That(Server.Issued().Single(issued => issued.DER.AsSpan().SequenceEqual(after.RawData)).Replaces,
                     Is.EqualTo(PKIConformance.Core.RawACME.RawARI.CertificateId(before.RawData)), $"replaces the one before: {renewal}");
+
+    }
+
+    /// <summary>
+    /// RFC 9773, section 4.2: lego renews unforced when the server's window
+    /// is due - the PKI moves the window of a revoked certificate into the
+    /// past - having asked for it: "lego run" on a certificate it has asks
+    /// the renewalInfo of the server first, unless --ari-disable.
+    /// </summary>
+    /// <remarks>
+    /// The certificate is revoked out of band, by its own key, as a CA in an
+    /// incident would - the case ARI is for.
+    /// </remarks>
+    [Test]
+    [Property("RFC", "9773 §4.2")]
+    [Property("Level", "SHOULD")]
+    [Cell(InteropCells.RenewalByARI)]
+    public async Task Lego_Renews_When_The_Window_Of_ARI_Is_Due()
+    {
+
+        await StartAsync();
+
+        var lego    = NewLego();
+        var first   = lego.Run($"run {Common()} {Domains("127.0.0.1")} --key-type EC256 {Standalone}");
+        var before  = AssertIssued(lego.Certificate("127.0.0.1"), [ "127.0.0.1" ], "EC", 256, first);
+
+        await RevokeByItsKeyAsync(before, lego.Key("127.0.0.1"), "lego");
+
+        var renewal = lego.Run($"run {Common()} {Domains("127.0.0.1")} --key-type EC256 --no-random-sleep {Standalone}");
+        var after   = AssertIssued(lego.Certificate("127.0.0.1"), [ "127.0.0.1" ], "EC", 256, renewal);
+
+        Assert.That(after.Thumbprint, Is.Not.EqualTo(before.Thumbprint), $"renewed, unforced: {renewal}");
 
     }
 

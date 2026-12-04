@@ -519,19 +519,7 @@ public sealed class AcmeShUpstreamTests(String ServerName) : AcmeShTests(ServerN
         var first   = acme.Run($"--issue {Common()} {Domains("127.0.0.1")} --keylength ec-256 {Standalone}");
         var before  = AssertIssued(acme.FullChain("127.0.0.1"), [ "127.0.0.1" ], "EC", 256, Evidence(first, acme));
 
-        using (var certificateKey = System.Security.Cryptography.ECDsa.Create())
-        {
-
-            certificateKey.ImportFromPem(acme.Key("127.0.0.1") ?? throw new InvalidOperationException($"acme.sh kept no key: {Evidence(first, acme)}"));
-
-            var raw     = await PKIConformance.Core.Scripted.RawACMEClient.ConnectAsync(Server);
-            using var jwk = new PKIConformance.Core.RawACME.RawKey(certificateKey, "ES256");
-            var revoked = await raw.PostAsync(jwk, null, raw.Resource("revokeCert"),
-                                              $"{{\"certificate\":\"{PKIConformance.Core.RawACME.RawBase64Url.Encode(before.RawData)}\",\"reason\":4}}");
-
-            Assert.That(revoked.Status, Is.EqualTo(200), $"revoked by its key: {revoked}");
-
-        }
+        await RevokeByItsKeyAsync(before, acme.Key("127.0.0.1"), "acme.sh");
 
         var renewal = acme.Run($"--renew {Common()} {Domains("127.0.0.1")} --ecc");
         var after   = AssertIssued(acme.FullChain("127.0.0.1"), [ "127.0.0.1" ], "EC", 256, Evidence(renewal, acme));

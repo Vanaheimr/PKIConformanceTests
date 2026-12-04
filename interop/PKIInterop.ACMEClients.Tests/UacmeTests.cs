@@ -13,9 +13,10 @@ namespace PKIInterop.ACMEClients.Tests;
 /// kind of key, of sixteen names and of its own CSR; dns-01 by its own hook
 /// of nsupdate, Debian's nsupdate.sh, into BIND, and a wildcard; account keys of both
 /// kinds; an external account binding; a new contact, a key rollover and a
-/// deactivated account; a forced renewal, having read the window of ARI;
-/// revocation by the account and by the certificate's key; and the
-/// refusals.
+/// deactivated account; a forced renewal, having read the window of ARI,
+/// and one of its own when the window is due; revocation by the account and
+/// by the certificate's key; tls-alpn-01 alone, by Debian's ualpn.sh; and
+/// the refusals.
 /// </summary>
 /// <remarks>
 /// uacme takes no CA file: it trusts the system's bundle, which the bench
@@ -347,6 +348,41 @@ public class UacmeTests(String ServerName) : InteropFixture(ServerName)
     }
 
     /// <summary>
+    /// RFC 9773, section 4.2: uacme renews unforced when the server's window
+    /// is due - the PKI moves the window of a revoked certificate into the
+    /// past - having read it, a certificate of ninety days that is far from
+    /// its expiry and would otherwise be kept.
+    /// </summary>
+    /// <remarks>
+    /// The certificate is revoked out of band, by its own key, as a CA in an
+    /// incident would - the case ARI is for.
+    /// </remarks>
+    [Test]
+    [Property("RFC", "9773 §4.2")]
+    [Property("Level", "SHOULD")]
+    [Cell(InteropCells.RenewalByARI)]
+    public async Task Uacme_Renews_When_The_Window_Of_ARI_Is_Due()
+    {
+
+        var uacme   = await StartUacmeAsync();
+        var account = New(uacme);
+        var first   = Issue(uacme, "-t EC -b 256", "127.0.0.1");
+        var before  = AssertIssued(uacme.Certificate("127.0.0.1"), [ "127.0.0.1" ], "EC", 256, $"{account}\n{first}");
+
+        await RevokeByItsKeyAsync(before, uacme.Key("127.0.0.1"), "uacme");
+
+        var renewal = Issue(uacme, "-t EC -b 256", "127.0.0.1");
+        var after   = AssertIssued(uacme.Certificate("127.0.0.1"), [ "127.0.0.1" ], "EC", 256, renewal);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(after.Thumbprint, Is.Not.EqualTo(before.Thumbprint),       $"renewed, unforced: {renewal}");
+            Assert.That(renewal.StdOut,   Does.Contain("is due for renewal"),      $"uacme read the window: {renewal}");
+        }
+
+    }
+
+    /// <summary>
     /// Section 7.6: uacme revokes its certificate for a reason - by its
     /// account, or by the certificate's own key - and the CRL says so.
     /// </summary>
@@ -430,6 +466,31 @@ public class UacmeTests(String ServerName) : InteropFixture(ServerName)
         var result = Issue(uacme, "", "127.0.0.1");
 
         AssertRefused(result, "", "incorrectResponse", "unauthorized", "invalid");
+
+    }
+
+    /// <summary>
+    /// uacme with tls-alpn-01 alone - Debian's ualpn.sh as its hook, which
+    /// declines every other challenge - against a server that offers none
+    /// (T-S1): a clean failure, every challenge declined, none begun.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8737; 8555 §7.5")]
+    [Property("Level", "SHOULD")]
+    [Cell(InteropCells.TlsAlpn01Alone)]
+    public async Task Uacme_With_tls_alpn_01_Alone_Is_Told_There_Is_No_Challenge_For_It()
+    {
+
+        var uacme  = await StartUacmeAsync();
+        New(uacme);
+        var result = uacme.Run(DirectoryURL, $"-h {Uacme.ALPNHook} -t EC -b 256 issue '127.0.0.1'", WellKnownPath);
+
+        using (Assert.EnterMultipleScope())
+        {
+            AssertRefused(result, "", "no challenge completed");
+            Assert.That(result.StdOut, Does.Contain("challenge http-01 declined"), $"http-01 offered and declined: {result}");
+            Assert.That(Server.Issued(), Is.Empty,                                 "nothing issued");
+        }
 
     }
 

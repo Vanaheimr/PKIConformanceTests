@@ -20,6 +20,9 @@ public sealed class Uacme(String TrustedRootFile) : Peer("uacme", TrustedRootFil
     /// <summary>The hook of dns-01 Debian ships, which writes the record by nsupdate (RFC 2136) and waits until the name servers answer it.</summary>
     public const String NSUpdateHook = "/usr/share/uacme/nsupdate.sh";
 
+    /// <summary>The hook of tls-alpn-01 Debian ships, for ualpn: it declines every other challenge.</summary>
+    public const String ALPNHook = "/usr/share/uacme/ualpn.sh";
+
     #region Properties
 
     /// <summary>What <c>uacme --version</c> says.</summary>

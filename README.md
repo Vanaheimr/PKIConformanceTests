@@ -21,9 +21,9 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-11-28, PKI `a0150af1`, Hermod `1823f7af`):** phases 0 to 3
-and 5 to 7 done, phase 4 nearly. Natively in WSL 767 ✅ · 133 ❌ · 2 skipped
-of 902 (87 codec, 310 server, 40 validation, 168 client, 189 interop of six
+**State (2026-12-04, PKI `a0150af1`, Hermod `1823f7af`):** phases 0 to 7
+done. Natively in WSL 784 ✅ · 133 ❌ · 2 skipped
+of 919 (87 codec, 310 server, 40 validation, 168 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
 and 108 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
@@ -31,7 +31,7 @@ step-ca 0.30.2, Boulder in Docker); natively on Windows 45 ✅ · 2 ❌ of 47,
 Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI; and, opt-in, 4 ✅ of
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
-329 ✅ · 19 ❌ of 348 interop tests. Every red one is a finding or a ToDo:
+346 ✅ · 19 ❌ of 365 interop tests. Every red one is a finding or a ToDo:
 **36 findings**, tagged `KnownIssue` - 20 against the PKI's server and
 validator, S-1 to S-19 and V-1 (among them dns-01, which never validates -
 for five real clients in seven versions too, whose records reach BIND - and
@@ -112,9 +112,11 @@ dotnet test PKIConformanceTests.slnx --filter "TestCategory=Windows"
 ```
 
 Hermod against Let's Encrypt's staging, over the internet - opt-in; a run
-opens two accounts there:
+opens two accounts there. Its tests skip unless `PKICONFORMANCE_ONLINE=1`
+is set, whatever the filter:
 
 ```
+$env:PKICONFORMANCE_ONLINE = "1"
 dotnet test interop\PKIInterop.PublicCAs.Tests --filter "TestCategory=Online"
 ```
 
@@ -146,7 +148,7 @@ A test of several runs in there counts once, as it came out in the last.
 | `WSL` | the peers, inside WSL or natively on Linux | `build/test-in-wsl.sh --filter "TestCategory=WSL"` |
 | `Windows` | Windows, and its peers (`setup-windows.ps1`) | `--filter "TestCategory=Windows"` |
 | `Docker` | a Docker daemon and Boulder's stack (`setup-wsl.sh --with-boulder`) | `build/test-in-wsl.sh --filter "TestCategory=Docker"` |
-| `Online` | the internet (Let's Encrypt staging) | `--filter "TestCategory=Online"` |
+| `Online` | the internet (Let's Encrypt staging) | `--filter "TestCategory=Online"` and `PKICONFORMANCE_ONLINE=1` |
 | `KnownIssue` | - | red until the finding is fixed |
 | `ToDo` | - | red until the feature is implemented |
 

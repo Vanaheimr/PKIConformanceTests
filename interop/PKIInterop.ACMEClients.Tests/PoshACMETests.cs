@@ -410,7 +410,7 @@ public sealed class PoshACMETests(String ServerName) : WindowsInteropFixture(Ser
         var first  = posh.Run(Server_ + Account() + Certificate(Options: "-CertKeyLength 'ec-256'") + Files);
         var before = AssertIssued(FullChain(first), [ "127.0.0.1" ], "EC", 256, Evidence(first));
 
-        await RevokeOutOfBandAsync(before, PoshACME.Value(first, "KEY"));
+        await RevokeByItsKeyAsync(before, PoshACME.Value(first, "KEY") is { } keyFile && File.Exists(keyFile) ? File.ReadAllText(keyFile) : null, "Posh-ACME");
 
         var renewal = posh.Run(Server_ + "Submit-Renewal -Name 'address' | Out-Null; " + Files);
         var after   = AssertIssued(FullChain(renewal), [ "127.0.0.1" ], "EC", 256, Evidence(renewal));
@@ -420,25 +420,6 @@ public sealed class PoshACMETests(String ServerName) : WindowsInteropFixture(Ser
             Assert.That(after.Thumbprint, Is.Not.EqualTo(before.Thumbprint), $"renewed, unforced: {Evidence(renewal)}");
             Assert.That(renewal.StdOut,   Does.Contain("AS SOON AS POSSIBLE"), "Posh-ACME read the window");
         }
-
-    }
-
-    /// <summary>The certificate revoked by its own key, by the suite's raw client - superseded.</summary>
-    private async Task RevokeOutOfBandAsync(X509Certificate2 Certificate, String? KeyFile)
-    {
-
-        Assert.That(KeyFile is not null && File.Exists(KeyFile), Is.True, "Posh-ACME keeps the certificate's key");
-
-        using var certificateKey = ECDsa.Create();
-        certificateKey.ImportFromPem(File.ReadAllText(KeyFile!));
-
-        using var raw = await RawACMEClient.ConnectAsync(Server);
-        using var jwk = new RawKey(certificateKey, "ES256");
-
-        var revoked   = await raw.PostAsync(jwk, null, raw.Resource("revokeCert"),
-                                            $"{{\"certificate\":\"{RawBase64Url.Encode(Certificate.RawData)}\",\"reason\":4}}");
-
-        Assert.That(revoked.Status, Is.EqualTo(200), $"revoked by its key: {revoked}");
 
     }
 

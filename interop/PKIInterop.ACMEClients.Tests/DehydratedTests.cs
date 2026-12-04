@@ -12,14 +12,17 @@ namespace PKIInterop.ACMEClients.Tests;
 /// through a webroot the bench serves (dehydrated has no web server of its
 /// own), of names and addresses, of every kind of key, of sixteen names and
 /// of its own CSR; dns-01 by a hook that writes the record by nsupdate into
-/// BIND, and a wildcard; an external account binding; a new contact and a
-/// deactivated account; a forced renewal; revocation; and the refusals.
+/// BIND, and a wildcard; account keys of every kind; an external account
+/// binding; a new contact and a deactivated account; a forced renewal;
+/// revocation; tls-alpn-01 alone; and the refusals.
 /// </summary>
 /// <remarks>
 /// Grey for dehydrated 0.7.2, and so without a test here: profiles, ARI and
-/// key rollover. dns-01 it leaves to a hook altogether: the hook here is the
-/// suite's, a few lines of nsupdate, as the example hook dehydrated ships
-/// proposes.
+/// key rollover - and revocation by the certificate's key, which it offers
+/// (--privkey) and does not get to: it asks for the account of the key
+/// first, and the server's accountDoesNotExist is what is tested. dns-01 it
+/// leaves to a hook altogether: the hook here is the suite's, a few lines of
+/// nsupdate, as the example hook dehydrated ships proposes.
 /// </remarks>
 [TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
 [Property("RFC", "8555 §7.4, §8")]
@@ -245,6 +248,63 @@ public class DehydratedTests(String ServerName) : InteropFixture(ServerName)
     }
 
     /// <summary>
+    /// Accounts of every kind of key dehydrated makes - ACCOUNT_KEY_ALGO and
+    /// ACCOUNT_KEYSIZE of its configuration: RSA, and EC of the three curves,
+    /// P-521 with ES512 among them.
+    /// </summary>
+    [TestCase("rsa",        2048, "RSA", "2048")]
+    [TestCase("rsa",        4096, "RSA", "4096")]
+    [TestCase("prime256v1", 2048, "EC",  "P-256")]
+    [TestCase("secp384r1",  2048, "EC",  "P-384")]
+    [TestCase("secp521r1",  2048, "EC",  "P-521")]
+    [Property("RFC", "8555 §6.2, §7.3")]
+    [Property("Level", "MUST")]
+    [Cell(InteropCells.AccountKeys)]
+    public async Task Dehydrated_Opens_An_Account_Of_The_Key_Asked_For(String Algorithm, Int32 Size, String KeyType, String Detail)
+    {
+
+        await StartAsync(Webroot: true);
+
+        var dehydrated = NewDehydrated(More: $"ACCOUNT_KEY_ALGO=\"{Algorithm}\"\nACCOUNT_KEYSIZE=\"{Size}\"");
+        var result     = dehydrated.Run("--register --accept-terms", TimeSpan.FromMinutes(2));
+        var account    = AccountOf("dehydrated@acme.test");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Success,     Is.True,             result.ToString());
+            Assert.That(account?.KeyType,   Is.EqualTo(KeyType), "the kind of account key");
+            Assert.That(account?.KeyDetail, Is.EqualTo(Detail),  "its curve or size");
+        }
+
+    }
+
+    /// <summary>
+    /// Section 7.3.4: a server that requires a binding says so in its
+    /// directory - "externalAccountRequired" of its meta - and dehydrated,
+    /// with no binding configured, reads it there and says so, asking for no
+    /// account.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8555 §7.3.4, §7.1.1")]
+    [Property("Level", "SHOULD")]
+    [Cell(InteropCells.RefusedNoEAB)]
+    public async Task Dehydrated_Is_Told_An_External_Account_Binding_Is_Required()
+    {
+
+        await StartAsync(new ACMEServerOptions(ExternalAccountRequired: true), Webroot: true);
+
+        var dehydrated = NewDehydrated();
+        var result     = dehydrated.Run("--register --accept-terms");
+
+        using (Assert.EnterMultipleScope())
+        {
+            AssertRefused(result, "", "requires an external account", "externalAccountRequired");
+            Assert.That(Server.Accounts(), Is.Empty, "no account opened");
+        }
+
+    }
+
+    /// <summary>
     /// Section 7.3.2: a new contact for the account - dehydrated's --account,
     /// with the CONTACT_EMAIL of its configuration changed.
     /// </summary>
@@ -348,6 +408,43 @@ public class DehydratedTests(String ServerName) : InteropFixture(ServerName)
 
     }
 
+    /// <summary>
+    /// Section 7.6: revoked by the certificate's own key, not the account's -
+    /// dehydrated's --revoke with --privkey, "useful for revocation" as its
+    /// help says - which 0.7.2 does not get to: before it revokes, it asks
+    /// for the account of that key ("onlyReturnExisting", section 7.3.1),
+    /// which a certificate's key has none of, and gives up on the answer.
+    /// So dehydrated 0.7.2 revokes by the certificate's key at no server of
+    /// RFC 8555 - a gap of the client. What the test holds is the server's
+    /// part: it says accountDoesNotExist, in the RFC's words, and revokes
+    /// nothing.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8555 §7.3.1, §7.6")]
+    [Property("Level", "MUST")]
+    [Cell(InteropCells.RefusedNoAccount)]
+    public async Task Dehydrated_Is_Told_The_Certificates_Key_Has_No_Account()
+    {
+
+        await StartAsync(Webroot: true);
+
+        var dehydrated = NewDehydrated();
+        var register   = dehydrated.Run("--register --accept-terms");
+        var issued     = dehydrated.Run($"-c {Domains(BenchNames.WWW)}");
+        var leaf       = AssertIssued(dehydrated.Certificate(BenchNames.WWW, "fullchain.pem"), [ BenchNames.WWW ], "EC", 256, $"{register}\n{issued}");
+        var result     = dehydrated.Run($"--revoke '{dehydrated.WslPathOf($"certs/{BenchNames.WWW}/cert.pem")}' " +
+                                        $"--privkey '{dehydrated.WslPathOf($"certs/{BenchNames.WWW}/privkey.pem")}'");
+
+        using (Assert.EnterMultipleScope())
+        {
+            AssertRefused(result, "", "accountDoesNotExist");
+            Assert.That(result.StdOut, Does.Contain("instead of account key"), "signed by the certificate's key");
+            Assert.That(Server.Issued().Single(certificate => certificate.DER.AsSpan().SequenceEqual(leaf.RawData)).Revoked,
+                        Is.False, "nothing revoked");
+        }
+
+    }
+
     #endregion
 
     #region Refusals
@@ -391,6 +488,28 @@ public class DehydratedTests(String ServerName) : InteropFixture(ServerName)
         var result     = dehydrated.Run($"-c {Domains(BenchNames.WWW)}");
 
         AssertRefused(result, "", "incorrectResponse", "unauthorized", "invalid");
+
+    }
+
+    /// <summary>
+    /// dehydrated with tls-alpn-01 alone - CHALLENGETYPE of its
+    /// configuration - against a server that offers none (T-S1): a clean
+    /// failure that names the challenges there are, before it answers any.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8737; 8555 §7.5")]
+    [Property("Level", "SHOULD")]
+    [Cell(InteropCells.TlsAlpn01Alone)]
+    public async Task Dehydrated_With_tls_alpn_01_Alone_Is_Told_There_Is_No_Challenge_For_It()
+    {
+
+        await StartAsync(Webroot: true);
+
+        var dehydrated = NewDehydrated(More: "CHALLENGETYPE=\"tls-alpn-01\"");
+        dehydrated.Run("--register --accept-terms");
+        var result     = dehydrated.Run($"-c {Domains(BenchNames.WWW)}");
+
+        AssertRefused(result, "", "not possible using tls-alpn-01");
 
     }
 
