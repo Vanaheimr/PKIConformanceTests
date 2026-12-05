@@ -21,7 +21,7 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-12-05, PKI `435f4e64`, Hermod `bf14df70`):** phases 0 to 7
+**State (2026-12-05, PKI `f5894b17`, Hermod `dd93b58b`):** phases 0 to 7
 done. Natively in WSL 910 ✅ · 13 ❌ · 2 skipped
 of 925 (87 codec, 311 server, 40 validation, 168 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
