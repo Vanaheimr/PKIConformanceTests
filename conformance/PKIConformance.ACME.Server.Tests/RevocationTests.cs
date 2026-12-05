@@ -85,6 +85,23 @@ public class RevocationTests(String ServerName) : ACMEServerFixture(ServerName)
     }
 
     /// <summary>
+    /// <i>"If this field is not set, the server SHOULD use the unspecified (0)
+    /// reasonCode value when generating OCSP responses and CRLs."</i> - so the
+    /// reason a server gives a revocation without one is a reason it takes when
+    /// asked for by name: "reason": 0 is the same request as no reason.
+    /// </summary>
+    [Test]
+    [Property("Level", "SHOULD")]
+    public async Task A_Revocation_Of_reason_0_Is_Taken_As_One_Without()
+    {
+
+        var (account, issued) = await IssuedAsync();
+
+        AssertStatus(await Client.PostAsync(account, RevokeCertURL, Payload(issued.LeafDER, 0)), 200);
+
+    }
+
+    /// <summary>
     /// <i>"The server MUST also consider a revocation request valid if it is
     /// signed with the private key corresponding to the public key in the
     /// certificate."</i> - with its "jwk" (section 6.2), by nobody's account.

@@ -53,11 +53,12 @@ one of the 13 trackers of ToDos, T-S5 and T-C1 to T-C12, tagged `ToDo`.
 The real clients of Linux found nothing new in the PKI, Python's acme
 neither; the real servers found one thing in Hermod, M-4 (privkey.pem
 without the final newline of certbot's), and saw C-7 again.
-The mutation sweep of the PKI's ACME code ([MUTATION.md](MUTATION.md), at
-PKI `ba8324a9`, before the fixes) has the suite kill 230 of 348
-mutants; of the 118 that survive, one is a gap of the suite still open, and
-the others change nothing, sat behind V-1, or lie outside an ACME suite's
-reach. S-3 and S-19 differed by platform, and their tests are one per leg:
+The mutation sweep of the PKI's ACME code ([MUTATION.md](MUTATION.md)) has
+the suite kill 261 of 377 mutants at PKI `f5894b17`, after the fixes (230
+of 348 at `ba8324a9`, before them); of the 116 that survive, one is a gap
+of the suite still open, and the others change nothing, are not stated by
+the RFCs, or lie outside an ACME suite's reach. The sweep again found two
+gaps, both closed: a 405 without its `Allow`, and `"reason": 0`. S-3 and S-19 differed by platform, and their tests are one per leg:
 the two skips natively in WSL are their tests of Windows, green on Windows,
 where the tests of Linux skip; so do the interop tests of Linux (the
 Windows firewall keeps WSL out), the test of a certificate dated 0001, which

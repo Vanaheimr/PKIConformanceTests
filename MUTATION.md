@@ -6,8 +6,10 @@ against it. A test that fails has **killed** the mutant. A mutant that no
 test notices has **survived**: either nothing in the suite is watching that
 line, or the change makes no difference (an *equivalent* mutant), and only
 reading the line tells the two apart. This file is that reading, at PKI
-`ba8324a9`. The pin since, `a0150af1`, changes the PKI's frontend alone, not
-a line of the four files swept.
+`ba8324a9`, and the sweep again at `f5894b17`, after the fixes of the
+findings: what changed, and the two gaps it found
+([Again at `f5894b17`](#again-at-f5894b17)). Line numbers in
+[The blocks](#the-blocks) are those of `ba8324a9`.
 
 Paths below are relative to `libs/PKI/PKI/`. Results, one line per mutant,
 are in `build/mutation/results/<block>-<pki commit>.tsv` (pass 1) and
@@ -108,6 +110,65 @@ that survive, one is a gap still open; the reading below explains the other
 | **Gap, closed by a test** | **3** | **1** | | **8** | **12** |
 | **Gap, open** | | | | **1** | **1** |
 | **Survived** | **9** | **8** | **44** | **69** | **130** |
+
+## Again at `f5894b17`
+
+Pass 1, 2026-12-05, Windows 11, PKI `f5894b17`. Between the two commits lie
+the fixes of every finding of the PKI (FINDINGS.md): 30 more mutants, in
+code that is new, or rewritten.
+
+| Block | Mutants | Killed | Timed out | Not viable | Survived | At `ba8324a9`, after pass 2 |
+|---|---|---|---|---|---|---|
+| `jws` | 58 | 53 | 0 | 0 | 5 | 6 of 45 |
+| `validator` | 15 | 10 | 0 | 0 | 5 | 7 of 15 |
+| `state` | 77 | 31 | 1 | 1 | 44 | 44 of 74 |
+| `api` | 242 | 159 | 5 | 14 | 64 | 61 of 228 |
+| **all** | **392** | **253** | **6** | **15** | **118** | **118 of 362** |
+
+A mutant of one sweep is the mutant of the other when its operator, its line
+and its change are the same; the line number is not, as the code moved.
+Matched so:
+
+- **Every survivor of `ba8324a9` that still survives** is read as before,
+  under [The blocks](#the-blocks), at its old line.
+- **Killed since**:
+  - `jws` L141, `IsPostAsGet`, which pass 2 called equivalent. The server
+    uses it now, for the POST-as-GET of the directory and of newNonce (S-5),
+    and `A_POST_as_GET_Of_newNonce_Is_Answered_With_A_Nonce` kills it.
+  - `validator` L238 and L241 (now L241, L244), dns-01's lookup and its
+    comparison, behind V-1 until its fix. The tests of dns-01 kill both.
+- **New, and killed**: all 15 of `jws` (the header's `b64`, `crit`, `jwk`
+  and `kid`, the base64url alphabet, the key types), the 3 of `state`
+  (`IsBeingReplaced`, S-11), and 17 of the 20 of `api` (ARI's `replaces`,
+  an IP address, a CSR's commonName and key, a `reason` beyond 32 bits).
+- **Behind V-1 no more, and surviving still**:
+  - `validator` L102 (now L105), `ForceUpdate: true`, a TXT lookup past
+    Hermod's cache. A lookup from the cache differs only when a record
+    changes between two validations of one name, within its TTL. Not stated
+    by the RFCs.
+  - `api` L1267's negation and L1268 (now L1371, L1372), the commonName
+    picked among wildcards. dns-01 validates now, but the bench of
+    `PKIConformance.ACME.Server.Tests` proves addresses only. It needs names
+    it can prove, with the three other commonName survivors.
+- **New, and surviving (3)**, all in `api`:
+  - **Gap, closed**: L1921, `if (Allow is not null)`. Turned around, a 405
+    comes without its `Allow`, which RFC 9110 (section 15.5.6) asks for with
+    a MUST. `A_GET_Is_Answered_405_malformed` looked at the status and the
+    type only. Test: `A_405_Names_POST_In_Its_Allow`.
+  - **Gap, closed**: L1509, `code is >= 0` as `> 0`. A server that refused
+    `"reason": 0` but took a revocation without a reason passed: no test
+    named reason 0. Test: `A_Revocation_Of_reason_0_Is_Taken_As_One_Without`
+    (SHOULD: RFC 8555 gives 0 to a revocation without a reason, and a
+    server may refuse reasons).
+  - **Equivalent**: L1509, `<= Int32.MaxValue` as `<`. A reason of
+    `Int32.MaxValue` is badRevocationReason either way.
+- **The gap still open**: L1377, now L1481, a certificate of no names.
+
+Pass 2 of `api`, the same day and commit, plants its 64 survivors again
+against the two tests: the 2 mutants killed are exactly the 2 gaps closed,
+and no other survivor fell to them. Of the 377 mutants the compiler took at
+`f5894b17`, 261 are killed and 116 survive: one is the gap still open, and
+the reading explains the other 115.
 
 ## The blocks
 
@@ -267,9 +328,10 @@ survivors:
 
 ## What would close the rest
 
-- **V-1's fix**: makes 5 survivors reachable (L102, L238, L241 in
-  `validator`, and the wildcard branches of L1267/L1268 in `api`). Run pass 2
-  of both blocks again after it.
+- **V-1's fix**: has made 5 survivors reachable (L102, L238, L241 in
+  `validator`, and the wildcard branches of L1267/L1268 in `api`). At
+  `f5894b17`, L238 and L241 are killed. L102 is not stated by the RFCs, and
+  L1267/L1268 need names the bench can prove (next point).
 - **DNS names the bench can prove**, for example a resolver of the bench's
   own for http-01: the 3 commonName survivors of long names, L1265 and
   L1267, in `api`.
@@ -280,7 +342,7 @@ survivors:
 - **A restart of the server under test**, and a state file the bench can
   make unwritable: the 9 persistence survivors.
 - **A TLS listener on the challenge host**: L91 of `validator`.
-- **A certificate signed outside ACME**: L1377 of `api`.
+- **A certificate signed outside ACME**: L1377 of `api` (L1481 at `f5894b17`).
 - **The PKI's own tests** of its operator API: 33 survivors, the
   authorization checks among them. They belong in `OpenChargingCloud/PKI`,
   not here.

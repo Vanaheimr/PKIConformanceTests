@@ -289,7 +289,9 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
   `libs/PKI` by a sweep cut short.
 - **A survivor is read, not counted** ([MUTATION.md](MUTATION.md)): of the
   130 survivors of 362 mutants, 13 were gaps in what the suite claims to
-  test. Most of the rest change nothing, sit behind V-1, or lie outside the
+  test. Swept again after the fixes, at `f5894b17`, the new code gave 3
+  survivors of 30 new mutants, and 2 of them were gaps (a 405 without its
+  `Allow`, `"reason": 0`), closed. Most of the rest change nothing, sit behind V-1, or lie outside the
   suite's reach: the operator's own API, time, persistence, races. What
   they have in common is only visible line by line.
 - **The coverage matrix is a plan, the sweep is the check**: §4.2 listed

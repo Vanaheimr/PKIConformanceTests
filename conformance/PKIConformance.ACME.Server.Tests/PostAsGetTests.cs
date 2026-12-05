@@ -71,6 +71,37 @@ public class PostAsGetTests(String ServerName) : ACMEServerFixture(ServerName)
         => AssertProblem(await Client.SendAsync(HttpMethod.Get, URLOf(Resource)), 405, "malformed");
 
     /// <summary>
+    /// RFC 9110, section 15.5.6: <i>"The origin server MUST generate an Allow
+    /// header field in a 405 response containing a list of the target
+    /// resource's currently supported methods."</i> - here POST, the one way
+    /// to these resources.
+    /// </summary>
+    [TestCase("newAccount")]
+    [TestCase("newOrder")]
+    [TestCase("revokeCert")]
+    [TestCase("keyChange")]
+    [TestCase("account")]
+    [TestCase("order")]
+    [TestCase("authorization")]
+    [TestCase("challenge")]
+    [TestCase("finalize")]
+    [Property("RFC", "9110 §15.5.6, §10.2.1")]
+    [Property("Level", "MUST")]
+    public async Task A_405_Names_POST_In_Its_Allow(String Resource)
+    {
+
+        var answer  = await Client.SendAsync(HttpMethod.Get, URLOf(Resource));
+        var allowed = (answer.Header("Allow") ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Multiple(() => {
+            AssertStatus(answer, 405);
+            Assert.That(answer.Header("Allow"), Is.Not.Null,                       $"an Allow: {answer}");
+            Assert.That(allowed,                Does.Contain("POST"),              $"POST in the Allow: {answer}");
+        });
+
+    }
+
+    /// <summary>
     /// <i>"The server MUST allow GET requests for the directory and newNonce
     /// resources (see Section 7.1), in addition to POST-as-GET requests for
     /// these resources."</i> - a POST-as-GET of the directory, by an account.
