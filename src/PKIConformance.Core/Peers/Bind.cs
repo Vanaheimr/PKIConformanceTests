@@ -103,15 +103,22 @@ public sealed class Bind : Peer
     }
 
     /// <summary>
-    /// A named on a free port, answering - or null, with why not.
+    /// A named on a free port, answering by UDP and by TCP - or an exception,
+    /// with why not.
     /// </summary>
+    /// <remarks>
+    /// Both, because the clients' hooks speak both: Debian's nsupdate.sh of
+    /// uacme sends its update by TCP (nsupdate -v). A port free for UDP may be
+    /// taken for TCP meanwhile - by any client's ephemeral port - and named
+    /// then answers by UDP alone, refusing every update by TCP.
+    /// </remarks>
     public static Bind Start()
     {
 
         for (var attempt = 0; attempt < 5; attempt++)
         {
 
-            var bind     = new Bind(FreeUdpPort());
+            var bind     = new Bind(FreePort());
             var deadline = DateTime.UtcNow.AddSeconds(20);
 
             while (DateTime.UtcNow < deadline)
@@ -120,8 +127,21 @@ public sealed class Bind : Peer
                 if (bind.named.HasExited)
                     break;
 
-                if (Wsl.Run($"dig +short +time=1 +tries=1 -p {bind.Port} @127.0.0.1 {Zone} SOA", TimeSpan.FromSeconds(5)).StdOut.Contains("hostmaster", StringComparison.Ordinal))
-                    return bind;
+                if (bind.Answers(TCP: false))
+                {
+
+                    // named opens its listeners of UDP and of TCP together: one
+                    // of TCP not there by now will not come.
+                    for (var tries = 0; tries < 5; tries++)
+                    {
+                        if (bind.Answers(TCP: true))
+                            return bind;
+                        Thread.Sleep(200);
+                    }
+
+                    break;
+
+                }
 
                 Thread.Sleep(100);
 
@@ -131,7 +151,7 @@ public sealed class Bind : Peer
             bind.Dispose();
 
             if (attempt == 4)
-                throw new InvalidOperationException($"named did not come up: {log}");
+                throw new InvalidOperationException($"named did not come up by UDP and TCP: {log}");
 
         }
 
@@ -139,10 +159,40 @@ public sealed class Bind : Peer
 
     }
 
-    private static UInt16 FreeUdpPort()
+    private Boolean Answers(Boolean TCP)
+
+        => Wsl.Run($"dig +short +time=1 +tries=1 {(TCP ? "+tcp" : "+notcp")} -p {Port} @127.0.0.1 {Zone} SOA", TimeSpan.FromSeconds(5)).StdOut.Contains("hostmaster", StringComparison.Ordinal);
+
+    /// <summary>
+    /// A port of 127.0.0.1 free for UDP and for TCP alike, at the moment of
+    /// asking.
+    /// </summary>
+    private static UInt16 FreePort()
     {
-        using var socket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        return (UInt16) ((IPEndPoint) socket.Client.LocalEndPoint!).Port;
+
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+
+            using var tcp = new TcpListener(IPAddress.Loopback, 0);
+            tcp.Start();
+            var port      = ((IPEndPoint) tcp.LocalEndpoint).Port;
+
+            try
+            {
+                using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, port));
+                return (UInt16) port;
+            }
+            catch (SocketException)
+            { }
+            finally
+            {
+                tcp.Stop();
+            }
+
+        }
+
+        throw new InvalidOperationException("no port of 127.0.0.1 free for UDP and TCP");
+
     }
 
     #endregion
