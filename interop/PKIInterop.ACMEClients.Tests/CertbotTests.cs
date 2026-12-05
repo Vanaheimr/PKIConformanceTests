@@ -163,7 +163,7 @@ public abstract class CertbotTests(String ServerName, CertbotBuild Build) : Inte
 
         var (keyId, mac) = await ExternalAccountAsync();
         var certbot      = NewCertbot();
-        var result       = certbot.Run($"register {Common("eab@acme.test")} --eab-kid '{keyId}' --eab-hmac-key '{mac}'");
+        var result       = certbot.Run($"register {Common("eab@acme.test")} --eab-kid '{keyId}' --eab-hmac-key='{mac}'");
 
         using (Assert.EnterMultipleScope())
         {

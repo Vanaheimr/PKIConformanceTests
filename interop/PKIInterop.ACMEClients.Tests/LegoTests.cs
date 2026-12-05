@@ -158,7 +158,7 @@ public class LegoTests(String ServerName) : InteropFixture(ServerName)
 
         var (keyId, mac) = await ExternalAccountAsync();
         var lego         = NewLego();
-        var result       = lego.Run($"accounts register {Common("eab@acme.test")} --eab --eab.kid '{keyId}' --eab.hmac '{mac}'");
+        var result       = lego.Run($"accounts register {Common("eab@acme.test")} --eab --eab.kid '{keyId}' --eab.hmac='{mac}'");
 
         using (Assert.EnterMultipleScope())
         {
