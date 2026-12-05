@@ -65,7 +65,6 @@ public class PostAsGetTests(String ServerName) : ACMEServerFixture(ServerName)
     [TestCase("challenge")]
     [TestCase("finalize")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-4")]
     public async Task A_GET_Is_Answered_405_malformed(String Resource)
 
@@ -78,7 +77,6 @@ public class PostAsGetTests(String ServerName) : ACMEServerFixture(ServerName)
     /// </summary>
     [Test]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-5")]
     public async Task A_POST_as_GET_Of_The_Directory_Is_Answered_With_The_Directory()
     {
@@ -99,7 +97,6 @@ public class PostAsGetTests(String ServerName) : ACMEServerFixture(ServerName)
     /// </summary>
     [Test]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-5")]
     public async Task A_POST_as_GET_Of_newNonce_Is_Answered_With_A_Nonce()
     {

@@ -131,7 +131,6 @@ public class ExternalAccountBindingTests(String ServerName) : ACMEServerFixture(
     /// </summary>
     [Test]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-6")]
     public async Task The_New_Account_Object_Has_The_Binding_As_It_Was_Sent()
     {

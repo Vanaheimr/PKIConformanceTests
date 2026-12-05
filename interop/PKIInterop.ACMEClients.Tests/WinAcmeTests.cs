@@ -140,7 +140,6 @@ public sealed class WinAcmeTests(String ServerName) : WindowsInteropFixture(Serv
     [TestCase("::1")]
     [Property("RFC", "8738, 5280 §4.1.2.6")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "I-1")]
     [Cell(InteropCells.IPv4, Argument = "127.0.0.1")]
     [Cell(InteropCells.IPv6, Argument = "::1")]

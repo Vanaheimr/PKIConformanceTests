@@ -175,7 +175,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [TestCase("NUL",        Description = "a NUL before its closing brace")]
     [Property("RFC", "8555 §6.2, 8259 §2")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-17")]
     public async Task A_Body_That_Is_No_JSON_Text_Is_Refused(String How)
     {
@@ -206,7 +205,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [TestCase("protected", "NUL")]
     [Property("RFC", "8555 §7.3, 7515 §5.2, 8259 §2")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-17")]
     public async Task A_Part_Of_The_JWS_That_Is_No_JSON_Text_Is_Refused(String Part, String How)
     {
@@ -234,7 +232,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [Test]
     [Property("RFC", "8555 §6.2, 7797 §6")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-2")]
     public async Task A_Request_With_The_Unencoded_Payload_Option_Is_Refused()
     {
@@ -256,7 +253,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [Test]
     [Property("RFC", "7515 §4.1.11")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-2")]
     public async Task A_Critical_Header_Parameter_It_Does_Not_Know_Makes_The_Request_Invalid()
     {
@@ -289,7 +285,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [TestCase("9223372036854775808",     Description = "2^63")]
     [Property("RFC", "8555 §6.2, 7515 §4.1.1")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-15")]
     public async Task An_alg_That_Is_No_String_Is_badSignatureAlgorithm(String Algorithm)
     {
@@ -398,7 +393,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [TestCase("[]",    Description = "an empty array")]
     [TestCase("null",  Description = "null")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-16")]
     public async Task A_Request_With_A_kid_And_A_jwk_That_Is_No_Key_Is_Refused(String JWK)
     {
@@ -416,7 +410,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     /// </summary>
     [Test]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-16")]
     public async Task A_Request_With_A_jwk_And_A_kid_Of_null_Is_Refused()
     {
@@ -526,13 +519,11 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     /// <summary>
     /// <see cref="A_Point_Off_The_Curve_Is_badPublicKey"/> on Windows, whose
     /// CNG takes a point off the curve on import and throws only when it
-    /// verifies - which the PKI answers 500 serverInternal (S-3). Skips
-    /// elsewhere, so that a run of KnownIssue on Linux does not report S-3
-    /// fixed: a fix shows on Windows alone.
+    /// verifies - which the PKI answered 500 serverInternal until S-3 was
+    /// fixed. Skips elsewhere: the case is of Windows alone.
     /// </summary>
     [Test]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-3")]
     public Task A_Point_Off_The_Curve_Is_badPublicKey_On_Windows()
     {
@@ -558,7 +549,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [TestCase("y",   "[]")]
     [Property("RFC", "8555 §6.2, 7518 §6.2.1")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-15")]
     public async Task A_Member_Of_The_jwk_That_Is_No_String_Is_badPublicKey(String Member, String Value)
     {
@@ -583,7 +573,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [TestCase("y", "\n", Description = "a line break in y")]
     [Property("RFC", "8555 §6.2, 7518 §6.2.1.2, 7515 §2")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-14")]
     public Task A_Coordinate_Of_The_jwk_With_Whitespace_Is_Refused(String Member, String Whitespace)
 
@@ -597,7 +586,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [Test]
     [Property("RFC", "8555 §5")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-1")]
     public Task A_Coordinate_Of_The_jwk_With_Padding_Is_Refused()
 
@@ -797,7 +785,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [TestCase("signature")]
     [Property("RFC", "8555 §5")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-1")]
     public async Task A_Part_Of_The_JWS_With_Padding_Is_Refused(String Part)
     {
@@ -844,7 +831,6 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     [TestCase("\t", Description = "a tab")]
     [Property("RFC", "7515 §5.2, §2")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-14")]
     public async Task A_Signature_With_Whitespace_In_It_Is_Refused(String Whitespace)
     {

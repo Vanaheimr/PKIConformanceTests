@@ -186,7 +186,6 @@ public class RevocationTests(String ServerName) : ACMEServerFixture(ServerName)
     [TestCase("4294967296",          Description = "2^32")]
     [TestCase("9223372036854775808", Description = "2^63")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-18")]
     public async Task A_Reason_Beyond_Every_reasonCode_Is_badRevocationReason(String Reason)
     {
@@ -233,7 +232,6 @@ public class RevocationTests(String ServerName) : ACMEServerFixture(ServerName)
     [Test]
     [Property("RFC", "8555 §7.6, §5")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-1")]
     public async Task A_Certificate_With_Padding_Is_Refused()
     {
@@ -269,7 +267,6 @@ public class RevocationTests(String ServerName) : ACMEServerFixture(ServerName)
     [Test]
     [Property("RFC", "8555 §7.6, 7515 §2")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-14")]
     public async Task A_Certificate_With_Whitespace_Is_Refused()
     {

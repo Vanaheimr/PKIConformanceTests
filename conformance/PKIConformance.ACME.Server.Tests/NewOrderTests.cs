@@ -287,7 +287,7 @@ public class NewOrderTests(String ServerName) : ACMEServerFixture(ServerName)
     /// </summary>
     [TestCase("xn--.example.org",                Description = "nothing after the prefix")]
     [TestCase("xn--abc-.example.org",            Description = "ASCII alone: no U-label")]
-    [TestCase("xn--99999999999999.example.org",  Description = "Punycode that overflows - S-8", Category = TestCategories.KnownIssue)]
+    [TestCase("xn--99999999999999.example.org",  Description = "Punycode that overflows - S-8")]
     [Property("RFC", "8555 §7.1.4, 5890")]
     [Property("Level", "MUST")]
     public async Task An_xn_Label_That_Is_No_A_Label_Is_Refused(String Name)
@@ -384,7 +384,7 @@ public class NewOrderTests(String ServerName) : ACMEServerFixture(ServerName)
     /// <i>"MUST NOT issue a certificate with contents other than those
     /// requested"</i>).
     /// </summary>
-    [TestCase("010.0.0.1",          "10.0.0.1",   Description = "a leading zero, which inet_aton reads as octal: 8.0.0.1 - S-9", Category = TestCategories.KnownIssue)]
+    [TestCase("010.0.0.1",          "10.0.0.1",   Description = "a leading zero, which inet_aton reads as octal: 8.0.0.1 - S-9")]
     [TestCase("0x7f.0.0.1",         "127.0.0.1",  Description = "hexadecimal")]
     [TestCase("127.1",              "127.0.0.1",  Description = "two parts, which inet_aton reads as 127.0.0.1")]
     [TestCase("3221225985",         "192.0.2.1",  Description = "one number")]

@@ -477,7 +477,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 310
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 311
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -498,6 +498,14 @@ keyIdentifier of an identifier of ARI.* Not covered yet:
 persistence across a restart, the revocation as the CRL and OCSP show it
 (by `openssl`), `Accept` variants of the download, rate limits and
 `subproblems` (T-S4, T-S7), EdDSA (T-S9).
+
+*2026-12-05: S-1 to S-12 and S-14 to S-19 fixed (PKI `da70b13`, `d67bad6`,
+`d092ebf`, pinned at `2904adf8`), and S-13 closed by design: a PKI of several
+profiles and no default asks every order to name its profile, and its test
+now tests that refusal. That test had had a PKI of one profile, which takes
+the order and signs it as that one, but the order does not say so - S-20,
+open, its test the one red one of 311. Natively in WSL 308 green, 1 red,
+2 skipped; on Windows the halves of S-3 and S-19 green.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 
@@ -688,7 +696,9 @@ under its base name (`acme.test/`), where the suite now looks. 206 natively
 in WSL, all green. uacme writes the scalar of an EC key as the content of an
 INTEGER - 33 octets, a zero ahead, for every other key - where RFC 5915
 wants 32; the suite's revocation by the certificate's key takes it either
-way.*
+way.* *The same day, I-1 fixed (PKI `2904adf`): the PKI takes a commonName
+of "" as none, and win-acme gets its certificates of addresses - 47 natively
+on Windows, all green.*
 
 ✅ green · ❌ red, at a finding · — the client lacks it · ⬜ not built yet · ◻ not on
 this leg (no names on Windows but "localhost"; no port 80 without an administrator)
@@ -701,7 +711,7 @@ this leg (no names on Windows but "localhost"; no port 80 without an administrat
 | Account key types | – (certbot's) | ✅ ec-256/384, 2048, 4096 | — (ES256 alone) |
 | **Authorization: deactivated (§7.5.2)** | ✅ order invalid, nothing issued | ✅ | — |
 | http-01 own web server / webroot | ✅ (acme.standalone) / – | ◻ / ✅ localhost | ◻ / ✅ localhost |
-| IP identifiers v4 / v6 (RFC 8738) | – | ✅ / ✅ | ❌ I-1 / ❌ I-1 |
+| IP identifiers v4 / v6 (RFC 8738) | – | ✅ / ✅ | ✅ / ✅ (❌ I-1 until 2026-12-05) |
 | Own CSR | – | ✅ | ✅ |
 | Certificate keys ec256/ec384/rsa2048/3072/4096 | – | ✅ | ✅ |
 | Profiles | – | ✅ | ✅ |
@@ -1001,7 +1011,9 @@ RFC ambiguity — the last goes to "Interpretations" with the reading chosen.
 The first closings, 2026-12-05: V-1 by PKI `e18938d`, C-1 to C-11 and M-1
 to M-4 by Hermod `77a9c718` (pull request 375, pinned at its merge
 `bf14df70`) - 16 of 36; their entries moved to "Closed" in
-[FINDINGS.md](FINDINGS.md).
+[FINDINGS.md](FINDINGS.md). The same day the rest, at PKI `2904adf8`: S-1 to
+S-12, S-14 to S-19 and I-1 fixed in `OpenChargingCloud/PKI`, S-13 closed by
+design - 36 of 36. One new, S-20, seen in the test of S-13, is open.
 
 ---
 

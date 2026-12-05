@@ -183,7 +183,6 @@ public partial class FinalizeTests(String ServerName) : ACMEServerFixture(Server
     [Test]
     [Property("RFC", "8555 §11.1")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-7")]
     public async Task A_CSR_Of_Another_Account_s_Key_Is_Refused()
     {
@@ -246,7 +245,6 @@ public partial class FinalizeTests(String ServerName) : ACMEServerFixture(Server
     /// </summary>
     [Test]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-19")]
     public Task A_CSR_Of_A_Key_On_A_Curve_Nobody_Knows_Is_badCSR()
 
@@ -273,12 +271,11 @@ public partial class FinalizeTests(String ServerName) : ACMEServerFixture(Server
 
     /// <summary>
     /// <see cref="A_CSR_Of_A_Point_Off_Its_Curve_Is_badCSR"/> on Windows, where
-    /// it is a PlatformNotSupportedException, and so a 500 (S-19). Skips
-    /// elsewhere.
+    /// it is a PlatformNotSupportedException, and so was a 500 until S-19
+    /// was fixed. Skips elsewhere.
     /// </summary>
     [Test]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-19")]
     public Task A_CSR_Of_A_Point_Off_Its_Curve_Is_badCSR_On_Windows()
     {
@@ -325,7 +322,6 @@ public partial class FinalizeTests(String ServerName) : ACMEServerFixture(Server
     [Test]
     [Property("RFC", "8555 §7.4, §5")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-1")]
     public async Task A_CSR_With_Padding_Is_Refused()
     {
@@ -355,7 +351,6 @@ public partial class FinalizeTests(String ServerName) : ACMEServerFixture(Server
     [Test]
     [Property("RFC", "8555 §7.4, 7515 §2")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-14")]
     public async Task A_CSR_With_Whitespace_Is_Refused()
     {
@@ -479,7 +474,6 @@ public partial class FinalizeTests(String ServerName) : ACMEServerFixture(Server
     [Test]
     [Property("RFC", "8555 §7.4.2, §6.3")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-4")]
     public async Task The_Certificate_Is_Downloaded_By_A_POST_as_GET()
     {

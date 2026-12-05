@@ -177,7 +177,6 @@ public class RenewalInfoTests(String ServerName) : ACMEServerFixture(ServerName)
     [Test]
     [Property("RFC", "9773 §5")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-10")]
     public async Task An_Order_That_Replaces_Says_So()
     {
@@ -255,7 +254,6 @@ public class RenewalInfoTests(String ServerName) : ACMEServerFixture(ServerName)
     [Test]
     [Property("RFC", "9773 §5")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-11")]
     public async Task An_Order_Of_None_Of_Its_Names_Does_Not_Replace()
     {
@@ -274,7 +272,6 @@ public class RenewalInfoTests(String ServerName) : ACMEServerFixture(ServerName)
     [Test]
     [Property("RFC", "9773 §5")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-11")]
     public async Task A_Second_Order_Replacing_The_Same_Certificate_Is_Refused()
     {

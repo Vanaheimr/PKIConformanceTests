@@ -48,7 +48,6 @@ public class ProfileTests(String ServerName) : ACMEServerFixture(ServerName)
     [Test]
     [Property("RFC", "draft-ietf-acme-profiles-03 §3")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-12")]
     public void The_Directory_Names_Its_Profiles_With_URLs()
     {
@@ -144,8 +143,50 @@ public class ProfileTests(String ServerName) : ACMEServerFixture(ServerName)
 /// draft-ietf-acme-profiles-03, section 4: <i>"If the server is advertizing
 /// profiles and receives a newOrder request which does not identify a
 /// specific profile, it is RECOMMENDED that the server select a profile and
-/// associate it with the new Order object."</i> - of a server that has no
-/// default.
+/// associate it with the new Order object."</i> - of a server that has
+/// several profiles and no default.
+/// </summary>
+/// <remarks>
+/// The PKI does not follow the recommendation, by design (S-13, closed
+/// 2026-12-05): a PKI with several profiles and no default asks every order
+/// to name its profile. What is tested is that it says so, as
+/// invalidProfile, and names the profiles there are.
+/// </remarks>
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[Property("RFC", "draft-ietf-acme-profiles-03 §4")]
+public class ProfilesWithoutDefaultTests(String ServerName) : ACMEServerFixture(ServerName)
+{
+
+    protected override ACMEServerOptions Options(UInt16 HTTP01Port)
+        => new (HTTP01Port: HTTP01Port, Profiles: new Dictionary<String, Int32> { ["shortlived"] = 7, ["longlived"] = 90 }, DefaultProfile: false);
+
+    [Test]
+    [Property("Level", "SHOULD")]
+    [Property("Finding", "S-13")]
+    public async Task An_Order_Without_A_Profile_Is_Told_To_Name_One()
+    {
+
+        var account = await NewAccountAsync();
+        var answer  = await Client.NewOrderAsync(account, Loopback4);
+
+        AssertProblem(answer, 400, "invalidProfile");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer.Text, Does.Contain("shortlived"), $"the profiles there are: {answer}");
+            Assert.That(answer.Text, Does.Contain("longlived"),  $"the profiles there are: {answer}");
+        }
+
+    }
+
+}
+
+/// <summary>
+/// draft-ietf-acme-profiles-03, section 4: <i>"If the server is advertizing
+/// profiles and receives a newOrder request which does not identify a
+/// specific profile, it is RECOMMENDED that the server select a profile and
+/// associate it with the new Order object."</i> - of a server that has one
+/// profile and no default: it selects that one, and the order says so.
 /// </summary>
 [TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
 [Property("RFC", "draft-ietf-acme-profiles-03 §4")]
@@ -158,7 +199,7 @@ public class ProfileWithoutDefaultTests(String ServerName) : ACMEServerFixture(S
     [Test]
     [Property("Level", "SHOULD")]
     [Category(TestCategories.KnownIssue)]
-    [Property("Finding", "S-13")]
+    [Property("Finding", "S-20")]
     public async Task An_Order_Without_A_Profile_Gets_One()
     {
 
