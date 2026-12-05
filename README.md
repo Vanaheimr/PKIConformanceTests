@@ -8,7 +8,9 @@ An independent .NET 11 test solution that measures both ends of ACME
 PKI's ACME server** - against the RFCs and against real implementations:
 lego, certbot, acme.sh, dehydrated, uacme and Python's acme of Linux, and
 Posh-ACME and win-acme of Windows, as clients of the server; Pebble,
-step-ca, Boulder and Let's Encrypt's staging as servers for the client.
+step-ca, Boulder and Let's Encrypt's staging as servers for the client; and
+the diagonal, Hermod's client against the PKI's server, every request and
+every answer judged by the suite.
 
 Hermod, the PKI and what they need (Styx, Norn, Urdr, WWCP_Node, WWCP_Core)
 are consumed as git submodules under `libs/`, so the suite can act as an
@@ -22,16 +24,18 @@ suite's own, RFC vectors, openssl, and the peers.
   sweep of the PKI's ACME code, survivor by survivor
 
 **State (2026-12-05, PKI `f5894b17`, Hermod `dd93b58b`):** phases 0 to 7
-done. Natively in WSL 910 ✅ · 13 ❌ · 2 skipped
-of 925 (87 codec, 311 server, 40 validation, 168 client, 206 interop of six
+done, and the diagonal of §4.7. Natively in WSL 965 ✅ · 13 ❌ · 2 skipped
+of 980 (87 codec, 311 server, 40 validation, 168 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
 and 113 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
-step-ca 0.30.2, Boulder in Docker); natively on Windows 47 ✅ of 47,
-Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI; and, opt-in, 4 ✅ of
+step-ca 0.30.2, Boulder in Docker - and 55 of the diagonal, Hermod
+against the PKI in one process); natively on Windows 47 ✅ of 47,
+Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI, and the diagonal's
+55 ✅ of 55; and, opt-in, 4 ✅ of
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
-370 ✅ of 370 interop tests. **No finding is open**: every red test is
+425 ✅ of 425 interop tests. **No finding is open**: every red test is
 one of the 13 trackers of ToDos, T-S5 and T-C1 to T-C12, tagged `ToDo`.
 **All 37 findings are closed**, on 2026-12-05
 ([FINDINGS.md](FINDINGS.md)):
@@ -169,6 +173,7 @@ conformance/PKIConformance.ACME.*.Tests/ offline, loopback only
 interop/PKIInterop.ACMEClients.Tests/    real clients against the PKI - of Linux, and of Windows natively
 interop/PKIInterop.PublicCAs.Tests/      Hermod against Let's Encrypt's staging (Online)
 interop/PKIInterop.ACMEServers.Tests/    Hermod against real servers
+interop/PKIInterop.Diagonal.Tests/       Hermod against the PKI, in one process: requests and answers judged
 InteropReport/                           the TRX files of a run → docs/INTEROP-MATRIX.md
 fixtures/                                what real peers wrote, as references: certbot's live/
 build/                                   shared MSBuild settings, peers, scripts, the mutation sweep

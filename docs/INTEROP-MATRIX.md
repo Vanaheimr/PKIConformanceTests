@@ -8,7 +8,7 @@ dotnet run --project InteropReport -- <the run's TRX files or their directory>
 
 Run of 2026-11-27 23:13 UTC, against Hermod 0a93a6fb and Hermod dd93b58b and PKI f5894b17.
 
-**370 passed · 0 failed · 0 not run** of 370 interop tests.
+**425 passed · 0 failed · 0 not run** of 425 interop tests.
 
 > Every test that ran passed.
 
@@ -52,38 +52,44 @@ Run of 2026-11-27 23:13 UTC, against Hermod 0a93a6fb and Hermod dd93b58b and PKI
 
 ## Hermod against real servers
 
-106 tests; the rows as in PLAN.md, section 4.6.
+138 tests; the rows as in PLAN.md, section 4.6.
 
-| Cell | Boulder v0.20261117.0 | Let's Encrypt staging | Pebble 2.10.3 | Pebble 2.6.0+ds1-1+b7 (Debian) | step-ca 0.30.2 |
-|---|---|---|---|---|---|
-| Directory: read | – | ✅ | – | – | – |
-| Account: new + ToS + contact | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Account: found by its key | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Account: none for a new key | ✅ | ✅ | ✅ | ✅ | ✅ |
-| EAB: bound | – | – | ✅ | ✅ | – |
-| EAB: required, Hermod says so and sends nothing | – | – | ✅ | ✅ | ✅ |
-| EAB: a wrong MAC refused | – | – | ✅ | ✅ | – |
-| http-01: a name | ✅ | – | ✅ | ✅ | ✅ |
-| http-01: 16 names | ✅ | – | ✅ | ✅ | ✅ |
-| dns-01, the record taken away after | ✅ | – | ✅ | ✅ | ✅ |
-| Wildcard by dns-01, its base by http-01 | ✅ | – | ✅ | ✅ | ✅ |
-| IP identifier v4 (RFC 8738) | ✅ | – | ✅ | ✅ | ✅ |
-| IP identifier v6 (RFC 8738) | ✅ | – | ✅ | ✅ | ✅ |
-| Certificate keys P-256, P-384, RSA 2048, 4096 | ✅ 4 | – | ✅ 4 | ✅ 4 | ✅ 4 |
-| badNonce storms | – | – | ✅ 2 | ✅ 2 | – |
-| Chains of 1, 2, 4 intermediates | – | – | ✅ 3 | ✅ 3 | – |
-| Alternate roots: the default chain kept | – | – | ✅ | ✅ | – |
-| A valid authorization reused | ✅ | – | ✅ | ✅ | – |
-| Profiles: issued | ✅ | – | ✅ | – | – |
-| Profiles: an unknown one refused | ✅ | – | ✅ | – | – |
-| Profiles: an unadvertised one not asked for | ✅ | – | ✅ | – | – |
-| ARI: the window in the lifetime | ✅ | – | ✅ | ✅ | – |
-| ARI: "replaces" sent and taken | ✅ | – | ✅ | ✅ | – |
-| Revocation with a reason, as the server keeps it | ✅ | – | ✅ | ✅ | ✅ |
-| Revocation again: alreadyRevoked | ✅ | – | ✅ | ✅ | ✅ |
-| Manager: files | ✅ | – | ✅ | ✅ | ✅ |
-| Manager: renewal when the server's window is due | ✅ | – | ✅ | ✅ | – |
-| Manager: renewal by a third of the lifetime, without ARI | – | – | – | – | ✅ |
+| Cell | Boulder v0.20261117.0 | Let's Encrypt staging | Pebble 2.10.3 | Pebble 2.6.0+ds1-1+b7 (Debian) | PKI f5894b17 | step-ca 0.30.2 |
+|---|---|---|---|---|---|---|
+| Directory: read | – | ✅ | – | – | ✅ | – |
+| Account: new + ToS + contact | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Account: found by its key | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Account: none for a new key | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| EAB: bound | – | – | ✅ | ✅ | ✅ | – |
+| EAB: required, Hermod says so and sends nothing | – | – | ✅ | ✅ | ✅ | ✅ |
+| EAB: a wrong MAC refused | – | – | ✅ | ✅ | ✅ | – |
+| EAB: a key opens one account, of eight at once | – | – | – | – | ✅ | – |
+| http-01: a name | ✅ | – | ✅ | ✅ | ✅ | ✅ |
+| http-01: 16 names | ✅ | – | ✅ | ✅ | – | ✅ |
+| dns-01, the record taken away after | ✅ | – | ✅ | ✅ | ✅ | ✅ |
+| Wildcard by dns-01, its base by http-01 | ✅ | – | ✅ | ✅ | ✅ | ✅ |
+| IP identifier v4 (RFC 8738) | ✅ | – | ✅ | ✅ | ✅ | ✅ |
+| IP identifier v6 (RFC 8738) | ✅ | – | ✅ | ✅ | ✅ | ✅ |
+| Certificate keys P-256, P-384, RSA 2048, 4096 | ✅ 4 | – | ✅ 4 | ✅ 4 | ✅ 4 | ✅ 4 |
+| badNonce storms | – | – | ✅ 2 | ✅ 2 | – | – |
+| Chains of 1, 2, 4 intermediates | – | – | ✅ 3 | ✅ 3 | – | – |
+| Alternate roots: the default chain kept | – | – | ✅ | ✅ | – | – |
+| A valid authorization reused | ✅ | – | ✅ | ✅ | ✅ | – |
+| Refused: rejectedIdentifier | – | – | – | – | ✅ | – |
+| A challenge not answered: the order invalid | – | – | – | – | ✅ | – |
+| Profiles: issued | ✅ | – | ✅ | – | ✅ | – |
+| Profiles: an unknown one refused | ✅ | – | ✅ | – | ✅ | – |
+| Profiles: an unadvertised one not asked for | ✅ | – | ✅ | – | ✅ | – |
+| Profiles: the one there is, without a default | – | – | – | – | ✅ | – |
+| ARI: the window in the lifetime | ✅ | – | ✅ | ✅ | ✅ | – |
+| ARI: "replaces" sent and taken | ✅ | – | ✅ | ✅ | ✅ | – |
+| ARI: a certificate replaced once (alreadyReplaced) | – | – | – | – | ✅ | – |
+| Revocation with a reason, as the server keeps it | ✅ | – | ✅ | ✅ | ✅ | ✅ |
+| Revocation again: alreadyRevoked | ✅ | – | ✅ | ✅ | ✅ | ✅ |
+| Revocation by an account that proved nothing: unauthorized | – | – | – | – | ✅ | – |
+| Manager: files | ✅ | – | ✅ | ✅ | ✅ | ✅ |
+| Manager: renewal when the server's window is due | ✅ | – | ✅ | ✅ | ✅ | – |
+| Manager: renewal by a third of the lifetime, without ARI | – | – | – | – | – | ✅ |
 
 ## The reference run: certbot's own files
 
@@ -104,6 +110,7 @@ Tested before it judges anything: the names resolve, BIND and challtestsrv answe
 |---|---|
 | bench of interop A | ✅ 5 |
 | bench of interop B | ✅ 7 |
+| bench of the diagonal | ✅ 23 |
 
 ## Legend
 

@@ -44,11 +44,11 @@ jobs:
       - name: Build
         run: dotnet build PKIConformanceTests.slnx --configuration Release
 
-      - name: Test (peers)
+      - name: Test (peers, and the diagonal for the matrix)
         timeout-minutes: 60
         run: >
           sh build/bench-namespace.sh dotnet test PKIConformanceTests.slnx --configuration Release --no-build
-          --filter "TestCategory=WSL&TestCategory!=KnownIssue&TestCategory!=ToDo"
+          --filter "(TestCategory=WSL|FullyQualifiedName~PKIInterop.Diagonal)&TestCategory!=KnownIssue&TestCategory!=ToDo"
           --logger "console;verbosity=normal"
           --logger "trx;LogFilePrefix=peers"
           --results-directory artifacts

@@ -825,11 +825,64 @@ for it, with no contact. Orders are not built: they need a public name with
 a DNS API (§10), and a key change and a deactivated account need Hermod's
 client to have them first (T-C3, T-C2).*
 
-### 4.7 Baseline diagonal — Hermod ↔ PKI ⬜
+### 4.7 Baseline diagonal (`PKIInterop.Diagonal.Tests`) — Hermod ↔ PKI ✅ 55
 
 The existing scenarios of `PKITests/ACMETests` rerun here behind a recording
 proxy whose captures `RawACME` judges request by request. Neither side can then
 hide a shared misreading of the RFC behind the other.
+
+*Done 2026-12-05, at PKI `f5894b17` and Hermod `dd93b58b`: 55 tests, all
+green on Windows and natively in WSL; no finding.* Hermod's `ACMEClient` and
+`ACMECertificateManager` against the PKI's server (`PKIACMEServer`), both in
+the test process on the loopback - no WSL, no Docker, no openssl, so the
+diagonal runs on every leg and in the default run. Every exchange goes
+through `RecordingHandler` (the "proxy": TLS needs no terminating, §6) and is
+judged from both ends: what Hermod sent by `WireForm.Judge`, as against
+Pebble, step-ca and Boulder; what the PKI answered by the new
+`WireForm.JudgeAnswers` - a Replay-Nonce on every answer to a POST, base64url,
+never twice, newNonce `no-store`; no 5xx; errors as problem documents of
+ACME's namespace; newAccount and newOrder with their Location; orders,
+authorizations and challenges with their members, the identifier of a
+wildcard without its "*." and the base with `"wildcard": true`, tokens of 128
+bits; certificates as `application/pem-certificate-chain`. A certificate is
+judged by .NET's chain to the PKI's root, a revocation by the suite's own
+reading of the PKI's CRL (`RawCRL`: entries, reasons, the signature by the
+sub-CA's key). The PKI is a column of matrix B, "PKI f5894b17":
+
+| Cell (matrix B) | PKI |
+|---|---|
+| Directory read, as RawACME reads it / account new + ToS + contact / found by its key / none for a new key | ✅ / ✅ / ✅ / ✅ |
+| EAB: bound / without one Hermod says so and sends nothing / a wrong MAC `unauthorized` / **a key opens one account, of eight at once** | ✅ / ✅ / ✅ / ✅ |
+| http-01: a name / 16 names | ✅ / — (sixteen names the system resolves: WSL's bench alone, until T-S5) |
+| dns-01, the record taken away after / wildcard **and its base by dns-01** | ✅ / ✅ |
+| IP identifiers v4 / v6; certificate keys P-256, P-384, RSA 2048, 4096 | ✅ / ✅; ✅ 4 |
+| A valid authorization reused; **refused: rejectedIdentifier; a challenge not answered: the order invalid** | ✅; ✅; ✅ |
+| Profiles: issued / unknown `invalidProfile` / an unadvertised one not asked for / **the one there is, without a default** (S-20) | ✅ / ✅ / ✅ / ✅ |
+| ARI: the window in the lifetime / "replaces" sent and taken / **a certificate replaced once** (`alreadyReplaced`) | ✅ / ✅ / ✅ |
+| Revocation with a reason, in the CRL / again `alreadyRevoked` / **by an account that proved nothing, `unauthorized`** | ✅ / ✅ / ✅ |
+| Manager: files / renewal when the server's window is due / by a third, without ARI | ✅ / ✅ / — (the PKI always has a window) |
+| badNonce storms, chains of other lengths, alternate roots | — (the PKI has no knob for them) |
+
+The rows in bold are new, from the PKI's ACMETests; no other server has been
+asked them yet. The bench of the diagonal (`BenchDiagonalTests`, 23 tests):
+`JudgeAnswers` finds nothing in a recording written by hand as RFC 8555 has
+it, and each of 20 spoiled answers where it is; `RawCRL` reads CRLs of .NET's
+`CertificateRevocationListBuilder`, of EC and RSA, and refuses a signature
+spoiled or of another key.
+
+What the PKI's ACMETests test of the PKI alone stays there: the settings and
+the administrator's API, requests no client sends (a nonce never handed out,
+a JWS for another URL, a CSR on a curve nobody knows), and the eight racers'
+account read from the PKI's state - here their one account is what the PKI
+answered Hermod.
+
+*Learned: dns-01 of "localhost" cannot be proven - Hermod's DNSClient, as
+every resolver, answers a name below "localhost" itself and asks no server
+(RFC 6761, section 6.3); so dns-01 uses the suite's zone, `acme.test`, and
+the wildcard's base is proven by dns-01 too, since the PKI's http-01
+resolves through the system until T-S5. And where an authorization turns
+invalid, Hermod gives up without reading the order again: the test reads it,
+`invalid` as section 7.1.6 has it.*
 
 ---
 
@@ -857,8 +910,8 @@ src/
     Peers/                          Peer, Lego, Certbot, AcmeSh, Dehydrated, Uacme, Bind (BIND 9 with RFC 2136);
                                     PythonACME (+ PythonACME.py, the driver of Python's acme); PoshACME, WinAcme (Windows);
                                     Pebble, StepCA, Boulder, ChallTestSrv (IACMEServerPeer, IChallengeDNS),
-                                    RecordingHandler, WireForm (the recorded exchanges judged by RawACME)
-    Wsl.cs  Native.cs  TestEnvironment.cs  TestCategories.cs  OpenSSL.cs  BenchNames.cs  Pins.cs  Fixtures.cs
+                                    RecordingHandler, WireForm (the recorded exchanges judged by RawACME: requests, and answers)
+    Wsl.cs  Native.cs  TestEnvironment.cs  TestCategories.cs  OpenSSL.cs  RawCRL.cs  BenchNames.cs  Pins.cs  Fixtures.cs
     InteropCells.cs  InteropMatrix.cs  the cells of the matrices; a test's [Cell], written into its output
 conformance/
   PKIConformance.ACME.Codec.Tests/
@@ -869,6 +922,7 @@ interop/
   PKIInterop.ACMEClients.Tests/     certbot and acme.sh (Debian's and upstream's), lego, dehydrated, uacme, Python's acme → PKI;
                                     Posh-ACME, win-acme → PKI natively on Windows (WindowsInteropFixture)
   PKIInterop.ACMEServers.Tests/     Hermod → Pebble, step-ca, Boulder
+  PKIInterop.Diagonal.Tests/        Hermod ↔ the PKI, in-process on the loopback (§4.7); BenchDiagonalTests: the judge of answers, RawCRL
   PKIInterop.PublicCAs.Tests/       Let's Encrypt staging (Online, opt-in)
 InteropReport/                      .trx → docs/INTEROP-MATRIX.md, by the cells the tests wrote (InteropCells.cs linked)
 docs/INTEROP-MATRIX.md              the matrices of the last run, generated

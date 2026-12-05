@@ -168,6 +168,12 @@ public static class InteropCells
     /// <summary>Section 7.6: alreadyRevoked.</summary>
     public const String HermodAlreadyRevoked   = "Revocation again: alreadyRevoked";
     /// <summary>The manager's files.</summary>
+    public const String HermodEABOnce          = "EAB: a key opens one account, of eight at once";
+    public const String HermodRefusedName      = "Refused: rejectedIdentifier";
+    public const String HermodUnanswered       = "A challenge not answered: the order invalid";
+    public const String HermodProfileTheOne    = "Profiles: the one there is, without a default";
+    public const String HermodReplacedOnce     = "ARI: a certificate replaced once (alreadyReplaced)";
+    public const String HermodRevokedByOther   = "Revocation by an account that proved nothing: unauthorized";
     public const String ManagerFiles           = "Manager: files";
     /// <summary>The manager renews when the server's window of ARI is due.</summary>
     public const String ManagerRenewsByARI     = "Manager: renewal when the server's window is due";
@@ -176,11 +182,11 @@ public static class InteropCells
 
     /// <summary>The rows of interop B, in their order.</summary>
     public static readonly IReadOnlyList<String> ServerRows = [
-        HermodDirectory, HermodAccount, HermodAccountFound, HermodAccountNone, HermodEABBound, HermodEABMissing, HermodEABWrongMAC,
+        HermodDirectory, HermodAccount, HermodAccountFound, HermodAccountNone, HermodEABBound, HermodEABMissing, HermodEABWrongMAC, HermodEABOnce,
         HermodHttp01, HermodHttp01Sixteen, HermodDns01, HermodWildcard, HermodIPv4, HermodIPv6, HermodCertificateKeys,
-        HermodNonceStorm, HermodChains, HermodAlternateRoots, HermodAuthzReuse,
-        HermodProfileIssued, HermodProfileUnknown, HermodProfileUnadvertised, HermodARIWindow, HermodARIReplaces,
-        HermodRevocation, HermodAlreadyRevoked, ManagerFiles, ManagerRenewsByARI, ManagerRenewsByThird
+        HermodNonceStorm, HermodChains, HermodAlternateRoots, HermodAuthzReuse, HermodRefusedName, HermodUnanswered,
+        HermodProfileIssued, HermodProfileUnknown, HermodProfileUnadvertised, HermodProfileTheOne, HermodARIWindow, HermodARIReplaces, HermodReplacedOnce,
+        HermodRevocation, HermodAlreadyRevoked, HermodRevokedByOther, ManagerFiles, ManagerRenewsByARI, ManagerRenewsByThird
     ];
 
     #endregion
