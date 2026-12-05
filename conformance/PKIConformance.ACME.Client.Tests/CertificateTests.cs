@@ -124,7 +124,6 @@ public class CertificateTests : ClientFixture
     [TestCase("X509 CRL")]
     [Property("RFC", "8555 §11.4")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-1")]
     public async Task A_Chain_With_Anything_But_Certificates_Is_Rejected(String Label)
     {

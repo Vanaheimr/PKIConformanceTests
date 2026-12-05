@@ -1,3 +1,4 @@
+using System.Formats.Asn1;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -288,8 +289,7 @@ public abstract class PeerFixture(String ServerName)
 
         Assert.That(KeyPEM, Is.Not.Null, $"{Peer} keeps the certificate's key");
 
-        using var certificateKey = ECDsa.Create();
-        certificateKey.ImportFromPem(KeyPEM!);
+        using var certificateKey = ImportP256(KeyPEM!);
 
         using var raw = await RawACMEClient.ConnectAsync(Server);
         using var jwk = new PKIConformance.Core.RawACME.RawKey(certificateKey, "ES256");
@@ -298,6 +298,58 @@ public abstract class PeerFixture(String ServerName)
                                             $"{{\"certificate\":\"{PKIConformance.Core.RawACME.RawBase64Url.Encode(Certificate.RawData)}\",\"reason\":4}}");
 
         Assert.That(revoked.Status, Is.EqualTo(200), $"revoked by its key: {revoked}");
+
+    }
+
+    /// <summary>
+    /// An EC key of P-256 from PEM - also one whose private scalar is not of
+    /// the curve's 32 octets, which RFC 5915, section 3 wants: uacme writes
+    /// it as the content of an INTEGER, with a zero ahead when its top bit is
+    /// set - every other key - and .NET refuses that ("ASN1 corrupted data"),
+    /// as its public point is no longer twice its length and one.
+    /// </summary>
+    private static ECDsa ImportP256(String KeyPEM)
+    {
+
+        var key = ECDsa.Create();
+
+        try
+        {
+            key.ImportFromPem(KeyPEM);
+            return key;
+        }
+        catch (CryptographicException) when (PemEncoding.TryFind(KeyPEM, out var fields) && KeyPEM[fields.Label] is "EC PRIVATE KEY")
+        {
+
+            // ECPrivateKey ::= SEQUENCE { version, privateKey OCTET STRING, [0] parameters, [1] publicKey BIT STRING }
+            var der      = Convert.FromBase64String(KeyPEM[fields.Base64Data]);
+            var sequence = new AsnReader(der, AsnEncodingRules.DER).ReadSequence();
+            _            = sequence.ReadInteger();
+            var scalar   = sequence.ReadOctetString();
+            var point    = Array.Empty<Byte>();
+
+            while (sequence.HasData)
+            {
+                var tag = sequence.PeekTag();
+                if (tag.HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 1)))
+                    point = new AsnReader(sequence.ReadEncodedValue(), AsnEncodingRules.DER).ReadSequence(tag).ReadBitString(out _);
+                else
+                    sequence.ReadEncodedValue();
+            }
+
+            var d = scalar.SkipWhile(octet => octet == 0).ToArray();
+
+            Assert.That(point is [ 0x04, .. ] && point.Length == 65 && d.Length <= 32, Is.True, $"an EC key of P-256, only its scalar of another length: {KeyPEM}");
+
+            key.ImportParameters(new ECParameters {
+                Curve = ECCurve.NamedCurves.nistP256,
+                D     = [ .. new Byte[32 - d.Length], .. d ],
+                Q     = new ECPoint { X = point[1..33], Y = point[33..] }
+            });
+
+            return key;
+
+        }
 
     }
 

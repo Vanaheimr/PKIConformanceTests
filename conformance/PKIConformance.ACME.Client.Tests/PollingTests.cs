@@ -104,7 +104,6 @@ public class PollingTests : ClientFixture
     [Test]
     [Property("RFC", "8555 §7.5.1; 9110 §10.2.3")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-9")]
     public async Task A_Retry_After_Date_Is_Read_By_The_Client_s_Clock()
     {
@@ -186,7 +185,6 @@ public class PollingTests : ClientFixture
     /// </summary>
     [Test]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-8")]
     public async Task Polling_Begins_After_The_Validation_Request()
     {

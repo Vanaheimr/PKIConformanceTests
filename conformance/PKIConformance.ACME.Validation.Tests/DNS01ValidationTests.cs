@@ -28,7 +28,6 @@ namespace PKIConformance.ACME.Validation.Tests;
 /// </remarks>
 [TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
 [Property("RFC", "8555 §8.4")]
-[Category(TestCategories.KnownIssue)]
 [Property("Finding", "V-1")]
 public class DNS01ValidationTests(String ServerName) : ValidationFixture(ServerName)
 {

@@ -114,7 +114,7 @@ public class RenewalInfoTests : ClientFixture
     /// receive any response from the server"</i> - no window, whether it ends
     /// before it starts or when it starts.
     /// </summary>
-    [TestCase(0, Category = TestCategories.KnownIssue)]
+    [TestCase(0)]
     [TestCase(-3600)]
     [Property("RFC", "9773 §4.2")]
     [Property("Level", "MUST")]

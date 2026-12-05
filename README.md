@@ -21,8 +21,8 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-12-04, PKI `a0150af1`, Hermod `1823f7af`):** phases 0 to 7
-done. Natively in WSL 789 ✅ · 133 ❌ · 2 skipped
+**State (2026-12-05, PKI `e18938df`, Hermod `bf14df70`):** phases 0 to 7
+done. Natively in WSL 852 ✅ · 70 ❌ · 2 skipped
 of 924 (87 codec, 310 server, 40 validation, 168 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
@@ -31,21 +31,21 @@ step-ca 0.30.2, Boulder in Docker); natively on Windows 45 ✅ · 2 ❌ of 47,
 Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI; and, opt-in, 4 ✅ of
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
-351 ✅ · 19 ❌ of 370 interop tests. Every red one is a finding or a ToDo:
-**36 findings**, tagged `KnownIssue` - 20 against the PKI's server and
-validator, S-1 to S-19 and V-1 (among them dns-01, which never validates -
-for five real clients in seven versions too, whose records reach BIND - and
-six the fuzzer found, S-14 to S-19), 15 against Hermod's client and
-certificate manager, C-1 to C-11 and M-1 to M-4 (among them a certificate
-chain with a private key in it, which the client takes), and I-1 between
-win-acme and the PKI (a commonName of "" in the CSR of an address) - and 13
-trackers of ToDos, T-S5 and T-C1 to T-C12, tagged `ToDo`. The real clients
-of Linux found nothing new in the PKI, Python's acme neither; the real
-servers found one thing in Hermod, M-4 (privkey.pem without the final
-newline of certbot's), and saw C-7 again. The mutation sweep of the PKI's
-ACME code ([MUTATION.md](MUTATION.md)) has the suite kill 230 of 348
+368 ✅ · 2 ❌ of 370 interop tests. Every red one is a finding or a ToDo:
+**20 open findings**, tagged `KnownIssue` - 19 against the PKI's server,
+S-1 to S-19 (six of them found by the fuzzer, S-14 to S-19), and I-1
+between win-acme and the PKI (a commonName of "" in the CSR of an address)
+- and 13 trackers of ToDos, T-S5 and T-C1 to T-C12, tagged `ToDo`. **16
+are closed** since 2026-12-05: V-1, dns-01 that never validated, by PKI
+`e18938d` - now green for seven real clients, wildcards too - and the 15
+of Hermod's client and certificate manager, C-1 to C-11 and M-1 to M-4, by
+Hermod `77a9c718`. The real clients of Linux found nothing new in the PKI,
+Python's acme neither; the real servers found one thing in Hermod, M-4
+(privkey.pem without the final newline of certbot's), and saw C-7 again.
+The mutation sweep of the PKI's ACME code ([MUTATION.md](MUTATION.md), at
+PKI `ba8324a9`, before V-1 was fixed) has the suite kill 230 of 348
 mutants; of the 118 that survive, one is a gap of the suite still open, and
-the others change nothing, sit behind V-1, or lie outside an ACME suite's
+the others change nothing, sat behind V-1, or lie outside an ACME suite's
 reach. S-3 and S-19 differ by platform, and their tests are one per leg: the
 two skips natively in WSL are their tests of Windows. On Windows those are
 red, and the tests of Linux skip; so do the interop tests of Linux (the

@@ -154,7 +154,6 @@ public class NonceTests : ClientFixture
     /// </summary>
     [Test]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-3")]
     public async Task The_Retry_After_badNonce_Carries_The_Nonce_Of_The_badNonce()
     {
@@ -243,7 +242,6 @@ public class NonceTests : ClientFixture
     [TestCase("a.b")]
     [Property("RFC", "8555 §6.5.1")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-4")]
     public async Task An_Invalid_Replay_Nonce_Of_A_POST_Is_Ignored(String Invalid)
     {
@@ -277,7 +275,6 @@ public class NonceTests : ClientFixture
     [TestCase("padded+/base64==")]
     [Property("RFC", "8555 §6.5.1")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-4")]
     public async Task An_Invalid_Replay_Nonce_Of_newNonce_Is_Ignored(String Invalid)
     {

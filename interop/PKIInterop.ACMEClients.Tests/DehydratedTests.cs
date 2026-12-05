@@ -203,7 +203,6 @@ public class DehydratedTests(String ServerName) : InteropFixture(ServerName)
     [TestCase("*.acme.test",   "star_acme_test")]
     [Property("RFC", "8555 §8.4, §7.1.3")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "V-1")]
     [Cell(InteropCells.Wildcard, Argument = "*.acme.test")]
     [Cell(InteropCells.Dns01Certificate)]

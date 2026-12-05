@@ -123,11 +123,18 @@ public sealed class Uacme(String TrustedRootFile) : Peer("uacme", TrustedRootFil
 
     /// <summary>The certificate - leaf and issuers - uacme keeps of the name, or null.</summary>
     public String? Certificate(String Name)
-        => Read($"{Name}/cert.pem");
+        => Read($"{DirectoryOf(Name)}/cert.pem");
 
     /// <summary>The private key uacme keeps of the name, or null.</summary>
     public String? Key(String Name)
-        => Read($"private/{Name}/key.pem");
+        => Read($"private/{DirectoryOf(Name)}/key.pem");
+
+    /// <summary>
+    /// The directory uacme keeps a name in: a wildcard's without its "*.",
+    /// as "*.acme.test" in "acme.test/".
+    /// </summary>
+    private static String DirectoryOf(String Name)
+        => Name.StartsWith("*.", StringComparison.Ordinal) ? Name[2..] : Name;
 
     #endregion
 

@@ -169,7 +169,7 @@ public sealed class CertbotReferenceTests : ServerFixture
     /// KEY----------BEGIN CERTIFICATE-----" on one line (M-4).
     /// </summary>
     [Test, Property("RFC", "7468 §3"), Property("Level", "—")]
-    [Category(TestCategories.KnownIssue), Property("Finding", "M-4")]
+    [Property("Finding", "M-4")]
     [Cell(InteropCells.ReferenceFinalNewline)]
     public async Task The_Managers_Files_End_With_A_Newline_As_Certbots()
     {

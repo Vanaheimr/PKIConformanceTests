@@ -105,7 +105,6 @@ public class OrderTests : ClientFixture
     [TestCase("no profiles")]
     [Property("RFC", "draft-ietf-acme-profiles-03 §4")]
     [Property("Level", "SHOULD NOT")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-7")]
     public async Task A_Profile_The_Server_Does_Not_Advertise_Is_Not_Asked_For(String Advertised)
     {

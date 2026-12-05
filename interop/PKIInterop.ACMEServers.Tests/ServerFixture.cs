@@ -213,14 +213,18 @@ public abstract class ServerFixture
     /// A client of the server, with a new account key unless one is given,
     /// every exchange recorded.
     /// </summary>
-    protected ACMEClient NewClient(ACMEAccountKey? Key = null)
+    /// <param name="Key">The account key; a new one by default.</param>
+    /// <param name="AllowUnadvertisedProfiles">Whether it may ask for a profile the directory does not advertise - to hear what the server says to one.</param>
+    protected ACMEClient NewClient(ACMEAccountKey?  Key                        = null,
+                                   Boolean          AllowUnadvertisedProfiles  = false)
     {
 
         var client = new ACMEClient(Server.DirectoryURL,
                                     Key ?? ACMEAccountKey.Generate(),
-                                    HTTPHandler:   Wire,
-                                    PollInterval:  TimeSpan.FromMilliseconds(250),
-                                    PollTimeout:   TimeSpan.FromSeconds(60));
+                                    HTTPHandler:                Wire,
+                                    PollInterval:               TimeSpan.FromMilliseconds(250),
+                                    PollTimeout:                TimeSpan.FromSeconds(60),
+                                    AllowUnadvertisedProfiles:  AllowUnadvertisedProfiles);
 
         clients.Add(client);
 
@@ -231,9 +235,12 @@ public abstract class ServerFixture
     /// <summary>
     /// A client with an account: opened with a contact, the terms agreed.
     /// </summary>
-    protected async Task<ACMEClient> ClientWithAccountAsync(ACMEAccountKey? Key = null)
+    /// <param name="Key">The account key; a new one by default.</param>
+    /// <param name="AllowUnadvertisedProfiles">Whether it may ask for a profile the directory does not advertise - to hear what the server says to one.</param>
+    protected async Task<ACMEClient> ClientWithAccountAsync(ACMEAccountKey?  Key                        = null,
+                                                            Boolean          AllowUnadvertisedProfiles  = false)
     {
-        var client = NewClient(Key);
+        var client = NewClient(Key, AllowUnadvertisedProfiles);
         await client.CreateAccountAsync(Contacts, TermsOfServiceAgreed: true);
         return client;
     }

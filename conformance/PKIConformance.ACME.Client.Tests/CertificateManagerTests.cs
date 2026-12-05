@@ -196,7 +196,6 @@ public class CertificateManagerTests : ClientFixture
     [Test]
     [Property("RFC", "7468 §3")]
     [Property("Level", "—")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "M-4")]
     public async Task The_Files_End_With_A_Newline_As_Certbot_Writes_Them()
     {
@@ -295,7 +294,6 @@ public class CertificateManagerTests : ClientFixture
     [Test]
     [Property("RFC", "9773 §4.2")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-6")]
     public async Task A_Window_Of_No_Length_Leaves_The_Manager_s_Own_Schedule()
     {
@@ -401,7 +399,6 @@ public class CertificateManagerTests : ClientFixture
     [Test]
     [Property("RFC", "9773 §4.3.2")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "M-1")]
     public async Task The_Window_Is_Asked_For_Again_After_Its_Retry_After()
     {
@@ -439,7 +436,6 @@ public class CertificateManagerTests : ClientFixture
     [Test]
     [Property("RFC", "9773 §4.3")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "M-2")]
     public async Task The_Window_Of_A_New_Certificate_Is_Asked_For_At_Once()
     {
@@ -491,7 +487,6 @@ public class CertificateManagerTests : ClientFixture
     [Test]
     [Property("RFC", "9773 §4.2")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "M-3")]
     public async Task The_explanationURL_Reaches_The_Operator()
     {

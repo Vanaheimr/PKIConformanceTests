@@ -532,6 +532,9 @@ never answers, IPv6); dns-01 red throughout, every test of it at V-1; the
 http-01 of a name through the server's `DNSClient` a tracker of T-S5; and
 three self-tests of the bench's name server.*
 
+*2026-12-05: V-1 fixed (PKI `e18938d`), dns-01 validates: 39 of 40 green,
+the one red test the tracker of T-S5.*
+
 http-01: 404/500, wrong body, trailing whitespace and CRLF (SHOULD ignore),
 leading whitespace (must fail), body > 8 KiB, slow body, redirects (to HTTPS
 with a bad certificate, to other ports, to other schemes, loops, > 10), Host
@@ -553,6 +556,10 @@ manager's files against what certbot writes, by the reference of its real
 run against Pebble (`fixtures/certbot/live-layout.json`) - 2 tests, one red at
 M-4.* Not covered yet: an order of an unknown status, several challenges of
 one type.
+
+*2026-12-05: the 15 findings of Hermod fixed (Hermod `77a9c718`, pinned at
+`bf14df70`): 156 of 168 green, the 12 red ones the trackers of T-C1 to
+T-C12.*
 
 | Cluster | Scenarios |
 |---|---|
@@ -617,8 +624,8 @@ principle 7) · ⬜ not built yet
 | Account: key rollover (§7.3.5) | — | — | ✅ | — | — | — | ✅ |
 | Account key types | ✅ RSA 2048/3072/4096 (RSA alone) | ✅ RSA 2048/3072/4096 (RSA alone) | ✅ EC256/384, RSA2048-4096; ML-DSA refused | ✅ ec-256/384, 2048 | ✅ ec-256/384, 2048 | ✅ P-256/384/521, RSA 2048/4096 | ✅ EC, RSA |
 | http-01 own web server / webroot | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — / ✅ | — / ✅ |
-| dns-01 RFC 2136: record written / certificate | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 | ✅ / ❌ V-1 (a hook of nsupdate) | ✅ / ❌ V-1 (`nsupdate.sh`) |
-| Wildcard / 16 SANs | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ | ❌ V-1 / ✅ |
+| dns-01 RFC 2136: record written / certificate | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ (a hook of nsupdate) | ✅ / ✅ (`nsupdate.sh`) |
+| Wildcard / 16 SANs | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ |
 | IP identifiers v4 / v6 (RFC 8738) | — | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — (sends an address as "dns": refused ✅) | ✅ / ✅ |
 | Own CSR | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Certificate keys ec256/ec384/rsa2048/3072/4096 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (no 3072) | ✅ |
@@ -673,6 +680,15 @@ cleanly that there is no tls-alpn-01. dehydrated reads
 `accountDoesNotExist`, as section 7.3.1 says - a gap of the client, and
 the PKI's answer a cell of its own. No new finding. The matrix: 346 ✅ ·
 19 ❌ of 365 interop tests.*
+
+*2026-12-05: V-1 fixed (PKI `e18938d`): the 14 tests of a certificate by
+dns-01 are green - a name and a wildcard by each of the seven, the records
+written by RFC 2136 and by the hooks. uacme keeps a wildcard's certificate
+under its base name (`acme.test/`), where the suite now looks. 206 natively
+in WSL, all green. uacme writes the scalar of an EC key as the content of an
+INTEGER - 33 octets, a zero ahead, for every other key - where RFC 5915
+wants 32; the suite's revocation by the certificate's key takes it either
+way.*
 
 ✅ green · ❌ red, at a finding · — the client lacks it · ⬜ not built yet · ◻ not on
 this leg (no names on Windows but "localhost"; no port 80 without an administrator)
@@ -740,7 +756,7 @@ the retry after badNonce with the nonce of its answer, POST-as-GET.
 | `badNonce` storm of 50 % / 90 % (`PEBBLE_WFE_NONCEREJECT`) | ✅ / ✅ | ✅ / ✅ | — | — |
 | Chains of 1, 2, 4 intermediates / alternate roots: the default chain kept (choosing one: T-C6) | ✅ / ✅ | ✅ / ✅ | — | — |
 | A valid authorization reused, not proven again (`PEBBLE_AUTHZREUSE`) | ✅ | ✅ | — (a new one every order) | ✅ |
-| Profiles: issued / unknown refused / an unadvertised one not asked for | — | ✅ / ✅ / ❌ C-7 | — | ✅ / ✅ / ❌ C-7 |
+| Profiles: issued / unknown refused / an unadvertised one not asked for | — | ✅ / ✅ / ✅ | — | ✅ / ✅ / ✅ |
 | ARI: the window in the lifetime / "replaces" sent and taken | ✅ (draft 03) / ✅ | ✅ / ✅ | — | ✅ / ✅ |
 | Revocation: with a reason, as the server keeps it / again: `alreadyRevoked` | ✅ / ✅ | ✅ / ✅ | ✅ in its CRL, by openssl / ✅ | ✅ in its `certificateStatus` / ✅ |
 | Manager: files / renewal when the server's window is due / by a third of the lifetime, without ARI | ✅ / ✅ / — | ✅ / ✅ / — | ✅ / — / ✅ | ✅ / ✅ / — |
@@ -749,8 +765,8 @@ the retry after badNonce with the nonce of its answer, POST-as-GET.
 **The reference run** (`CertbotReferenceTests`, certbot 4.0.0 against
 Pebble 2.10.3): the manager's fullchain.pem and privkey.pem are named,
 moded (0644, 0600), encoded (PEM blocks, PKCS#8, LF) and of the kind of key
-of certbot's own ✅; they end without a newline where certbot's end with one
-❌ M-4; Hermod's `ServerCertificateFile` reads certbot's live/ through its
+of certbot's own ✅; they end with a newline as certbot's do ✅ (❌ M-4 until
+2026-12-05); Hermod's `ServerCertificateFile` reads certbot's live/ through its
 symbolic links ✅; and a manager pointed at certbot's live/ takes the
 certificate over and orders nothing ✅. What certbot wrote is
 `fixtures/certbot/live-layout.json`, the reference of the offline test of
@@ -777,6 +793,13 @@ new one, pending - and the open-source step-ca makes no keys of a binding:
 its admin API answers that this is "only available in Certificate
 Manager", so a bound account and a wrong MAC have no test. No new
 finding.*
+
+*2026-12-05: C-7 and M-4 fixed (Hermod `77a9c718`, pinned at `bf14df70`):
+Hermod asks Pebble 2.10.3 and Boulder for no profile they do not advertise,
+and its manager's files end with a newline as certbot's do. 113, all green -
+the two tests of what a server says to an unknown profile now build their
+client with `AllowUnadvertisedProfiles`, since Hermod refuses to ask for one
+by default.*
 
 *Phase 7, 2026-11-28: **Let's Encrypt's staging** itself, over the internet
 (`PKIInterop.PublicCAs.Tests`, category Online, opt-in, no CI): 4 tests, 4
@@ -974,6 +997,11 @@ that fixed it in `OpenChargingCloud/PKI` or `Vanaheimr/Hermod`. A fix is closed
 by a "Pin PKI <sha8>: …" / "Pin Hermod <sha8>: …" commit that removes
 `KnownIssue`. Triage of a red test: suite defect, implementation deviation, or
 RFC ambiguity — the last goes to "Interpretations" with the reading chosen.
+
+The first closings, 2026-12-05: V-1 by PKI `e18938d`, C-1 to C-11 and M-1
+to M-4 by Hermod `77a9c718` (pull request 375, pinned at its merge
+`bf14df70`) - 16 of 36; their entries moved to "Closed" in
+[FINDINGS.md](FINDINGS.md).
 
 ---
 

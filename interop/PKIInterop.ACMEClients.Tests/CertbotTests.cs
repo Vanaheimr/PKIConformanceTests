@@ -439,7 +439,6 @@ public abstract class CertbotTests(String ServerName, CertbotBuild Build) : Inte
     [TestCase("*.acme.test")]
     [Property("RFC", "8555 §8.4, §7.1.3")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "V-1")]
     [Cell(InteropCells.Wildcard, Argument = "*.acme.test")]
     [Cell(InteropCells.Dns01Certificate)]

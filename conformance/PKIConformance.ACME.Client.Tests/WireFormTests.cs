@@ -320,10 +320,10 @@ public class WireFormTests : ClientFixture
     [TestCase("plain")]
     [TestCase("a query")]
     [TestCase("an escaped slash")]
-    [TestCase("an escaped space",    Category = TestCategories.KnownIssue)]
-    [TestCase("an escaped tilde",    Category = TestCategories.KnownIssue)]
+    [TestCase("an escaped space")]
+    [TestCase("an escaped tilde")]
     [TestCase("a lower-case escape")]
-    [TestCase("a dot segment",       Category = TestCategories.KnownIssue)]
+    [TestCase("a dot segment")]
     [Property("RFC", "8555 §6.4")]
     [Property("Level", "MUST")]
     [Property("Finding", "C-2")]
@@ -353,10 +353,10 @@ public class WireFormTests : ClientFixture
     [TestCase("plain")]
     [TestCase("a query")]
     [TestCase("an escaped slash")]
-    [TestCase("an escaped space",    Category = TestCategories.KnownIssue)]
-    [TestCase("an escaped tilde",    Category = TestCategories.KnownIssue)]
+    [TestCase("an escaped space")]
+    [TestCase("an escaped tilde")]
     [TestCase("a lower-case escape")]
-    [TestCase("a dot segment",       Category = TestCategories.KnownIssue)]
+    [TestCase("a dot segment")]
     [Property("RFC", "8555 §6.2")]
     [Property("Level", "MUST")]
     [Property("Finding", "C-2")]
@@ -411,7 +411,6 @@ public class WireFormTests : ClientFixture
     [Test]
     [Property("RFC", "8555 §6.1")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-10")]
     public async Task The_User_Agent_Names_The_ACME_Software_And_The_HTTP_Client()
     {
@@ -434,7 +433,6 @@ public class WireFormTests : ClientFixture
     [Test]
     [Property("RFC", "8555 §6.1")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-11")]
     public async Task An_Accept_Language_Is_Sent()
     {

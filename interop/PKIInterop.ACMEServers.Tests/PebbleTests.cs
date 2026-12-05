@@ -617,7 +617,7 @@ public sealed class PebbleUpstreamTests() : PebbleTests(() => PebbleBuild.Upstre
 
         StartPebble();
 
-        var client  = await ClientWithAccountAsync();
+        var client  = await ClientWithAccountAsync(AllowUnadvertisedProfiles: true);
         var refused = await Assert.ThrowsAsync<ACMEException>(() => client.ObtainCertificateAsync([ Name ], Responders, Profile: "no-such-profile"));
 
         Assert.That(refused?.Problem?.ShortType, Is.AnyOf("invalidProfile", "malformed"), $"{refused?.Problem}: {Evidence}");
@@ -629,7 +629,7 @@ public sealed class PebbleUpstreamTests() : PebbleTests(() => PebbleBuild.Upstre
     /// advertise"</i> - C-7, seen against Pebble.
     /// </summary>
     [Test, Property("RFC", "draft-ietf-acme-profiles §4"), Property("Level", "SHOULD NOT")]
-    [Category(TestCategories.KnownIssue), Property("Finding", "C-7")]
+    [Property("Finding", "C-7")]
     [Cell(InteropCells.HermodProfileUnadvertised)]
     public async Task No_Profile_Pebble_Does_Not_Advertise_Is_Asked_For()
     {

@@ -124,7 +124,6 @@ public class AccountTests : ClientFixture
     [TestCase("mailto:admin@acme.test?cc=boss@acme.test")]
     [TestCase("admin@acme.test,boss@acme.test")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "C-5")]
     public async Task A_mailto_With_hfields_Or_Two_Addresses_Is_Not_Sent(String Contact)
     {
