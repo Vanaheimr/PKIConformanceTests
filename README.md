@@ -21,8 +21,8 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-12-05, PKI `2904adf8`, Hermod `bf14df70`):** phases 0 to 7
-done. Natively in WSL 909 ✅ · 14 ❌ · 2 skipped
+**State (2026-12-05, PKI `435f4e64`, Hermod `bf14df70`):** phases 0 to 7
+done. Natively in WSL 910 ✅ · 13 ❌ · 2 skipped
 of 925 (87 codec, 311 server, 40 validation, 168 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
@@ -31,11 +31,10 @@ step-ca 0.30.2, Boulder in Docker); natively on Windows 47 ✅ of 47,
 Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI; and, opt-in, 4 ✅ of
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
-370 ✅ of 370 interop tests. Every red test is a finding or a ToDo: **one
-open finding**, S-20 (an order of a PKI of one profile is signed as that
-one but does not say so), tagged `KnownIssue`, and 13 trackers of ToDos,
-T-S5 and T-C1 to T-C12, tagged `ToDo`. **All 36 earlier findings are
-closed**, on 2026-12-05 ([FINDINGS.md](FINDINGS.md)):
+370 ✅ of 370 interop tests. **No finding is open**: every red test is
+one of the 13 trackers of ToDos, T-S5 and T-C1 to T-C12, tagged `ToDo`.
+**All 37 findings are closed**, on 2026-12-05
+([FINDINGS.md](FINDINGS.md)):
 - V-1, dns-01 that never validated, by PKI `e18938d`. It is now green for
   seven real clients, wildcards too.
 - The 15 of Hermod's client and certificate manager, C-1 to C-11 and M-1
@@ -44,6 +43,8 @@ closed**, on 2026-12-05 ([FINDINGS.md](FINDINGS.md)):
   `d092ebf` and `2904adf`.
 - S-13 by design: a PKI of several profiles and no default asks every
   order to name its profile.
+- S-20, seen in the test of S-13, by PKI `435f4e6`: an order of a PKI of
+  one profile now names the profile it gets.
 
 The real clients of Linux found nothing new in the PKI, Python's acme
 neither; the real servers found one thing in Hermod, M-4 (privkey.pem

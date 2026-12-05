@@ -198,7 +198,6 @@ public class ProfileWithoutDefaultTests(String ServerName) : ACMEServerFixture(S
 
     [Test]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.KnownIssue)]
     [Property("Finding", "S-20")]
     public async Task An_Order_Without_A_Profile_Gets_One()
     {

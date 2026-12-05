@@ -23,31 +23,7 @@ keeps the `Finding` property. Each entry: the RFC sentence, the mechanism with
 
 ## Open
 
-### Round 6 - the PKI's server, at its fixes (2026-12-05, PKI `2904adf8`)
-
-Seen when S-13 was closed: its test had a PKI of one profile, and what made
-it red was not the refusal S-13 describes but the order. Paths below are
-relative to `libs/PKI/PKI/`.
-
-| ID | Level | In short |
-|---|---|---|
-| [S-20](#s-20) | SHOULD | an order without a profile, of a PKI of one profile and no default, is signed as that one, but does not say so |
-
-#### S-20
-
-draft-ietf-acme-profiles-03, section 4: *"If the server is advertizing
-profiles and receives a newOrder request which does not identify a specific
-profile, it is RECOMMENDED that the server select a profile and associate it
-with the new Order object."*
-
-A PKI of one profile and no default selects that one for an order that
-names none (`Enrollment/ACMESettings.cs:218-222`, `For(null)`), but keeps
-the order's `ProfileName` null, and the order object has no "profile"
-(`HTTPAPI/PKIHTTPAPI.ACME.cs:1778-1779`): the client cannot tell what its
-certificate will be. Since phase 2 this, not a refusal, made the test of
-S-13 red. Fix: name the selected profile in the order.
-
-Tests: `ProfileWithoutDefaultTests.An_Order_Without_A_Profile_Gets_One`.
+None.
 
 ## Closed
 
@@ -66,6 +42,7 @@ those of the revision named in their round.
 | [S-4](#s-4) to [S-12](#s-12) | MUST, SHOULD | `OpenChargingCloud/PKI` `d092ebf`: the resources as RFC 8555 and RFC 9773 ask | PKI `2904adf8` |
 | [I-1](#i-1) | — (interop) | `OpenChargingCloud/PKI` `2904adf`: a commonName of "" in a CSR is none, as Boulder reads it | PKI `2904adf8` |
 | [S-13](#s-13) | SHOULD | not fixed, by design: a PKI of several profiles and no default asks every order to name its profile | - |
+| [S-20](#s-20) | SHOULD | `OpenChargingCloud/PKI` `435f4e6`: the order names the profile selected for it | PKI `435f4e6` |
 
 Hermod's fixes changed what its client does by default: it sends an
 Accept-Language of "en", waits up to 10 seconds for the server's validation
@@ -765,6 +742,37 @@ commonName as none, as Boulder does; win-acme to leave the commonName out
 where there is no name for it.
 
 Tests: `WinAcmeTests.WinAcme_Gets_A_Certificate_Of_An_Address` (2).
+
+### Round 6, closed - the PKI's server, at its fixes (2026-12-05, PKI `2904adf8`)
+
+Seen when S-13 was closed: its test had a PKI of one profile, and what made
+it red was not the refusal S-13 describes but the order. Paths below are
+relative to `libs/PKI/PKI/`.
+
+| ID | Level | In short |
+|---|---|---|
+| [S-20](#s-20) | SHOULD | an order without a profile, of a PKI of one profile and no default, is signed as that one, but does not say so |
+
+#### S-20
+
+draft-ietf-acme-profiles-03, section 4: *"If the server is advertizing
+profiles and receives a newOrder request which does not identify a specific
+profile, it is RECOMMENDED that the server select a profile and associate it
+with the new Order object."*
+
+A PKI of one profile and no default selects that one for an order that
+names none (`Enrollment/ACMESettings.cs:218-222`, `For(null)`), but keeps
+the order's `ProfileName` null, and the order object has no "profile"
+(`HTTPAPI/PKIHTTPAPI.ACME.cs:1778-1779`): the client cannot tell what its
+certificate will be. Since phase 2 this, not a refusal, made the test of
+S-13 red. Fix: name the selected profile in the order.
+
+Tests: `ProfileWithoutDefaultTests.An_Order_Without_A_Profile_Gets_One`.
+
+Closed 2026-12-05 by PKI `435f4e6`: the order takes the name of the
+profile selected for it, in the answer and in every later POST-as-GET. A
+default profile has no name, so an order signed by the default still
+says none.
 
 ## Interpretations
 

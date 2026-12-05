@@ -506,6 +506,9 @@ now tests that refusal. That test had had a PKI of one profile, which takes
 the order and signs it as that one, but the order does not say so - S-20,
 open, its test the one red one of 311. Natively in WSL 308 green, 1 red,
 2 skipped; on Windows the halves of S-3 and S-19 green.*
+*The same day, S-20 fixed (PKI `435f4e6`): the order names the profile
+selected for it. 311 natively in WSL, 309 green, 2 skipped; on Windows the
+same.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 
@@ -1013,7 +1016,7 @@ to M-4 by Hermod `77a9c718` (pull request 375, pinned at its merge
 `bf14df70`) - 16 of 36; their entries moved to "Closed" in
 [FINDINGS.md](FINDINGS.md). The same day the rest, at PKI `2904adf8`: S-1 to
 S-12, S-14 to S-19 and I-1 fixed in `OpenChargingCloud/PKI`, S-13 closed by
-design - 36 of 36. One new, S-20, seen in the test of S-13, is open.
+design - 36 of 36; and S-20, seen in the test of S-13, by PKI `435f4e6`.
 
 ---
 
