@@ -479,7 +479,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 311
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 321
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -511,6 +511,9 @@ open, its test the one red one of 311. Natively in WSL 308 green, 1 red,
 *The same day, S-20 fixed (PKI `435f4e6`): the order names the profile
 selected for it. 311 natively in WSL, 309 green, 2 skipped; on Windows the
 same.*
+*2026-12-05, the mutation sweep again at `f5894b17`: two gaps, two tests -
+a 405 names POST in its `Allow` (9 cases), and `"reason": 0` is taken as no
+reason. 321, all green.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 

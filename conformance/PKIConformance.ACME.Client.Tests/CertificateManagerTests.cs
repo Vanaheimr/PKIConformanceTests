@@ -148,7 +148,10 @@ public class CertificateManagerTests : ClientFixture
     {
 
         if (OperatingSystem.IsWindows())
+        {
             Assert.Ignore("File modes are POSIX; on Windows the ACL of the directory rules.");
+            return;
+        }
 
         var client         = await ClientWithAccountAsync();
         await using var m  = Manager(client);

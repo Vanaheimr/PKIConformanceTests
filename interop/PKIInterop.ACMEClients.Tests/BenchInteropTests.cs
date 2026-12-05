@@ -38,7 +38,7 @@ public class BenchInteropTests
         TestEnvironment.RequireBenchNames();
 
         foreach (var name in BenchNames.All)
-            Assert.That(System.Net.Dns.GetHostAddresses(name), Has.Some.Matches<IPAddress>(IPAddress.IsLoopback), name);
+            Assert.That(System.Net.Dns.GetHostAddresses(name), Has.Some.Matches<IPAddress>(address => address is not null && IPAddress.IsLoopback(address)), name);
 
     }
 
