@@ -523,6 +523,7 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
     /// fixed. Skips elsewhere: the case is of Windows alone.
     /// </summary>
     [Test]
+    [Category(TestCategories.Windows)]
     [Property("Level", "MUST")]
     [Property("Finding", "S-3")]
     public Task A_Point_Off_The_Curve_Is_badPublicKey_On_Windows()

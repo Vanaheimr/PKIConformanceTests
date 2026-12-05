@@ -275,6 +275,7 @@ public partial class FinalizeTests(String ServerName) : ACMEServerFixture(Server
     /// was fixed. Skips elsewhere.
     /// </summary>
     [Test]
+    [Category(TestCategories.Windows)]
     [Property("Level", "SHOULD")]
     [Property("Finding", "S-19")]
     public Task A_CSR_Of_A_Point_Off_Its_Curve_Is_badCSR_On_Windows()
