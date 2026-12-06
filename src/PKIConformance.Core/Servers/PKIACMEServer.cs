@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Security.Cryptography;
 
 using Newtonsoft.Json.Linq;
 
@@ -208,6 +209,34 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
         => pki.ACMEState.TryNewExternalAccountKey("PKIConformance", "pkiconformance", out var key, out var error)
                ? Task.FromResult((key.KeyId, key.MACKey))
                : throw new InvalidOperationException($"The PKI made no key of an external account binding: {error}");
+
+    #endregion
+
+    #region SignOutsideACMEAsync(params Names)
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// A server certificate of the names; without names a client certificate,
+    /// as the PKI gives a server certificate its commonName where it looks
+    /// like a host name and none is named.
+    /// </remarks>
+    public Task<(Byte[] DER, AsymmetricAlgorithm Key)> SignOutsideACMEAsync(params String[] Names)
+    {
+
+        if (!pki.Store.TryIssue(issuerId, null, Names.Length > 0 ? CertificateProfile.Server : CertificateProfile.Client,
+                                new SubjectName("PKIConformance outside ACME"), KeyAlgorithm.ECC_P256, 30, Names, null, null, "PKIConformance",
+                                out var certificate, out var error, out _))
+            throw new InvalidOperationException($"The PKI signed nothing outside ACME: {error}");
+
+        using var x509 = pki.Store.Load(certificate.Id)  ?? throw new InvalidOperationException("The PKI has no certificate of what it signed.");
+        var keyPEM     = pki.Store.PrivateKeyPEM(certificate.Id) ?? throw new InvalidOperationException("The PKI has no key of what it signed.");
+        var key        = ECDsa.Create();
+
+        key.ImportFromPem(keyPEM);
+
+        return Task.FromResult<(Byte[], AsymmetricAlgorithm)>((x509.RawData, key));
+
+    }
 
     #endregion
 

@@ -159,6 +159,88 @@ public class RevocationTests(String ServerName) : ACMEServerFixture(ServerName)
 
     }
 
+    #region Signed outside ACME
+
+    /// <summary>
+    /// <i>"a given certificate"</i>: one the CA signed outside ACME, for
+    /// 127.0.0.1 - revoked by an account that proved 127.0.0.1, though no
+    /// account ordered it.
+    /// </summary>
+    [Test]
+    [Property("Level", "MUST")]
+    public async Task An_Account_That_Proved_Every_Name_Revokes_One_Signed_Outside_ACME()
+    {
+
+        var (der, key) = await Server.SignOutsideACMEAsync("127.0.0.1");
+        using var owned = key;
+        var other      = await NewAccountAsync();
+        var order      = await Client.ReadyOrderAsync(other, Host, Loopback4);
+
+        Assert.That(order.Status, Is.EqualTo("ready"), "the account proved 127.0.0.1");
+
+        AssertStatus(await Client.PostAsync(other, RevokeCertURL, Payload(der, 4)), 200);
+
+    }
+
+    /// <summary>
+    /// <i>"signed with the private key corresponding to the public key in the
+    /// certificate"</i>: a certificate signed outside ACME, and of no names
+    /// at all, is revoked by its key.
+    /// </summary>
+    [Test]
+    [Property("Level", "MUST")]
+    public async Task The_Key_Of_A_Certificate_Of_No_Names_Revokes_It()
+    {
+
+        var (der, key) = await Server.SignOutsideACMEAsync();
+        using var raw  = new RawKey(key, "ES256");
+
+        AssertStatus(await Client.PostAsync(raw, null, RevokeCertURL, Payload(der, 1)), 200);
+
+    }
+
+    /// <summary>
+    /// A certificate of no names - one ACME never signs, as an order names
+    /// one identifier at least (section 7.1.3) - is revoked by no account:
+    /// neither one that proved nothing nor one that proved 127.0.0.1. Its key
+    /// revokes it after them.
+    /// </summary>
+    /// <remarks>
+    /// An interpretation: <i>"an account that holds authorizations for all of
+    /// the identifiers in the certificate"</i> is, of a certificate of none,
+    /// true of every account when read as logic - and would let any account
+    /// that came along revoke a certificate no account ever stood behind.
+    /// Read as the RFC means it, an account is authorized by what it proved,
+    /// and of a certificate of no names it proved nothing.
+    /// </remarks>
+    [Test]
+    [Property("Level", "—")]
+    public async Task A_Certificate_Of_No_Names_Is_Revoked_By_No_Account()
+    {
+
+        var (der, key) = await Server.SignOutsideACMEAsync();
+        using var raw  = new RawKey(key, "ES256");
+
+        var mallory    = await NewAccountAsync();
+        var prover     = await NewAccountAsync();
+        var order      = await Client.ReadyOrderAsync(prover, Host, Loopback4);
+
+        Assert.That(order.Status, Is.EqualTo("ready"), "the account proved 127.0.0.1");
+
+        var byMallory  = await Client.PostAsync(mallory, RevokeCertURL, Payload(der, 1));
+        var byProver   = await Client.PostAsync(prover,  RevokeCertURL, Payload(der, 1));
+        var byKey      = await Client.PostAsync(raw, null, RevokeCertURL, Payload(der, 1));
+
+        Assert.Multiple(() => {
+            AssertProblem(byMallory, 403, "unauthorized");
+            AssertProblem(byProver,  403, "unauthorized");
+            AssertStatus (byKey,     200);
+        });
+
+    }
+
+    #endregion
+
     /// <summary>
     /// A "jwk" that is not the certificate's key: nobody's signature it
     /// accepts.

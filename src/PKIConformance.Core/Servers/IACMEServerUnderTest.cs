@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace PKIConformance.Core.Servers;
 
 /// <summary>
@@ -54,6 +56,14 @@ public interface IACMEServerUnderTest : IAsyncDisposable
     /// way the server's operator makes one, not over ACME.
     /// </summary>
     Task<(String KeyId, Byte[] MACKey)> NewExternalAccountKeyAsync();
+
+    /// <summary>
+    /// A certificate the CA that issues over ACME signs outside ACME, as its
+    /// operator signs one - of the names, none where none - and its private
+    /// key: what a revocation over ACME (RFC 8555, section 7.6, <i>"a given
+    /// certificate"</i>) meets beside the server's own.
+    /// </summary>
+    Task<(Byte[] DER, AsymmetricAlgorithm Key)> SignOutsideACMEAsync(params String[] Names);
 
     /// <summary>
     /// The accounts as the server keeps them - what an interop test compares

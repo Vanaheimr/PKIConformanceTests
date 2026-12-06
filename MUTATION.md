@@ -13,7 +13,7 @@ findings: what changed, the gaps it found, and what the bench reaches since
 
 Paths below are relative to `libs/PKI/PKI/`. Results, one line per mutant,
 are in `build/mutation/results/<block>-<pki commit>.tsv` (pass 1) and
-`...-pass2.tsv` to `...-pass4.tsv` (the passes after it).
+`...-pass2.tsv` to `...-pass5.tsv` (the passes after it).
 
 ## Method
 
@@ -161,6 +161,7 @@ Matched so:
   - **Equivalent**: L1509, `<= Int32.MaxValue` as `<`. A reason of
     `Int32.MaxValue` is badRevocationReason either way.
 - **The gap still open**: L1377, now L1481, a certificate of no names.
+  Closed in pass 5.
 
 Pass 2 of `api`, the same day and commit, plants its 64 survivors again
 against the two tests: the 2 mutants killed are exactly the 2 gaps closed,
@@ -233,9 +234,43 @@ The five survivors of the challenge settings (`ba8324a9` L911, L966 ×4;
   configuration that offers no challenge type (`ACMESettings`), and a
   wildcard without dns-01 is refused one line earlier (L1045).
 
-Of the 377 mutants the compiler took at `f5894b17`, 266 are killed now and
-111 survive: one is the gap still open, and the reading explains the other
-110.
+Of the 377 mutants the compiler took at `f5894b17`, 266 were killed then
+and 111 survived: one the gap still open, and the reading explains the
+other 110.
+
+### Pass 5: a certificate signed outside ACME
+
+The last gap, L1481 (L1377 at `ba8324a9`), is about who may revoke a
+certificate that has no names. ACME never signs one, because an order names
+one identifier at least (RFC 8555, section 7.1.3). The CA that issues over
+ACME signs others too, and the PKI's revocation over ACME takes every
+certificate of its store. The server under test now has a hook for that:
+`IACMEServerUnderTest.SignOutsideACMEAsync` has the PKI sign one, as its
+operator would, under the same issuer, of the names given or of none.
+
+Three tests in `RevocationTests`:
+
+- `An_Account_That_Proved_Every_Name_Revokes_One_Signed_Outside_ACME`
+  (MUST): a certificate of 127.0.0.1 is revoked by an account that proved
+  127.0.0.1, though no account ordered it.
+- `The_Key_Of_A_Certificate_Of_No_Names_Revokes_It` (MUST): its own key
+  revokes it.
+- `A_Certificate_Of_No_Names_Is_Revoked_By_No_Account` (an interpretation):
+  neither an account that proved nothing nor one that proved 127.0.0.1
+  revokes it; its key revokes it afterwards. Read as logic, section 7.6's
+  *"an account that holds authorizations for all of the identifiers in the
+  certificate"* is true of every account when the certificate has no
+  identifiers. Read as the RFC means it, an account is authorized by what
+  it proved, and of such a certificate it proved nothing. The test follows
+  the second reading. So does the PKI, and with that the test is no finding
+  either way.
+
+Pass 5 of `api`, 2026-12-06, the same commit, plants the 64 survivors of
+pass 1 against them (`api-f5894b17-pass5.tsv`): 8 killed, the 7 of pass 4
+and L1481's `> 0` as `>= 0`, and no other.
+
+Of the 377 mutants the compiler took at `f5894b17`, 267 are killed now and
+110 survive. None of them is a gap; the reading explains all of them.
 
 ## The blocks
 
@@ -386,7 +421,7 @@ survivors:
   - L1676, the `error` of an order: one appeared on an order where nothing
     had failed. `A_New_Order_Is_201_With_Its_URL_And_Its_Object` asserts
     none.
-- **Gap, open (1)**: L1377. An account that proved every name of a
+- **Gap, open (1)**, closed at `f5894b17` (pass 5): L1377. An account that proved every name of a
   certificate may revoke it, and the server asks for at least one name.
   Without that check, a certificate of no names could be revoked by any
   account, because "all names proven" is true of an empty list. The PKI
@@ -410,7 +445,8 @@ survivors:
 - **A restart of the server under test**, and a state file the bench can
   make unwritable: the 9 persistence survivors.
 - **A TLS listener on the challenge host**: L91 of `validator`.
-- **A certificate signed outside ACME**: L1377 of `api` (L1481 at `f5894b17`).
+- **A certificate signed outside ACME**: built at `f5894b17` (pass 5);
+  L1377 of `api` (L1481 there) is killed.
 - **The PKI's own tests** of its operator API: 33 survivors, the
   authorization checks among them. They belong in `OpenChargingCloud/PKI`,
   not here.
