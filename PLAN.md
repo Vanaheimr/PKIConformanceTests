@@ -291,7 +291,9 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
   130 survivors of 362 mutants, 13 were gaps in what the suite claims to
   test. Swept again after the fixes, at `f5894b17`, the new code gave 3
   survivors of 30 new mutants, and 2 of them were gaps (a 405 without its
-  `Allow`, `"reason": 0`), closed. Most of the rest change nothing, sit behind V-1, or lie outside the
+  `Allow`, `"reason": 0`), closed. Names the bench can prove by dns-01
+  reached the five survivors of the commonName: one gap (a commonName of
+  more than 64 characters), four choices no RFC makes. Most of the rest change nothing, sit behind V-1, or lie outside the
   suite's reach: the operator's own API, time, persistence, races. What
   they have in common is only visible line by line.
 - **The coverage matrix is a plan, the sweep is the check**: §4.2 listed
@@ -479,7 +481,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 321
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 326
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -514,6 +516,10 @@ same.*
 *2026-12-05, the mutation sweep again at `f5894b17`: two gaps, two tests -
 a 405 names POST in its `Allow` (9 cases), and `"reason": 0` is taken as no
 reason. 321, all green.*
+*2026-12-06: names the bench can prove - a name server of the bench is the
+server's DNSClient, and dns-01 proves names and wildcards of `acme.test`.
+`NameTests`, 5: a name, a wildcard, and no commonName beyond 64 characters
+(RFC 5280), a gap of the sweep's pass 3. 326, all green.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 

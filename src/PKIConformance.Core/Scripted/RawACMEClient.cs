@@ -635,6 +635,79 @@ public sealed class RawACMEClient : IDisposable
 
     #endregion
 
+    #region ProveDNS01Async(Account, AuthorizationURL, DNS)
+
+    /// <summary>
+    /// Prove an authorization by dns-01: the digest of the key authorization
+    /// as a TXT record of "_acme-challenge." and the authorization's name at
+    /// the name server of the bench (RFC 8555, section 8.4), the challenge
+    /// answered with "{}", the authorization polled until it is not pending
+    /// any more - and the last answer of it.
+    /// </summary>
+    /// <remarks>
+    /// The record stays: a wildcard and its base name share one validation
+    /// name, and each needs its own digest there while the other is proven.
+    /// </remarks>
+    public async Task<RawACMEResponse> ProveDNS01Async(RawACMEAccount     Account,
+                                                       String             AuthorizationURL,
+                                                       ScriptedDNSServer  DNS)
+    {
+
+        var authorization = await PostAsGetAsync(Account, AuthorizationURL);
+
+        if (authorization.StringOf("status") == "valid")
+            return authorization;
+
+        var name      = (authorization.Object?["identifier"] as JsonObject)?["value"]?.GetValue<String>()
+                            ?? throw new InvalidOperationException($"The authorization has no identifier: {authorization}");
+
+        var challenge = ChallengeOf(authorization, "dns-01")
+                            ?? throw new InvalidOperationException($"The authorization has no dns-01: {authorization}");
+
+        DNS.AddTXT($"_acme-challenge.{name}", RawChallenge.DNS01Value(RawChallenge.KeyAuthorization(challenge.Token, Account.Key.JWK)));
+
+        var answer = await PostAsync(Account, challenge.URL, "{}");
+
+        if (answer.Status != 200)
+            throw new InvalidOperationException($"The challenge was not taken: {answer}");
+
+        return await PollWhileAsync(Account, AuthorizationURL, "pending");
+
+    }
+
+    #endregion
+
+    #region ReadyOrderByDNS01Async(Account, DNS, Identifiers)
+
+    /// <summary>
+    /// An order of names whose every authorization was proven by dns-01 at
+    /// the name server of the bench - as it stands then, "ready" where all
+    /// went well.
+    /// </summary>
+    public async Task<RawACMEOrder> ReadyOrderByDNS01Async(RawACMEAccount                         Account,
+                                                           ScriptedDNSServer                      DNS,
+                                                           params (String Type, String Value)[]  Identifiers)
+    {
+
+        var order = await OrderAsync(Account, Identifiers);
+
+        foreach (var authorization in order.Authorizations)
+        {
+            var proven = await ProveDNS01Async(Account, authorization, DNS);
+            if (proven.StringOf("status") != "valid")
+                throw new InvalidOperationException($"An authorization was not proven: {proven}");
+        }
+
+        var ready = await PollAsync(Account, order.URL, answer => answer.StringOf("status") != "pending");
+
+        return ready.Object is JsonObject json
+                   ? new RawACMEOrder(order.URL, json)
+                   : throw new InvalidOperationException($"The order could not be read: {ready}");
+
+    }
+
+    #endregion
+
     #region FinalizeAsync(Account, Order, CSR)
 
     /// <summary>

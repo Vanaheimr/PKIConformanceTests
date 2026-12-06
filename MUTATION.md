@@ -147,9 +147,7 @@ Matched so:
     changes between two validations of one name, within its TTL. Not stated
     by the RFCs.
   - `api` L1267's negation and L1268 (now L1371, L1372), the commonName
-    picked among wildcards. dns-01 validates now, but the bench of
-    `PKIConformance.ACME.Server.Tests` proves addresses only. It needs names
-    it can prove, with the three other commonName survivors.
+    picked among wildcards: see pass 3, below.
 - **New, and surviving (3)**, all in `api`:
   - **Gap, closed**: L1921, `if (Allow is not null)`. Turned around, a 405
     comes without its `Allow`, which RFC 9110 (section 15.5.6) asks for with
@@ -169,6 +167,42 @@ against the two tests: the 2 mutants killed are exactly the 2 gaps closed,
 and no other survivor fell to them. Of the 377 mutants the compiler took at
 `f5894b17`, 261 are killed and 116 survive: one is the gap still open, and
 the reading explains the other 115.
+
+### Pass 3: names the bench can prove
+
+The bench of `PKIConformance.ACME.Server.Tests` now proves names too: a name
+server of its own (`ScriptedDNSServer`) is the server's DNSClient, and the
+raw client proves a name, or a wildcard, by dns-01 there
+(`ReadyOrderByDNS01Async`). `NameTests` has 5 tests: a name, a wildcard
+beside its base name, and `No_commonName_Has_More_Than_64_Characters` in
+three cases (RFC 5280, appendix A, `ub-common-name`).
+
+Pass 3 of `api`, 2026-12-06, the same commit, plants the 64 survivors of
+pass 1 against them (`api-f5894b17-pass3.tsv`): 3 killed, the 2 of pass 2
+and one more, and no other.
+
+The five survivors of the commonName (`ba8324a9` L1265, L1267 ×3, L1268;
+`f5894b17` L1369, L1371 ×3, L1372) are now within the bench's reach:
+
+- **Gap, closed**: L1371, `&&` as `||`. A name longer than 64 characters
+  became the commonName when it was the first ordered. Killed by all three
+  cases of `No_commonName_Has_More_Than_64_Characters`.
+- **Not stated by the RFCs (4)**: L1369 `<`, L1371 `<`, L1371's negation
+  and L1372 `<` change only *which* name the commonName is: the CSR's of
+  64 characters or one ordered, a name or a wildcard, the first that fits
+  or another. Each is a commonName RFC 5280 allows, of a name of the
+  certificate. Which one a server picks is its own courtesy.
+
+Seen on the way, and no finding: where no name ordered fits in 64
+characters, the PKI cuts the first one to 64 (`names[0][..64]`). The
+commonName is then `xxx...x.long.`, a name the certificate does not hold and
+the CA never validated. RFC 5280 and RFC 8555 say nothing against it. The
+CA/Browser Forum's Baseline Requirements do (7.1.4.3: a commonName is one of
+the subjectAltNames). Boulder leaves the commonName out then.
+
+Of the 377 mutants the compiler took at `f5894b17`, 262 are killed now and
+115 survive: one is the gap still open, and the reading explains the other
+114.
 
 ## The blocks
 
@@ -330,11 +364,10 @@ survivors:
 
 - **V-1's fix**: has made 5 survivors reachable (L102, L238, L241 in
   `validator`, and the wildcard branches of L1267/L1268 in `api`). At
-  `f5894b17`, L238 and L241 are killed. L102 is not stated by the RFCs, and
-  L1267/L1268 need names the bench can prove (next point).
-- **DNS names the bench can prove**, for example a resolver of the bench's
-  own for http-01: the 3 commonName survivors of long names, L1265 and
-  L1267, in `api`.
+  `f5894b17`, L238 and L241 are killed. L102 is not stated by the RFCs.
+- **DNS names the bench can prove**: built at `f5894b17` (pass 3). Of the
+  5 commonName survivors, one was a gap, now closed; the other 4 are not
+  stated by the RFCs.
 - **A second configuration of the server under test**, offering one
   challenge type or none: L966 ×4 of `api`.
 - **A clock the bench can move**: the 14 time survivors of `state`, and

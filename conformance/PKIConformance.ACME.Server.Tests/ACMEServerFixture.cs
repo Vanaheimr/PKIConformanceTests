@@ -13,9 +13,12 @@ namespace PKIConformance.ACME.Server.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Names are proven as addresses of RFC 8738 - 127.0.0.1 and ::1 - by http-01
-/// at <see cref="Host"/>: an address needs no resolution, so nothing here
-/// depends on a name server, and the host is the only web server ever asked.
+/// Addresses of RFC 8738 - 127.0.0.1 and ::1 - are proven by http-01 at
+/// <see cref="Host"/>: an address needs no resolution, and the host is the
+/// only web server ever asked. Names - of the zone <see cref="Zone"/>, and its
+/// wildcards - are proven by dns-01 at <see cref="DNS"/>, the name server the
+/// server under test asks. Nothing here depends on a name server outside the
+/// bench.
 /// </para>
 /// <para>
 /// A server holds on to an authorization once proven, for its account (RFC
@@ -34,6 +37,9 @@ public abstract class ACMEServerFixture(String ServerName)
     /// <summary>::1, an identifier of RFC 8738.</summary>
     protected static readonly (String Type, String Value) Loopback6 = ("ip", "::1");
 
+    /// <summary>The zone of the names of the bench, proven by dns-01 at <see cref="DNS"/>.</summary>
+    protected const String Zone = "acme.test";
+
     #endregion
 
     #region Properties
@@ -47,13 +53,17 @@ public abstract class ACMEServerFixture(String ServerName)
     /// <summary>The web server http-01 asks.</summary>
     protected ScriptedChallengeHost  Host    { get; private set; } = null!;
 
+    /// <summary>The name server dns-01 asks.</summary>
+    protected ScriptedDNSServer      DNS     { get; private set; } = null!;
+
     #endregion
 
 
     #region Options(HTTP01Port)
 
     /// <summary>
-    /// How the fixture's server is started - with http-01 at the host.
+    /// How the fixture's server is started - with http-01 at the host. Its
+    /// DNSClient is the bench's name server's, unless the options name one.
     /// </summary>
     protected virtual ACMEServerOptions Options(UInt16 HTTP01Port)
         => new (HTTP01Port: HTTP01Port);
@@ -67,7 +77,9 @@ public abstract class ACMEServerFixture(String ServerName)
     {
 
         Host    = ScriptedChallengeHost.Start();
-        Server  = await ServersUnderTest.StartAsync(ServerName, Options(Host.Port));
+        DNS     = new ScriptedDNSServer();
+        var opt = Options(Host.Port);
+        Server  = await ServersUnderTest.StartAsync(ServerName, opt with { DNSClient = opt.DNSClient ?? DNS.NewDNSClient() });
         Client  = await RawACMEClient.ConnectAsync(Server);
 
     }
@@ -83,6 +95,9 @@ public abstract class ACMEServerFixture(String ServerName)
 
         if (Host is not null)
             await Host.DisposeAsync();
+
+        if (DNS is not null)
+            await DNS.DisposeAsync();
 
     }
 
