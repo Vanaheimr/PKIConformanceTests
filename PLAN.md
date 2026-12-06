@@ -295,8 +295,10 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
   reached the five survivors of the commonName: one gap (a commonName of
   more than 64 characters), four choices no RFC makes; a server offering
   one challenge type alone, four more killed and one equivalent; a
-  certificate signed outside ACME, the last gap. Most of the rest change nothing, sit behind V-1, or lie outside the
-  suite's reach: the operator's own API, time, persistence, races. What
+  certificate signed outside ACME, the last gap; a clock the bench moves,
+five mutants of time, and the other ten of time read as equivalent or as
+boundaries no RFC sets. Most of the rest change nothing, sit behind V-1, or lie outside the
+  suite's reach: the operator's own API, persistence, races. What
   they have in common is only visible line by line.
 - **The coverage matrix is a plan, the sweep is the check**: §4.2 listed
   "CN not among the SANs" for finalize and `notBefore`/`notAfter` for new
@@ -483,7 +485,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 335
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 340
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -532,6 +534,14 @@ kills 4 more mutants of the challenge settings. 332, all green.*
 revocation over ACME - by an account that proved its names, by its key,
 and of one of no names by no account (an interpretation of §7.6). The last
 gap of the sweep, L1481, closed in pass 5. 335, all green.*
+*The same day: a clock of the bench - `ACMEServerOptions.Clock`, a
+`TimeProvider` the PKI goes by, which stands still unless a test moves it.
+`ExpiryTests`, 5: an order pending or ready is invalid after its
+"expires", not at it, and finalized no more; a valid authorization is
+"expired" after it; the challenge of an expired authorization proves
+nothing; a nonce of two days ago is badNonce (§7.1.3, §7.1.4, §7.1.6).
+Pass 6 of `api` and pass 2 of `state` kill 5 more mutants of time. 340,
+all green.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 

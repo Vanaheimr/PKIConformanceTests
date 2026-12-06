@@ -123,6 +123,7 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
                                                                         AccountsPath:    Path.Combine(directory, "accounts"),
                                                                         ConfigFile:      new WWCPConfigFile(configFile),
                                                                         DNSClient:       Options.DNSClient,
+                                                                        TimeProvider:    Options.Clock,
                                                                         LogToConsole:    false,
                                                                         BridgeDebugLog:  false,
                                                                         Web:             new WebConfiguration(TLS: new WebTLSConfiguration(new WebCertificateSource(tls.FullChainFile, tls.PrivateKeyFile)))));

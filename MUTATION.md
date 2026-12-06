@@ -13,7 +13,7 @@ findings: what changed, the gaps it found, and what the bench reaches since
 
 Paths below are relative to `libs/PKI/PKI/`. Results, one line per mutant,
 are in `build/mutation/results/<block>-<pki commit>.tsv` (pass 1) and
-`...-pass2.tsv` to `...-pass5.tsv` (the passes after it).
+`...-pass2.tsv` to `...-pass6.tsv` (the passes after it).
 
 ## Method
 
@@ -269,8 +269,75 @@ Pass 5 of `api`, 2026-12-06, the same commit, plants the 64 survivors of
 pass 1 against them (`api-f5894b17-pass5.tsv`): 8 killed, the 7 of pass 4
 and L1481's `> 0` as `>= 0`, and no other.
 
-Of the 377 mutants the compiler took at `f5894b17`, 267 are killed now and
-110 survive. None of them is a gap; the reading explains all of them.
+Of the 377 mutants the compiler took at `f5894b17`, 267 were killed then
+and 110 survived. None of them is a gap; the reading explains all of them.
+
+### Pass 6 of `api`, pass 2 of `state`: a clock the bench moves
+
+The server under test now goes by a clock of the bench:
+`ACMEServerOptions.Clock`, a `System.TimeProvider`, which `PKIACMEServer`
+hands to the PKI (its state, its store and its transparency log go by it).
+The bench's `BenchClock` stands still unless a test moves it. RFC 8555
+writes when an order and an authorization expire (sections 7.1.3 and 7.1.4,
+*"The timestamp after which the server will consider this order
+invalid"*), and section 7.1.6 says what happens then. Five tests in
+`ExpiryTests`, each moving the clock to the second of an "expires" and to
+the second after:
+
+- `A_Pending_Order_Is_invalid_After_Its_expires_Not_At_It` (MUST).
+- `A_Ready_Order_Is_invalid_After_Its_expires_And_Not_Finalized` (MUST):
+  and finalized no more, orderNotReady (section 7.4).
+- `A_Valid_Authorization_Is_expired_After_Its_expires_Not_At_It` (MUST):
+  and a new order of its identifier gets one to prove anew.
+- `The_Challenge_Of_An_Expired_Authorization_Proves_Nothing` (MUST).
+- `A_Nonce_Of_Two_Days_Ago_Is_badNonce` (an interpretation: RFC 8555 sets
+  no lifetime of a nonce, section 6.5). Its first version moved the clock
+  and then fetched a new nonce. That issuance pruned the stale nonce
+  before the server looked at it, and L545's `&&` as `||` survived pass 2.
+  The test now sends the stale nonce with no issuance between the jump
+  and the request, which kills that mutant (run again alone, the same
+  day and commit).
+
+Pass 2 of `state` (`state-f5894b17-pass2.tsv`, 44 survivors of pass 1) and
+pass 6 of `api` (`api-f5894b17-pass6.tsv`, 64), 2026-12-06, the same
+commit:
+
+- **Killed in `state` (4)**: L295's `||` as `&&` and `>` as `>=`, when an
+  order is invalid; L353's `>` as `>=`, when an authorization expires;
+  L545's `&&` as `||`, a nonce good past its lifetime as long as it was
+  never used.
+- **Killed in `api` (9)**: the 8 of pass 5, and L1192's `&&` as `||`
+  (L1101 at `ba8324a9`). With it, the challenge of an expired
+  authorization still starts a validation and makes the authorization
+  valid. It was read as "not stated by the RFCs" when no authorization
+  could expire on the bench. Section 7.1.4 says what such an
+  authorization is: invalid to the server.
+- **Survive, and are read anew (10, all `state`)**:
+  - **Equivalent (2)**:
+    - L522, `Count > 0` as `>= 0`. The nonce just added is never older
+      than its lifetime, so the pruning stops at it and never empties the
+      queue.
+    - L523's second `||` as `&&`. An unused nonce past its lifetime stays
+      in memory until the limit of 100,000, but `TryUseNonce` refuses it
+      by its age all the same. Nothing on the wire changes.
+  - **Not stated by the RFCs (7)**:
+    - L523's second `>` and L545's `<=` as `<`, a nonce of exactly an
+      hour: the PKI's own lifetime, the boundary of a boundary the RFCs do
+      not set.
+    - L852, an authorization taken again by a new order only while it
+      holds a day more. Section 7.1.3 leaves reuse to the server.
+    - L868 and L873 ×3, when an order or an authorization that expired a
+      day ago is forgotten, and then answered 404 rather than "invalid".
+      The RFCs do not say how long a server keeps what expired.
+  - **A limit of the PKI's own (1)**: L523's first `>`, the 100,000
+    nonces kept at most.
+- **Still not stated, in `api`**: L1252 (L1161 at `ba8324a9`), that an
+  authorization holds 30 days once valid. The clock reaches it, but the
+  RFCs set no lifetime, and the tests read the "expires" the server writes
+  rather than expect one.
+
+Of the 377 mutants the compiler took at `f5894b17`, 272 are killed now and
+105 survive. None of them is a gap; the reading explains all of them.
 
 ## The blocks
 
@@ -340,8 +407,9 @@ the suite claims to test:
   - **Time (14)**: when orders and authorizations expire (L285 ×2, L343),
     how long a nonce lives and when old ones are pruned (L512, L513 ×3,
     L535 ×2), and the cleanup of what expired a day ago (L828, L844, L849 ×3).
-    The suite runs against a real clock. Hermod's state has a `Now` that a
-    test could move, but the bench does not expose it.
+    The suite ran against a real clock then. At `f5894b17` the bench moves
+    the server's clock, which kills 4 of them; the other 10 are read anew
+    there (pass 2 of `state`).
   - **Persistence (9)**: the state file read on start (L101) and what happens
     when writing it fails (L619, L622, L648, L699, L729, L773, L898, L932).
     The suite never restarts a server, and never makes its disk fail.
@@ -392,8 +460,10 @@ survivors:
     CA/Browser Forum's Baseline Requirements (3.2.2.4.19) do. At
     `f5894b17` killed all the same, by what else it changes: see pass 4.
   - L1101: whether a response to a challenge that is no longer pending
-    starts another validation.
-  - L1161: how long a valid authorization holds.
+    starts another validation. At `f5894b17` (L1192) killed by the clock:
+    see pass 6.
+  - L1161: how long a valid authorization holds. Still so at `f5894b17`
+    (L1252), with the clock.
   - L1499: a serial named in ARI without its leading zero, which the server
     accepts as a courtesy.
 - **Limits of the PKI's own (3)**: L623 (ten contacts), L830 (100
@@ -440,8 +510,11 @@ survivors:
 - **A second configuration of the server under test**: built at
   `f5894b17` (pass 4). Of the 5 survivors of the challenge settings, 4 are
   killed; the fifth is equivalent, as no configuration offers no type.
-- **A clock the bench can move**: the 14 time survivors of `state`, and
-  L1161 of `api`. `PKIACMEServer` would hand the tests the state's `Now`.
+- **A clock the bench can move**: built at `f5894b17` (pass 6 of `api`,
+  pass 2 of `state`), a `TimeProvider` the server under test is given. Of
+  the 14 time survivors of `state`, 4 are killed, and L1192 of `api`
+  (L1101 at `ba8324a9`); the rest are equivalent, limits of the PKI's own
+  or not stated by the RFCs, as is L1252 (L1161).
 - **A restart of the server under test**, and a state file the bench can
   make unwritable: the 9 persistence survivors.
 - **A TLS listener on the challenge host**: L91 of `validator`.

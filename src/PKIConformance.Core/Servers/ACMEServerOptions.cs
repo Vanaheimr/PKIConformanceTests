@@ -14,6 +14,7 @@ namespace PKIConformance.Core.Servers;
 /// <param name="DNSClient">How it resolves every name - pointed at the suite's own authoritative server (PLAN.md, section 0.3). One of its own where null.</param>
 /// <param name="Profiles">Named profiles of draft-ietf-acme-profiles, with how many days a certificate of each holds; none where null.</param>
 /// <param name="DefaultProfile">Whether an order that names no profile is signed at all.</param>
+/// <param name="Clock">The clock the server goes by - when orders, authorizations and nonces run out; the system's where null. A test that moves it moves the server's time, and only that.</param>
 public sealed record ACMEServerOptions(Boolean                               ReachableFromWsl         = false,
                                        Boolean                               ExternalAccountRequired  = false,
                                        IReadOnlyList<String>?                AllowedNames             = null,
@@ -22,4 +23,5 @@ public sealed record ACMEServerOptions(Boolean                               Rea
                                        String?                               TermsOfService           = null,
                                        DNSClient?                            DNSClient                = null,
                                        IReadOnlyDictionary<String, Int32>?   Profiles                 = null,
-                                       Boolean                               DefaultProfile           = true);
+                                       Boolean                               DefaultProfile           = true,
+                                       TimeProvider?                         Clock                    = null);
