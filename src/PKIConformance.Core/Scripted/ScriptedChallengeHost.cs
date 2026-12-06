@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace PKIConformance.Core.Scripted;
@@ -8,13 +11,15 @@ namespace PKIConformance.Core.Scripted;
 /// <summary>
 /// A request the host was sent: what a validator asked, and how.
 /// </summary>
+/// <param name="TLS">Whether it came over TLS (<see cref="ScriptedChallengeHost.ServeTLS"/>).</param>
 public sealed record HostRequest(String                                Method,
                                  String                                Target,
                                  String?                               Host,
                                  IReadOnlyDictionary<String, String>   Headers,
                                  IPEndPoint                            Local,
                                  IPEndPoint                            Remote,
-                                 DateTimeOffset                        At)
+                                 DateTimeOffset                        At,
+                                 Boolean                               TLS = false)
 {
 
     /// <summary>The path of the request target, without a query.</summary>
@@ -73,6 +78,11 @@ public sealed record HostAnswer(Int32                                     Status
 /// The server under test is started with its http-01 port set to
 /// <see cref="Port"/>, which is why the host is made before the server.
 /// </para>
+/// <para>
+/// A redirect may lead to HTTPS: <see cref="ServeTLS"/> answers the same
+/// routes over TLS, on a port of its own, with the certificate a test gives
+/// - one nobody trusts, as a name that is yet to get a certificate has.
+/// </para>
 /// </remarks>
 public sealed class ScriptedChallengeHost : IAsyncDisposable
 {
@@ -99,6 +109,9 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
     /// <summary>Every request, in the order they came.</summary>
     public ConcurrentQueue<HostRequest>   Requests   { get; } = new();
 
+    /// <summary>The TLS handshakes of <see cref="ServeTLS"/> that failed, and why.</summary>
+    public ConcurrentQueue<String>        FailedHandshakes  { get; } = new();
+
     /// <summary>What is answered where no route is scripted: 404.</summary>
     public Func<HostRequest, HostAnswer>  Fallback   { get; set; } = _ => HostAnswer.NotFound;
 
@@ -115,7 +128,7 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
         this.IPv6  = listeners.Count > 1;
 
         foreach (var listener in listeners)
-            loops.Add(Task.Run(() => AcceptLoop(listener)));
+            loops.Add(Task.Run(() => AcceptLoop(listener, null)));
 
     }
 
@@ -218,16 +231,43 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
     #endregion
 
 
-    #region (private) AcceptLoop(Listener) / ServeAsync(Client)
+    #region ServeTLS(Certificate)
 
-    private async Task AcceptLoop(TcpListener Listener)
+    /// <summary>
+    /// Answer the same routes over TLS as well - HTTPS, on 127.0.0.1 and a
+    /// port of its own - with the certificate, which must have its private
+    /// key.
+    /// </summary>
+    /// <returns>The port of HTTPS.</returns>
+    public UInt16 ServeTLS(X509Certificate2 Certificate)
+    {
+
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+
+        lock (listeners)
+        {
+            listeners.Add(listener);
+            loops.Add(Task.Run(() => AcceptLoop(listener, Certificate)));
+        }
+
+        return (UInt16) ((IPEndPoint) listener.LocalEndpoint).Port;
+
+    }
+
+    #endregion
+
+
+    #region (private) AcceptLoop(Listener, Certificate) / ServeAsync(Client, Certificate)
+
+    private async Task AcceptLoop(TcpListener Listener, X509Certificate2? Certificate)
     {
         try
         {
             while (!stop.IsCancellationRequested)
             {
                 var client = await Listener.AcceptTcpClientAsync(stop.Token);
-                _ = Task.Run(() => ServeAsync(client));
+                _ = Task.Run(() => ServeAsync(client, Certificate));
             }
         }
         catch (OperationCanceledException) { }
@@ -235,7 +275,7 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
         catch (SocketException)            { }
     }
 
-    private async Task ServeAsync(TcpClient Client)
+    private async Task ServeAsync(TcpClient Client, X509Certificate2? Certificate)
     {
 
         using (Client)
@@ -243,7 +283,28 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
             try
             {
 
-                var stream  = Client.GetStream();
+                Stream stream = Client.GetStream();
+
+                if (Certificate is not null)
+                {
+
+                    var tls = new SslStream(stream, leaveInnerStreamOpen: false);
+                    stream  = tls;
+
+                    try
+                    {
+                        await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = Certificate }, stop.Token);
+                    }
+                    catch (Exception e) when (e is AuthenticationException or IOException)
+                    {
+                        FailedHandshakes.Enqueue(e.Message);
+                        return;
+                    }
+
+                }
+
+                await using var _ = stream;
+
                 var head    = await ReadHeadAsync(stream);
 
                 if (head is null)
@@ -270,7 +331,8 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
                                               headers,
                                               (IPEndPoint) Client.Client.LocalEndPoint!,
                                               (IPEndPoint) Client.Client.RemoteEndPoint!,
-                                              DateTimeOffset.UtcNow);
+                                              DateTimeOffset.UtcNow,
+                                              Certificate is not null);
 
                 Requests.Enqueue(asked);
 
@@ -316,7 +378,7 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
 
     }
 
-    private async Task<String?> ReadHeadAsync(NetworkStream Stream)
+    private async Task<String?> ReadHeadAsync(Stream Stream)
     {
 
         var buffer = new Byte[MaxHead];
@@ -370,12 +432,17 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
 
         await stop.CancelAsync();
 
-        foreach (var listener in listeners)
-            listener.Stop();
+        lock (listeners)
+            foreach (var listener in listeners)
+                listener.Stop();
 
         try
         {
-            await Task.WhenAll(loops).WaitAsync(TimeSpan.FromSeconds(2));
+            Task[] all;
+            lock (listeners)
+                all = [.. loops];
+
+            await Task.WhenAll(all).WaitAsync(TimeSpan.FromSeconds(2));
         }
         catch { /* a loop stuck in accept goes with the process */ }
 

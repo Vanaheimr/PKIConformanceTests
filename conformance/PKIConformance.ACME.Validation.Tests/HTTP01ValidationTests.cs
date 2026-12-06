@@ -1,4 +1,6 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 using NUnit.Framework;
@@ -277,6 +279,77 @@ public class HTTP01ValidationTests(String ServerName) : ValidationFixture(Server
         Assert.Multiple(() => {
             AssertNoProof(validation);
             Assert.That(asked,             Is.LessThanOrEqualTo(50),         "the redirects were given up on");
+        });
+
+    }
+
+    /// <summary>
+    /// A certificate of HTTPS nobody trusts, for the name, valid from and
+    /// until - signed by its own key, with that key, as SslStream needs it.
+    /// </summary>
+    private static X509Certificate2 Untrusted(String Name, DateTimeOffset NotBefore, DateTimeOffset NotAfter)
+    {
+
+        using var key      = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var       request  = new CertificateRequest($"CN={Name}", key, HashAlgorithmName.SHA256);
+        var       names    = new SubjectAlternativeNameBuilder();
+
+        if (IPAddress.TryParse(Name, out var address))
+            names.AddIpAddress(address);
+        else
+            names.AddDnsName(Name);
+
+        request.CertificateExtensions.Add(names.Build());
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([ new Oid("1.3.6.1.5.5.7.3.1") ], false));
+
+        using var made     = request.CreateSelfSigned(NotBefore, NotAfter);
+
+        // Through PKCS #12, so that SChannel on Windows has a key it can use.
+        return X509CertificateLoader.LoadPkcs12(made.Export(X509ContentType.Pkcs12), null);
+
+    }
+
+    /// <summary>
+    /// A redirect to HTTPS is followed, whatever the certificate there: the
+    /// name is yet to get one, and what it has may be self-signed, expired or
+    /// of another name. RFC 8555, section 8.3, <i>"The server SHOULD follow
+    /// redirects"</i>, says nothing of HTTPS; Let's Encrypt follows a redirect
+    /// to HTTPS and does not validate its certificate, as http-01 is there to
+    /// bootstrap one.
+    /// </summary>
+    /// <remarks>
+    /// An interpretation, after Let's Encrypt. The certificates are of the
+    /// test's own, trusted by nobody - not the bench's, which the server under
+    /// test does not trust either.
+    /// </remarks>
+    [TestCase("self-signed")]
+    [TestCase("expired")]
+    [TestCase("of another name")]
+    [Property("Level", "—")]
+    public async Task A_Redirect_To_HTTPS_Is_Followed_Whatever_Its_Certificate(String Certificate)
+    {
+
+        var now          = DateTimeOffset.UtcNow;
+
+        using var certificate = Certificate switch {
+                                    "expired"         => Untrusted("127.0.0.1",   now.AddDays(-30), now.AddDays(-1)),
+                                    "of another name" => Untrusted("example.org", now.AddDays(-1),  now.AddDays(30)),
+                                    _                 => Untrusted("127.0.0.1",   now.AddDays(-1),  now.AddDays(30))
+                                };
+
+        var https        = Host.ServeTLS(certificate);
+
+        var validation   = await ValidateAsync(Loopback4, "http-01", (token, keyAuthorization) => {
+                               Host.AnswerChallenge(token, request => request.TLS
+                                                                          ? HostAnswer.Text(keyAuthorization)
+                                                                          : HostAnswer.Redirect($"https://127.0.0.1:{https}{ScriptedChallengeHost.ChallengePath(token)}"));
+                           });
+
+        var overTLS      = Host.RequestsOf(ScriptedChallengeHost.ChallengePath(validation.Token)).Where(request => request.TLS).ToArray();
+
+        Assert.Multiple(() => {
+            Assert.That(validation.Status, Is.EqualTo("valid"), $"{validation}; handshakes that failed: {String.Join(" | ", Host.FailedHandshakes)}");
+            Assert.That(overTLS,           Is.Not.Empty,        "the key authorization was asked for over HTTPS");
         });
 
     }

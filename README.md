@@ -24,8 +24,8 @@ suite's own, RFC vectors, openssl, and the peers.
   sweep of the PKI's ACME code, survivor by survivor
 
 **State (2026-12-06, PKI `4cdc1d08`, Hermod `dd93b58b`):** phases 0 to 7
-done, and the diagonal of §4.7. Natively in WSL 1004 ✅ · 13 ❌ · 2 skipped
-of 1019 (87 codec, 350 server, 40 validation, 168 client, 206 interop of six
+done, and the diagonal of §4.7. Natively in WSL 1007 ✅ · 13 ❌ · 2 skipped
+of 1022 (87 codec, 350 server, 43 validation, 168 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
 and 113 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
@@ -59,8 +59,8 @@ The real clients of Linux found nothing new in the PKI, Python's acme
 neither; the real servers found one thing in Hermod, M-4 (privkey.pem
 without the final newline of certbot's), and saw C-7 again.
 The mutation sweep of the PKI's ACME code ([MUTATION.md](MUTATION.md)) has
-the suite kill 280 of 377 mutants at PKI `f5894b17`, after the fixes (230
-of 348 at `ba8324a9`, before them); of the 97 that survive, none is a gap
+the suite kill 281 of 377 mutants at PKI `f5894b17`, after the fixes (230
+of 348 at `ba8324a9`, before them); of the 96 that survive, none is a gap
 of the suite: they change nothing, are not stated by the RFCs, or lie
 outside an ACME suite's reach. The sweep again found three
 gaps, all closed: a 405 without its `Allow`, `"reason": 0`, and a
@@ -70,7 +70,8 @@ more, and a certificate signed outside ACME closed the last gap, a
 certificate of no names. A clock the bench moves killed five mutants of
 when orders, authorizations and nonces expire; a restart of the server
 and a disk that fails, five of what it keeps; requests sent at once,
-three of the races, and finding S-21. S-3 and S-19 differed by platform, and their tests are one per leg:
+three of the races, and finding S-21; a challenge host that answers over
+TLS, the certificate of HTTPS behind a redirect. S-3 and S-19 differed by platform, and their tests are one per leg:
 the two skips natively in WSL are their tests of Windows, green on Windows,
 where the tests of Linux skip; so do the interop tests of Linux (the
 Windows firewall keeps WSL out), the test of a certificate dated 0001, which

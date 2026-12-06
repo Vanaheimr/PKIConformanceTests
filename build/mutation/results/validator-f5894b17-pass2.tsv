@@ -1,0 +1,5 @@
+libs/PKI/PKI/Enrollment/ACMEValidator.cs	88	false-to-true	SURVIVED		0	UseProxy                   = false,	UseProxy                   = true,
+libs/PKI/PKI/Enrollment/ACMEValidator.cs	89	false-to-true	SURVIVED		0	UseCookies                 = false,	UseCookies                 = true,
+libs/PKI/PKI/Enrollment/ACMEValidator.cs	91	true-to-false	KILLED	3 failed: A_Redirect_To_HTTPS_Is_Followed_Whatever_Its_Certificate("self-signed"), A_Redirect_To_HTTPS_Is_Followed_Whatever_Its_Certificate("expired"), A_Redirect_To_HTTPS_Is_Followed_Whatever_Its_Certificate("of another name")	0	SslOptions                 = { RemoteCertificateValidationCallback = (_, _, _, _) => true }	SslOptions                 = { RemoteCertificateValidationCallback = (_, _, _, _) => false }
+libs/PKI/PKI/Enrollment/ACMEValidator.cs	105	true-to-false	SURVIVED		0	ForceUpdate:        true,	ForceUpdate:        false,
+libs/PKI/PKI/Enrollment/ACMEValidator.cs	189	less-to-less-or-equal	SURVIVED		0	while (length < buffer.Length)	while (length <= buffer.Length)

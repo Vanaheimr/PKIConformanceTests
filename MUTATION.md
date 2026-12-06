@@ -443,8 +443,34 @@ again), 2026-12-06, the same commit:
     the server's check and `TryAdd` (its JSON API, `DELETE
     /api/v1/pki/acme/eab/{kid}`), not over ACME.
 
-Of the 377 mutants the compiler took at `f5894b17`, 280 are killed now and
-97 survive. None of them is a gap; the reading explains all of them.
+Of the 377 mutants the compiler took at `f5894b17`, 280 were killed then
+and 97 survived.
+
+### Pass 2 of `validator`: HTTPS behind a redirect
+
+The bench's challenge host now answers over TLS as well
+(`ScriptedChallengeHost.ServeTLS`), on a port of its own, with a
+certificate a test makes and nobody trusts. RFC 8555, section 8.3: *"The
+server SHOULD follow redirects"* - of HTTPS it says nothing. Let's Encrypt
+follows a redirect to HTTPS and does not validate the certificate there,
+as http-01 is there to bootstrap one; the PKI does the same. One test of
+three cases, an interpretation after Let's Encrypt:
+`A_Redirect_To_HTTPS_Is_Followed_Whatever_Its_Certificate`, of a
+certificate self-signed, expired, and of another name.
+
+Pass 2 of `validator` (`validator-f5894b17-pass2.tsv`, the 5 survivors of
+pass 1 at `f5894b17` again), 2026-12-07, the same commit:
+
+- **Killed (1)**: L91, `RemoteCertificateValidationCallback` answering
+  `false`: the validator refuses every certificate of HTTPS, and a name
+  whose web server redirects to HTTPS is never proven.
+- **Survive (4)**: L88, L89 and L189, equivalent on the bench (L186 of
+  `ba8324a9`); L105, not stated by the RFCs (L102 there).
+
+Of the 377 mutants the compiler took at `f5894b17`, 281 are killed now and
+96 survive. None of them is a gap; the reading explains all of them. At
+PKI `4cdc1d08`, where S-21 is fixed, L596 of `state` is killed as well, by
+hand (pass 4 of `state`).
 
 ## The blocks
 
@@ -493,7 +519,8 @@ host, dns-01 against nothing (V-1). 7 of 15 killed. Of the 8 survivors:
   takes any certificate there, as Let's Encrypt does: http-01 is there to
   bootstrap a valid certificate, and it may meet a self-signed or expired one
   on the way. The bench's challenge host speaks no TLS. Closing this needs a
-  TLS listener with a certificate nobody trusts on the challenge host.
+  TLS listener with a certificate nobody trusts on the challenge host. At
+  `f5894b17` the host has one, which kills it (pass 2 of `validator`).
 
 ### `state` - `Enrollment/ACMEState.cs`
 
@@ -634,7 +661,8 @@ survivors:
   race survivors, 3 are killed; the rest are behind S-21, the operator's
   side, or not stated by the RFCs. S-21's fix, PKI `4cdc1d0`, makes L596
   reachable, and it is killed there by hand.
-- **A TLS listener on the challenge host**: L91 of `validator`.
+- **A TLS listener on the challenge host**: built at `f5894b17` (pass 2 of
+  `validator`); L91 is killed.
 - **A certificate signed outside ACME**: built at `f5894b17` (pass 5);
   L1377 of `api` (L1481 there) is killed.
 - **The PKI's own tests** of its operator API: 33 survivors, the

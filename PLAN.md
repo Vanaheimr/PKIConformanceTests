@@ -298,7 +298,8 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
   certificate signed outside ACME, the last gap; a clock the bench moves,
   five mutants of time, and the other ten of time read as equivalent or as
   boundaries no RFC sets; a restart and a disk that fails, five mutants
-  of persistence; requests at once, three of the races, and finding S-21.
+  of persistence; requests at once, three of the races, and finding S-21;
+  HTTPS behind a redirect, the last of `validator`.
   Most of the rest change nothing, sit behind V-1, or lie outside
   the suite's reach: the operator's own API. What
   they have in common is only visible line by line.
@@ -590,7 +591,7 @@ Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 | profiles draft | Profiles | `meta.profiles`, unknown → `invalidProfile`, order echoes profile, certificate fits it |
 | — | Persistence | accounts survive a restart, orders do not, and a client that re-orders afterwards succeeds |
 
-### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 40
+### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 43
 
 *Phase 2, 2026-11-26: 40 tests - http-01 green throughout (the request,
 whitespace, wrong bodies and statuses, redirects and their loops, a host that
@@ -600,6 +601,15 @@ three self-tests of the bench's name server.*
 
 *2026-12-05: V-1 fixed (PKI `e18938d`), dns-01 validates: 39 of 40 green,
 the one red test the tracker of T-S5.*
+
+*2026-12-07: the challenge host answers over TLS as well
+(`ScriptedChallengeHost.ServeTLS`), with a certificate nobody trusts.
+`A_Redirect_To_HTTPS_Is_Followed_Whatever_Its_Certificate`, 3 cases -
+self-signed, expired, of another name: a redirect to HTTPS is followed and
+its certificate not validated, as Let's Encrypt does (§8.3, an
+interpretation). Pass 2 of `validator` kills L91, the last survivor the
+sweep said needs a bench of its own. 42 of 43 green, the one red test the
+tracker of T-S5.*
 
 http-01: 404/500, wrong body, trailing whitespace and CRLF (SHOULD ignore),
 leading whitespace (must fail), body > 8 KiB, slow body, redirects (to HTTPS

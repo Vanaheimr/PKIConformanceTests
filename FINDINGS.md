@@ -890,3 +890,8 @@ Where RFC 8555 does not settle a question, the reading the suite takes, and why.
   match, which openssl's `-crl_check` refuses as "different CRL scope". That
   is step-ca's, not Hermod's; its CRL is judged by its signature and its
   entries.
+- **HTTPS behind a redirect of http-01** (RFC 8555, section 8.3, *"The
+  server SHOULD follow redirects"*, and nothing of HTTPS): followed, and its
+  certificate not validated - self-signed, expired or of another name - as
+  Let's Encrypt does: http-01 is there to bootstrap the name's certificate.
+  A server that refuses would be held to an interpretation, not the RFC.
