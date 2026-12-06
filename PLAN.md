@@ -299,7 +299,7 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
   five mutants of time, and the other ten of time read as equivalent or as
   boundaries no RFC sets; a restart and a disk that fails, five mutants
   of persistence; requests at once, three of the races, and finding S-21.
-  Most of the rest change nothing, sit behind V-1 or S-21, or lie outside
+  Most of the rest change nothing, sit behind V-1, or lie outside
   the suite's reach: the operator's own API. What
   they have in common is only visible line by line.
 - **The coverage matrix is a plan, the sweep is the check**: §4.2 listed
@@ -487,7 +487,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 349 of 350
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 350
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -561,6 +561,9 @@ key opens as many accounts at once as one after the other (§7.3.4, an
 interpretation). The second is red on the PKI: finding S-21, 401 rather
 than 200, tagged `KnownIssue`. Pass 4 of `state` kills 3 of the 7 races.
 350, 349 green.*
+*The same day, S-21 closed by PKI `4cdc1d0`: where `TryAdd` finds the
+key's account opened meanwhile, the server answers 200 with it. The pin
+advanced, the test loses `KnownIssue`. 350, all green.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 

@@ -203,7 +203,6 @@ public class ConcurrencyTests(String ServerName) : ACMEServerFixture(ServerName)
     [Test]
     [Property("Level", "MUST")]
     [Property("Finding", "S-21")]
-    [Category(TestCategories.KnownIssue)]
     public async Task Requests_Of_One_Key_At_Once_Are_Answered_200_But_The_First()
     {
 

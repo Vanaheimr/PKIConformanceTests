@@ -435,7 +435,10 @@ again), 2026-12-06, the same commit:
     test of section 6.7 asks for a problem document, and gets one.
   - L596, `Taken = true` as `false` where a key has an account already:
     500 instead of 401. Both are S-21, and only its `KnownIssue` test,
-    which the judge leaves out, sees the difference. Behind S-21.
+    which the judge leaves out, sees the difference. Behind S-21. S-21 is
+    fixed by PKI `4cdc1d0`, and its test is in the judge since: at
+    `4cdc1d08`, L596 planted by hand is killed by it (the PKI answers 500
+    where it should answer 200). Not swept again.
   - L606, L608: the key of a binding taken away by the operator between
     the server's check and `TryAdd` (its JSON API, `DELETE
     /api/v1/pki/acme/eab/{kid}`), not over ACME.
@@ -629,7 +632,8 @@ survivors:
   operator's side, or a file the PKI never writes.
 - **Requests at once**: built at `f5894b17` (pass 4 of `state`). Of the 7
   race survivors, 3 are killed; the rest are behind S-21, the operator's
-  side, or not stated by the RFCs.
+  side, or not stated by the RFCs. S-21's fix, PKI `4cdc1d0`, makes L596
+  reachable, and it is killed there by hand.
 - **A TLS listener on the challenge host**: L91 of `validator`.
 - **A certificate signed outside ACME**: built at `f5894b17` (pass 5);
   L1377 of `api` (L1481 there) is killed.
