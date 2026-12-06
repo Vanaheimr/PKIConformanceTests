@@ -387,8 +387,61 @@ again), 2026-12-06, the same commit:
     caller only logs a failed record, and the certificate has been issued
     either way: equivalent.
 
-Of the 377 mutants the compiler took at `f5894b17`, 277 are killed now and
-100 survive. None of them is a gap; the reading explains all of them.
+Of the 377 mutants the compiler took at `f5894b17`, 277 were killed then
+and 100 survived.
+
+### Pass 4 of `state`: requests at once
+
+The bench now sends requests at once: 16 newAccount requests in a round,
+over connections opened before, each with a nonce of its own, signed
+before the first is sent, let go together (`ConcurrencyTests`). The
+window of a race in the PKI is a few microseconds, between looking whether
+a key has an account and opening one; plain requests met it in one round
+of about fifty. Each request therefore carries an external account binding
+(section 7.3.4) whose payload, the account key's JWK, has white space in
+it: as good a JWK as without, but one the server takes a while to read
+between looking and opening. With 256 KB, nine rounds of ten meet the
+race of one key; with 1 MB, one round of four or five meets the narrower
+race of one binding's key. Three tests:
+
+- `Requests_Of_One_Key_At_Once_Open_One_Account` (MUST, section 7.3.1):
+  one 201, every other 2xx with its URL, and the key finds that account
+  after them. 10 rounds.
+- `Requests_Of_One_Key_At_Once_Are_Answered_200_But_The_First` (MUST,
+  section 7.3.1): red on the PKI, and finding
+  [S-21](FINDINGS.md#s-21). The PKI answers the requests that lost the
+  race 401 *"This key has an account already."*, not 200 with the
+  account's URL, as it answers the same request one after the other.
+  `KnownIssue`.
+- `A_Key_Of_A_Binding_Opens_As_Many_Accounts_At_Once_As_One_After_The_Other`
+  (an interpretation of section 7.3.4): the test asks the server first,
+  one after the other, whether a binding's key opens a second account,
+  and then holds it to its answer for 16 keys at once. 20 rounds.
+
+Pass 4 of `state` (`state-f5894b17-pass4.tsv`, the 44 survivors of pass 1
+again), 2026-12-06, the same commit:
+
+- **Killed (12)**: the 9 of pass 3, and 3 of the 7 races:
+  - L598, `return false` as `return true` where a key has an account
+    already: `TryAdd` says it opened a second account of the key, and the
+    server answers 201 twice.
+  - L613, L615: the same for the key of a binding that opened an account
+    already: `Taken` false gives 500 instead of the 401 of one after the
+    other, and `return true` opens a second account.
+- **Survive, and are read (4 of the races)**:
+  - L590, `Taken = false` as `true`: every refusal of `TryAdd` counts as
+    a race, and a write that fails is answered 401 rather than 500. The
+    RFCs do not say which status a server that cannot write answers; the
+    test of section 6.7 asks for a problem document, and gets one.
+  - L596, `Taken = true` as `false` where a key has an account already:
+    500 instead of 401. Both are S-21, and only its `KnownIssue` test,
+    which the judge leaves out, sees the difference. Behind S-21.
+  - L606, L608: the key of a binding taken away by the operator between
+    the server's check and `TryAdd` (its JSON API, `DELETE
+    /api/v1/pki/acme/eab/{kid}`), not over ACME.
+
+Of the 377 mutants the compiler took at `f5894b17`, 280 are killed now and
+97 survive. None of them is a gap; the reading explains all of them.
 
 ## The blocks
 
@@ -468,7 +521,9 @@ the suite claims to test:
     are read there (pass 3 of `state`).
   - **Races (7)**: `TryAdd` asks again under its lock whether a key or a
     binding was taken meanwhile (L580–L605). Only two requests that arrive
-    together reach this.
+    together reach this. At `f5894b17` the bench sends requests at once,
+    which kills 3 of them and shows finding S-21; the other 4 are read
+    there (pass 4 of `state`).
   - **The operator removing a binding's key (3)**: L717, L722, L726, used
     only by `DELETE /api/v1/pki/acme/eab/{kid}`.
 - **A limit of the PKI's own (2)**: L878, how many orders of an account are
@@ -572,6 +627,9 @@ survivors:
   make unwritable: built at `f5894b17` (pass 3 of `state`). Of the 9
   persistence survivors, 5 are killed; the rest are equivalent, the
   operator's side, or a file the PKI never writes.
+- **Requests at once**: built at `f5894b17` (pass 4 of `state`). Of the 7
+  race survivors, 3 are killed; the rest are behind S-21, the operator's
+  side, or not stated by the RFCs.
 - **A TLS listener on the challenge host**: L91 of `validator`.
 - **A certificate signed outside ACME**: built at `f5894b17` (pass 5);
   L1377 of `api` (L1481 there) is killed.

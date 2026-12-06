@@ -24,8 +24,8 @@ suite's own, RFC vectors, openssl, and the peers.
   sweep of the PKI's ACME code, survivor by survivor
 
 **State (2026-12-06, PKI `f5894b17`, Hermod `dd93b58b`):** phases 0 to 7
-done, and the diagonal of §4.7. Natively in WSL 1001 ✅ · 13 ❌ · 2 skipped
-of 1016 (87 codec, 347 server, 40 validation, 168 client, 206 interop of six
+done, and the diagonal of §4.7. Natively in WSL 1003 ✅ · 14 ❌ · 2 skipped
+of 1019 (87 codec, 350 server, 40 validation, 168 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
 and 113 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
@@ -35,9 +35,12 @@ Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI, and the diagonal's
 55 ✅ of 55; and, opt-in, 4 ✅ of
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
-425 ✅ of 425 interop tests. **No finding is open**: every red test is
-one of the 13 trackers of ToDos, T-S5 and T-C1 to T-C12, tagged `ToDo`.
-**All 37 findings are closed**, on 2026-12-05
+425 ✅ of 425 interop tests. **One finding is open**, S-21: of requests of
+one key that arrive at once, the PKI answers those after the first 401
+rather than 200 with the account's URL (RFC 8555, section 7.3.1) - its
+test is tagged `KnownIssue`; every other red test is one of the 13
+trackers of ToDos, T-S5 and T-C1 to T-C12, tagged `ToDo`.
+**37 of the 38 findings are closed**, on 2026-12-05
 ([FINDINGS.md](FINDINGS.md)):
 - V-1, dns-01 that never validated, by PKI `e18938d`. It is now green for
   seven real clients, wildcards too.
@@ -54,8 +57,8 @@ The real clients of Linux found nothing new in the PKI, Python's acme
 neither; the real servers found one thing in Hermod, M-4 (privkey.pem
 without the final newline of certbot's), and saw C-7 again.
 The mutation sweep of the PKI's ACME code ([MUTATION.md](MUTATION.md)) has
-the suite kill 277 of 377 mutants at PKI `f5894b17`, after the fixes (230
-of 348 at `ba8324a9`, before them); of the 100 that survive, none is a gap
+the suite kill 280 of 377 mutants at PKI `f5894b17`, after the fixes (230
+of 348 at `ba8324a9`, before them); of the 97 that survive, none is a gap
 of the suite: they change nothing, are not stated by the RFCs, or lie
 outside an ACME suite's reach. The sweep again found three
 gaps, all closed: a 405 without its `Allow`, `"reason": 0`, and a
@@ -64,7 +67,8 @@ prove by dns-01. A server offering one challenge type alone killed four
 more, and a certificate signed outside ACME closed the last gap, a
 certificate of no names. A clock the bench moves killed five mutants of
 when orders, authorizations and nonces expire; a restart of the server
-and a disk that fails, five of what it keeps. S-3 and S-19 differed by platform, and their tests are one per leg:
+and a disk that fails, five of what it keeps; requests sent at once,
+three of the races, and finding S-21. S-3 and S-19 differed by platform, and their tests are one per leg:
 the two skips natively in WSL are their tests of Windows, green on Windows,
 where the tests of Linux skip; so do the interop tests of Linux (the
 Windows firewall keeps WSL out), the test of a certificate dated 0001, which

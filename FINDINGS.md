@@ -23,7 +23,41 @@ keeps the `Finding` property. Each entry: the RFC sentence, the mechanism with
 
 ## Open
 
-None.
+### Round 7, open - the PKI's server, under requests at once (2026-12-06, PKI `f5894b17`)
+
+Seen when the bench first sent requests at once, for the survivors of the
+mutation sweep that only a race reaches ([MUTATION.md](MUTATION.md)). Paths
+below are relative to `libs/PKI/PKI/`.
+
+| ID | Level | In short |
+|---|---|---|
+| [S-21](#s-21) | MUST | of requests of one key at once, those after the first are answered 401 rather than 200 with the account's URL |
+
+#### S-21
+
+RFC 8555, section 7.3.1: *"If the server already has an account registered
+with the provided account key, then it MUST return a response with status
+code 200 (OK) and provide the URL of that account in the Location header
+field."*
+
+`ACMENewAccount` looks for an account of the key
+(`HTTPAPI/PKIHTTPAPI.ACME.cs:558`) and answers 200 with it where there is
+one. Where there is none, it reads the rest of the request and has
+`ACMEState.TryAdd` open the account (`:640`). `TryAdd` looks again, under
+its gate (`Enrollment/ACMEState.cs:594-599`), so that two requests at once
+open one account - and refuses the second as taken, which the API answers
+401 unauthorized, *"This key has an account already."* (`:640-643`). The
+key has one account, as it should; but the request that finds it in that
+second look is told it may not have one, where one after the other it is
+told where it is. Requests at once of one key - a client that retries
+after a timeout, two instances of a client - meet this.
+
+16 requests at once met it in about one round of fifty; with an external
+account binding each, whose JWK has 256 KB of white space in it, which the
+PKI reads between the two looks, in nine rounds of ten. Fix: where
+`TryAdd` finds the key's account, answer 200 with it, as line 558 does.
+
+Tests: `ConcurrencyTests.Requests_Of_One_Key_At_Once_Are_Answered_200_But_The_First`.
 
 ## Closed
 
