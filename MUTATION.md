@@ -7,13 +7,13 @@ test notices has **survived**: either nothing in the suite is watching that
 line, or the change makes no difference (an *equivalent* mutant), and only
 reading the line tells the two apart. This file is that reading, at PKI
 `ba8324a9`, and the sweep again at `f5894b17`, after the fixes of the
-findings: what changed, and the two gaps it found
+findings: what changed, the gaps it found, and what the bench reaches since
 ([Again at `f5894b17`](#again-at-f5894b17)). Line numbers in
 [The blocks](#the-blocks) are those of `ba8324a9`.
 
 Paths below are relative to `libs/PKI/PKI/`. Results, one line per mutant,
 are in `build/mutation/results/<block>-<pki commit>.tsv` (pass 1) and
-`...-pass2.tsv` (pass 2).
+`...-pass2.tsv` to `...-pass4.tsv` (the passes after it).
 
 ## Method
 
@@ -200,9 +200,42 @@ the CA never validated. RFC 5280 and RFC 8555 say nothing against it. The
 CA/Browser Forum's Baseline Requirements do (7.1.4.3: a commonName is one of
 the subjectAltNames). Boulder leaves the commonName out then.
 
-Of the 377 mutants the compiler took at `f5894b17`, 262 are killed now and
-115 survive: one is the gap still open, and the reading explains the other
+Of the 377 mutants the compiler took at `f5894b17`, 262 were killed then and
+115 survived: one the gap still open, and the reading explains the other
 114.
+
+### Pass 4: a server of one challenge type
+
+`ChallengeTypeTests` starts the server under test twice more, once offering
+http-01 alone, once dns-01 alone (RFC 8555, section 8: which challenges to
+offer *"is a matter of server policy"*). 3 tests each: every authorization
+offers the one type and no other; the identifier it proves is proven by it,
+and the order is ready; an identifier it cannot prove (a wildcard where only
+http-01 is offered, an address where only dns-01 is) is refused, as section
+7.4 asks.
+
+Pass 4 of `api`, 2026-12-06, the same commit, plants the 64 survivors of
+pass 1 against them (`api-f5894b17-pass4.tsv`): 7 killed, the 3 of pass 3
+and 4 more, and no other.
+
+The five survivors of the challenge settings (`ba8324a9` L911, L966 ×4;
+`f5894b17` L971, L1048 ×4):
+
+- **Killed (4)**:
+  - L971, `&&` as `||`. Read at `ba8324a9` as http-01 for a wildcard, not
+    stated by the RFCs. But the mutant also offers http-01 for every name
+    where only dns-01 is configured, and that is what kills it now.
+  - L1048: `&&` as `||`, and the negations of its second and third term.
+    Each refuses a name that the one type offered proves.
+- **Equivalent (1)**: L1048, the negation of its first term
+  (`identifier.IsWildcard && ...`). The check refuses a name only when
+  neither type is offered, and that never happens: the PKI refuses a
+  configuration that offers no challenge type (`ACMESettings`), and a
+  wildcard without dns-01 is refused one line earlier (L1045).
+
+Of the 377 mutants the compiler took at `f5894b17`, 266 are killed now and
+111 survive: one is the gap still open, and the reading explains the other
+110.
 
 ## The blocks
 
@@ -316,12 +349,13 @@ survivors:
     prove.
 - **Needs a bench with another configuration (4)**: L966 ×4. A name is
   refused when neither http-01 nor dns-01 is offered, and the bench always
-  offers both.
+  offered both. At `f5894b17`, 3 of them are killed: see pass 4.
 - **Not stated by the RFCs (6)**:
   - L460: an empty `"profiles": {}` in the directory when there are none.
   - L862: the type of a problem that sums up several.
   - L911: http-01 offered for a wildcard. RFC 8555 does not forbid it; the
-    CA/Browser Forum's Baseline Requirements (3.2.2.4.19) do.
+    CA/Browser Forum's Baseline Requirements (3.2.2.4.19) do. At
+    `f5894b17` killed all the same, by what else it changes: see pass 4.
   - L1101: whether a response to a challenge that is no longer pending
     starts another validation.
   - L1161: how long a valid authorization holds.
@@ -368,8 +402,9 @@ survivors:
 - **DNS names the bench can prove**: built at `f5894b17` (pass 3). Of the
   5 commonName survivors, one was a gap, now closed; the other 4 are not
   stated by the RFCs.
-- **A second configuration of the server under test**, offering one
-  challenge type or none: L966 ×4 of `api`.
+- **A second configuration of the server under test**: built at
+  `f5894b17` (pass 4). Of the 5 survivors of the challenge settings, 4 are
+  killed; the fifth is equivalent, as no configuration offers no type.
 - **A clock the bench can move**: the 14 time survivors of `state`, and
   L1161 of `api`. `PKIACMEServer` would hand the tests the state's `Now`.
 - **A restart of the server under test**, and a state file the bench can

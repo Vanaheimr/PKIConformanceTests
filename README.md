@@ -23,9 +23,9 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-12-05, PKI `f5894b17`, Hermod `dd93b58b`):** phases 0 to 7
-done, and the diagonal of §4.7. Natively in WSL 980 ✅ · 13 ❌ · 2 skipped
-of 995 (87 codec, 326 server, 40 validation, 168 client, 206 interop of six
+**State (2026-12-06, PKI `f5894b17`, Hermod `dd93b58b`):** phases 0 to 7
+done, and the diagonal of §4.7. Natively in WSL 986 ✅ · 13 ❌ · 2 skipped
+of 1001 (87 codec, 332 server, 40 validation, 168 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
 and 113 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
@@ -54,13 +54,14 @@ The real clients of Linux found nothing new in the PKI, Python's acme
 neither; the real servers found one thing in Hermod, M-4 (privkey.pem
 without the final newline of certbot's), and saw C-7 again.
 The mutation sweep of the PKI's ACME code ([MUTATION.md](MUTATION.md)) has
-the suite kill 262 of 377 mutants at PKI `f5894b17`, after the fixes (230
-of 348 at `ba8324a9`, before them); of the 115 that survive, one is a gap
+the suite kill 266 of 377 mutants at PKI `f5894b17`, after the fixes (230
+of 348 at `ba8324a9`, before them); of the 111 that survive, one is a gap
 of the suite still open, and the others change nothing, are not stated by
 the RFCs, or lie outside an ACME suite's reach. The sweep again found three
 gaps, all closed: a 405 without its `Allow`, `"reason": 0`, and a
 commonName of more than 64 characters, which needed names the bench can
-prove by dns-01. S-3 and S-19 differed by platform, and their tests are one per leg:
+prove by dns-01. A server offering one challenge type alone killed four
+more. S-3 and S-19 differed by platform, and their tests are one per leg:
 the two skips natively in WSL are their tests of Windows, green on Windows,
 where the tests of Linux skip; so do the interop tests of Linux (the
 Windows firewall keeps WSL out), the test of a certificate dated 0001, which
