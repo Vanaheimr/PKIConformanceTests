@@ -1,0 +1,44 @@
+libs/PKI/PKI/Enrollment/ACMEState.cs	107	false-to-true	SURVIVED		0	JSON.Value<Boolean?>("agreedToTerms") ?? false,	JSON.Value<Boolean?>("agreedToTerms") ?? true,
+libs/PKI/PKI/Enrollment/ACMEState.cs	295	logical-or-to-and	KILLED	1 failed: A_Ready_Order_Is_invalid_After_Its_expires_And_Not_Finalized	0	: Error is not null || Now > Expires                                              ? "invalid"	: Error is not null && Now > Expires                                              ? "invalid"
+libs/PKI/PKI/Enrollment/ACMEState.cs	295	greater-to-ge	KILLED	2 failed: A_Pending_Order_Is_invalid_After_Its_expires_Not_At_It, A_Ready_Order_Is_invalid_After_Its_expires_And_Not_Finalized	0	: Error is not null || Now > Expires                                              ? "invalid"	: Error is not null || Now >= Expires                                              ? "invalid"
+libs/PKI/PKI/Enrollment/ACMEState.cs	353	greater-to-ge	KILLED	2 failed: A_Pending_Order_Is_invalid_After_Its_expires_Not_At_It, A_Valid_Authorization_Is_expired_After_Its_expires_Not_At_It	0	=> Status is "pending" or "valid" && Now > Expires	=> Status is "pending" or "valid" && Now >= Expires
+libs/PKI/PKI/Enrollment/ACMEState.cs	522	greater-to-ge	SURVIVED		0	while (nonceQueue.Count > 0 &&	while (nonceQueue.Count >= 0 &&
+libs/PKI/PKI/Enrollment/ACMEState.cs	523	logical-or-to-and	SURVIVED		1	(nonceQueue.Count > MaxNonces || !nonces.TryGetValue(nonceQueue.Peek(), out var issuedAt) || now - issuedAt > NonceLifetime))	(nonceQueue.Count > MaxNonces || !nonces.TryGetValue(nonceQueue.Peek(), out var issuedAt) && now - issuedAt > NonceLifetime))
+libs/PKI/PKI/Enrollment/ACMEState.cs	523	greater-to-ge	SURVIVED		0	(nonceQueue.Count > MaxNonces || !nonces.TryGetValue(nonceQueue.Peek(), out var issuedAt) || now - issuedAt > NonceLifetime))	(nonceQueue.Count >= MaxNonces || !nonces.TryGetValue(nonceQueue.Peek(), out var issuedAt) || now - issuedAt > NonceLifetime))
+libs/PKI/PKI/Enrollment/ACMEState.cs	523	greater-to-ge	SURVIVED		1	(nonceQueue.Count > MaxNonces || !nonces.TryGetValue(nonceQueue.Peek(), out var issuedAt) || now - issuedAt > NonceLifetime))	(nonceQueue.Count > MaxNonces || !nonces.TryGetValue(nonceQueue.Peek(), out var issuedAt) || now - issuedAt >= NonceLifetime))
+libs/PKI/PKI/Enrollment/ACMEState.cs	545	logical-and-to-or	KILLED	1 failed: A_Nonce_Of_Two_Days_Ago_Is_badNonce	0	return nonces.Remove(Nonce, out var issuedAt) && Now - issuedAt <= NonceLifetime;	return nonces.Remove(Nonce, out var issuedAt) || Now - issuedAt <= NonceLifetime;
+libs/PKI/PKI/Enrollment/ACMEState.cs	545	le-to-less	SURVIVED		0	return nonces.Remove(Nonce, out var issuedAt) && Now - issuedAt <= NonceLifetime;	return nonces.Remove(Nonce, out var issuedAt) && Now - issuedAt < NonceLifetime;
+libs/PKI/PKI/Enrollment/ACMEState.cs	584	false-to-true	SURVIVED		0	[NotNullWhen(false)] out String?  Error)	[NotNullWhen(true)] out String?  Error)
+libs/PKI/PKI/Enrollment/ACMEState.cs	590	false-to-true	SURVIVED		0	Taken = false;	Taken = true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	596	true-to-false	SURVIVED		0	Taken = true;	Taken = false;
+libs/PKI/PKI/Enrollment/ACMEState.cs	598	false-to-true	SURVIVED		0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	606	true-to-false	SURVIVED		0	Taken = true;	Taken = false;
+libs/PKI/PKI/Enrollment/ACMEState.cs	608	false-to-true	SURVIVED		0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	613	true-to-false	SURVIVED		0	Taken = true;	Taken = false;
+libs/PKI/PKI/Enrollment/ACMEState.cs	615	false-to-true	SURVIVED		0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	629	is-not-null-to-is-null	KILLED	1 failed: A_Binding_Of_An_Account_Not_Kept_Opens_One_Later	0	if (key is not null)	if (key is null)
+libs/PKI/PKI/Enrollment/ACMEState.cs	632	false-to-true	KILLED	2 failed: An_Account_Answered_201_While_Writes_Fail_Is_Known_After_A_Restart, An_Account_Answered_201_On_An_Unreadable_State_Is_Known_After_A_Restart	0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	644	false-to-true	SURVIVED		0	[NotNullWhen(false)] out String?  Error)	[NotNullWhen(true)] out String?  Error)
+libs/PKI/PKI/Enrollment/ACMEState.cs	658	false-to-true	KILLED	1 failed: An_Update_Answered_200_While_Writes_Fail_Is_Kept	0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	686	true-to-false	SURVIVED		0	[NotNullWhen(true)]  out ACMEExternalAccountKey? Key,	[NotNullWhen(false)]  out ACMEExternalAccountKey? Key,
+libs/PKI/PKI/Enrollment/ACMEState.cs	687	false-to-true	SURVIVED		0	[NotNullWhen(false)] out String?                 Error)	[NotNullWhen(true)] out String?                 Error)
+libs/PKI/PKI/Enrollment/ACMEState.cs	709	false-to-true	SURVIVED		0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	721	false-to-true	SURVIVED		0	[NotNullWhen(false)] out String?  Error)	[NotNullWhen(true)] out String?  Error)
+libs/PKI/PKI/Enrollment/ACMEState.cs	727	negation-removed	SURVIVED		0	NotFound = !externalKeys.Remove(KeyId, out var key);	NotFound = externalKeys.Remove(KeyId, out var key);
+libs/PKI/PKI/Enrollment/ACMEState.cs	732	false-to-true	SURVIVED		0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	736	true-to-false	SURVIVED		0	return true;	return false;
+libs/PKI/PKI/Enrollment/ACMEState.cs	739	false-to-true	SURVIVED		0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	758	equality-to-inequality	SURVIVED		0	return [.. issued.Values.Where(one => one.AccountId == AccountId).OrderBy(one => one.IssuedAt)];	return [.. issued.Values.Where(one => one.AccountId != AccountId).OrderBy(one => one.IssuedAt)];
+libs/PKI/PKI/Enrollment/ACMEState.cs	785	false-to-true	SURVIVED		0	[NotNullWhen(false)] out String?  Error)	[NotNullWhen(true)] out String?  Error)
+libs/PKI/PKI/Enrollment/ACMEState.cs	794	true-to-false	SURVIVED		0	return true;	return false;
+libs/PKI/PKI/Enrollment/ACMEState.cs	797	false-to-true	SURVIVED		0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	852	greater-to-ge	SURVIVED		0	authorization.Expires > now + TimeSpan.FromDays(1));	authorization.Expires >= now + TimeSpan.FromDays(1));
+libs/PKI/PKI/Enrollment/ACMEState.cs	868	greater-to-ge	SURVIVED		0	foreach (var old in orders.Values.Where(order => now - order.Expires > TimeSpan.FromDays(1)).ToList())	foreach (var old in orders.Values.Where(order => now - order.Expires >= TimeSpan.FromDays(1)).ToList())
+libs/PKI/PKI/Enrollment/ACMEState.cs	873	logical-and-to-or	SURVIVED		0	foreach (var old in authorizations.Values.Where(authorization => !kept.Contains(authorization) && now - authorization.Expires > TimeSpan.FromDays(1)).ToList())	foreach (var old in authorizations.Values.Where(authorization => !kept.Contains(authorization) || now - authorization.Expires > TimeSpan.FromDays(1)).ToList())
+libs/PKI/PKI/Enrollment/ACMEState.cs	873	greater-to-ge	SURVIVED		0	foreach (var old in authorizations.Values.Where(authorization => !kept.Contains(authorization) && now - authorization.Expires > TimeSpan.FromDays(1)).ToList())	foreach (var old in authorizations.Values.Where(authorization => !kept.Contains(authorization) && now - authorization.Expires >= TimeSpan.FromDays(1)).ToList())
+libs/PKI/PKI/Enrollment/ACMEState.cs	873	negation-removed	SURVIVED		0	foreach (var old in authorizations.Values.Where(authorization => !kept.Contains(authorization) && now - authorization.Expires > TimeSpan.FromDays(1)).ToList())	foreach (var old in authorizations.Values.Where(authorization => kept.Contains(authorization) && now - authorization.Expires > TimeSpan.FromDays(1)).ToList())
+libs/PKI/PKI/Enrollment/ACMEState.cs	902	logical-and-to-or	SURVIVED		0	return orders.Values.Count(order => order.Account == Account && order.StatusAt(now) is "pending" or "ready");	return orders.Values.Count(order => order.Account == Account || order.StatusAt(now) is "pending" or "ready");
+libs/PKI/PKI/Enrollment/ACMEState.cs	902	equality-to-inequality	SURVIVED		0	return orders.Values.Count(order => order.Account == Account && order.StatusAt(now) is "pending" or "ready");	return orders.Values.Count(order => order.Account != Account && order.StatusAt(now) is "pending" or "ready");
+libs/PKI/PKI/Enrollment/ACMEState.cs	914	false-to-true	SURVIVED		0	private Boolean TrySave([NotNullWhen(false)] out String? Error)	private Boolean TrySave([NotNullWhen(true)] out String? Error)
+libs/PKI/PKI/Enrollment/ACMEState.cs	922	false-to-true	KILLED	1 failed: An_Account_Answered_201_On_An_Unreadable_State_Is_Known_After_A_Restart	0	return false;	return true;
+libs/PKI/PKI/Enrollment/ACMEState.cs	956	false-to-true	KILLED	2 failed: An_Account_Answered_201_While_Writes_Fail_Is_Known_After_A_Restart, An_Update_Answered_200_While_Writes_Fail_Is_Kept	0	return false;	return true;

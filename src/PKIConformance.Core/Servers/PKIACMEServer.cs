@@ -8,6 +8,7 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 
 using cloud.charging.open.PKI.Issuance;
+using cloud.charging.open.protocols.WWCP.Node;
 using cloud.charging.open.protocols.WWCP.Node.Configuration;
 using cloud.charging.open.protocols.WWCP.Node.TestKit;
 
@@ -36,9 +37,11 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
     /// </summary>
     private const String NoTimeServers = """{ "nts": { "groups": { "legal": { "enabled": false } } } }""";
 
-    private readonly String    directory;
-    private readonly PKINode   pki;
-    private readonly String    issuerId;
+    private readonly String                directory;
+    private readonly Func<IPPort, PKINode>  make;
+    private readonly IPPort                port;
+    private readonly String                issuerId;
+    private          PKINode               pki;
 
     #endregion
 
@@ -70,16 +73,19 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
 
     #region Constructor(s)
 
-    private PKIACMEServer(String    Directory,
-                          PKINode   PKI,
-                          BenchTLS  TLS,
-                          String    IssuingRootPEM,
-                          String    IssuerId,
-                          String?   WslHost)
+    private PKIACMEServer(String                 Directory,
+                          Func<IPPort, PKINode>  Make,
+                          PKINode                PKI,
+                          BenchTLS               TLS,
+                          String                 IssuingRootPEM,
+                          String                 IssuerId,
+                          String?                WslHost)
     {
 
         this.directory       = Directory;
+        this.make            = Make;
         this.pki             = PKI;
+        this.port            = PKI.HTTPPort;
         this.TLS             = TLS;
         this.IssuingRootPEM  = IssuingRootPEM;
         this.issuerId        = IssuerId;
@@ -118,15 +124,21 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
         var wslHost    = Options.ReachableFromWsl ? Wsl.WindowsHostAddress : null;
         var tls        = BenchTLS.Create(directory, [ "127.0.0.1", "::1", "localhost", .. wslHost is null ? Array.Empty<String>() : [ wslHost ] ]);
 
-        var pki = await TestPorts.StartedOnFreshPorts(() => new PKINode(HTTPHostname:    Options.ReachableFromWsl ? IPv4Address.Any : IPv4Address.Localhost,
-                                                                        HTTPPort:        TestPorts.Free(),
-                                                                        AccountsPath:    Path.Combine(directory, "accounts"),
-                                                                        ConfigFile:      new WWCPConfigFile(configFile),
-                                                                        DNSClient:       Options.DNSClient,
-                                                                        TimeProvider:    Options.Clock,
-                                                                        LogToConsole:    false,
-                                                                        BridgeDebugLog:  false,
-                                                                        Web:             new WebConfiguration(TLS: new WebTLSConfiguration(new WebCertificateSource(tls.FullChainFile, tls.PrivateKeyFile)))));
+        // A PKI on the port, of the directory - the first, and each after a
+        // restart, which finds there what the one before kept.
+        PKINode Make(IPPort Port)
+
+            => new (HTTPHostname:    Options.ReachableFromWsl ? IPv4Address.Any : IPv4Address.Localhost,
+                    HTTPPort:        Port,
+                    AccountsPath:    Path.Combine(directory, "accounts"),
+                    ConfigFile:      new WWCPConfigFile(configFile),
+                    DNSClient:       Options.DNSClient,
+                    TimeProvider:    Options.Clock,
+                    LogToConsole:    false,
+                    BridgeDebugLog:  false,
+                    Web:             new WebConfiguration(TLS: new WebTLSConfiguration(new WebCertificateSource(tls.FullChainFile, tls.PrivateKeyFile))));
+
+        var pki = await TestPorts.StartedOnFreshPorts(() => Make(TestPorts.Free()));
 
         try
         {
@@ -145,6 +157,7 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
                 throw new InvalidOperationException($"The PKI took no ACME settings: {error}");
 
             return new PKIACMEServer(directory,
+                                     Make,
                                      pki,
                                      tls,
                                      pki.Store.CertificatePEM(root.Id) ?? throw new InvalidOperationException("The root CA of the test has no PEM."),
@@ -237,6 +250,85 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
 
         return Task.FromResult<(Byte[], AsymmetricAlgorithm)>((x509.RawData, key));
 
+    }
+
+    #endregion
+
+    #region RestartAsync(Unreadable = false) / WritesFail()
+
+    /// <summary>
+    /// The file the PKI keeps the accounts of ACME, the keys of external
+    /// account bindings and what ACME signed in. Orders, authorizations and
+    /// nonces it keeps in memory alone.
+    /// </summary>
+    private String StateFile
+        => Path.Combine(pki.Store.Directory, "acme", "accounts.json");
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// A new PKI of the same directory and configuration, on the same port:
+    /// its CAs, its ACME settings and the state file are read again. The
+    /// port is the one the PKI before held, and may be in its last moments
+    /// still: it is asked for again a while.
+    /// </remarks>
+    public async Task RestartAsync(Boolean Unreadable = false)
+    {
+
+        var stateFile = StateFile;
+
+        await pki.DisposeAsync();
+
+        if (Unreadable)
+            File.WriteAllText(stateFile, "{ \"accounts\": [ spoilt");
+
+        for (var attempt = 1; ; attempt++)
+        {
+
+            var node = make(port);
+
+            try
+            {
+                await node.Start();
+                pki = node;
+                return;
+            }
+            catch (PortUnavailableException) when (attempt < 40)
+            {
+                await node.DisposeAsync();
+                await Task.Delay(250);
+            }
+            catch
+            {
+                await node.DisposeAsync();
+                throw;
+            }
+
+        }
+
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The PKI writes the state file anew beside it, as "accounts.json.tmp",
+    /// and moves that over it: a directory of that name, which no file can
+    /// be written as, fails every write - on Windows and on Linux alike, and
+    /// whoever the test runs as.
+    /// </remarks>
+    public IDisposable WritesFail()
+    {
+
+        var blocker = StateFile + ".tmp";
+
+        Directory.CreateDirectory(blocker);
+
+        return new Undo(() => Directory.Delete(blocker));
+
+    }
+
+    private sealed class Undo(Action Action) : IDisposable
+    {
+        public void Dispose()
+            => Action();
     }
 
     #endregion

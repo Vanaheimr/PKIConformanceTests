@@ -336,8 +336,59 @@ commit:
   RFCs set no lifetime, and the tests read the "expires" the server writes
   rather than expect one.
 
-Of the 377 mutants the compiler took at `f5894b17`, 272 are killed now and
-105 survive. None of them is a gap; the reading explains all of them.
+Of the 377 mutants the compiler took at `f5894b17`, 272 were killed then
+and 105 survived. None of them is a gap; the reading explains all of them.
+
+### Pass 3 of `state`: a restart, and a disk that fails
+
+The bench now restarts the server under test on what it kept, at the same
+URLs (`IACMEServerUnderTest.RestartAsync`), and can make the writing of
+what it keeps fail for a while (`WritesFail`: a directory where the PKI
+writes `accounts.json.tmp`, which fails on Windows and on Linux alike,
+whoever the tests run as). RFC 8555, section 7.3.1: an account the server
+answered 201 for is one it has registered, so a restart must not lose it.
+A server that cannot keep a change may refuse it; it must not say it made
+a change it then does not have. Seven tests in `RestartTests`:
+
+- `An_Account_Is_Known_After_A_Restart` (MUST, section 7.3.1).
+- `The_Account_Of_A_Certificate_Revokes_It_After_A_Restart` (MUST, section
+  7.6, *"the account that issued the certificate"*).
+- `An_Account_Answered_201_While_Writes_Fail_Is_Known_After_A_Restart`
+  (MUST).
+- `A_New_Account_Refused_While_Writes_Fail_Is_A_Problem_Document` (SHOULD,
+  section 6.7).
+- `An_Update_Answered_200_While_Writes_Fail_Is_Kept` (MUST, section 7.3.2).
+- `A_Binding_Of_An_Account_Not_Kept_Opens_One_Later` (an interpretation:
+  the RFC does not say a key of section 7.3.4 binds once; a key whose
+  account was refused has bound none).
+- `An_Account_Answered_201_On_An_Unreadable_State_Is_Known_After_A_Restart`
+  (MUST; a fixture of its own, as the bench spoils the state file for
+  good). The PKI refuses every write then, with serverInternal: *"Nothing
+  of ACME is written while ..."*.
+
+Pass 3 of `state` (`state-f5894b17-pass3.tsv`, the 44 survivors of pass 1
+again), 2026-12-06, the same commit:
+
+- **Killed (9)**: the 4 of pass 2, and 5 of persistence:
+  - L629, `key is not null` as `is null`: the key of a binding stays bound
+    to an account that was not kept, and opens none later.
+  - L632, L658: `TryAdd` and `TryChange` say they kept an account or a
+    change they could not write, and the server answers 201 and 200 for
+    what is gone after a restart.
+  - L922: the same while the state file could not be read on start.
+  - L956: the same when writing the file fails.
+- **Survive, and are read (4 of persistence)**:
+  - L107, `agreedToTerms ?? false` as `true`: a file of the PKI's own
+    without the field. The PKI always writes it, so no file of its own
+    reaches this.
+  - L709 and L739: a key of an external account binding made or taken
+    away by the operator (its JSON API), not over ACME.
+  - L797: `TryRecord` says it kept a certificate it could not write. The
+    caller only logs a failed record, and the certificate has been issued
+    either way: equivalent.
+
+Of the 377 mutants the compiler took at `f5894b17`, 277 are killed now and
+100 survive. None of them is a gap; the reading explains all of them.
 
 ## The blocks
 
@@ -412,7 +463,9 @@ the suite claims to test:
     there (pass 2 of `state`).
   - **Persistence (9)**: the state file read on start (L101) and what happens
     when writing it fails (L619, L622, L648, L699, L729, L773, L898, L932).
-    The suite never restarts a server, and never makes its disk fail.
+    The suite never restarted a server, and never made its disk fail. At
+    `f5894b17` the bench does both, which kills 5 of them; the other 4
+    are read there (pass 3 of `state`).
   - **Races (7)**: `TryAdd` asks again under its lock whether a key or a
     binding was taken meanwhile (L580–L605). Only two requests that arrive
     together reach this.
@@ -516,7 +569,9 @@ survivors:
   (L1101 at `ba8324a9`); the rest are equivalent, limits of the PKI's own
   or not stated by the RFCs, as is L1252 (L1161).
 - **A restart of the server under test**, and a state file the bench can
-  make unwritable: the 9 persistence survivors.
+  make unwritable: built at `f5894b17` (pass 3 of `state`). Of the 9
+  persistence survivors, 5 are killed; the rest are equivalent, the
+  operator's side, or a file the PKI never writes.
 - **A TLS listener on the challenge host**: L91 of `validator`.
 - **A certificate signed outside ACME**: built at `f5894b17` (pass 5);
   L1377 of `api` (L1481 there) is killed.

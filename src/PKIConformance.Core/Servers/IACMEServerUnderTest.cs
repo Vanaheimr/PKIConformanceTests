@@ -66,6 +66,22 @@ public interface IACMEServerUnderTest : IAsyncDisposable
     Task<(Byte[] DER, AsymmetricAlgorithm Key)> SignOutsideACMEAsync(params String[] Names);
 
     /// <summary>
+    /// The server stopped and started again on what it kept, at the same
+    /// URLs - as after a reboot of its machine.
+    /// </summary>
+    /// <param name="Unreadable">
+    /// Whether what it kept is spoilt before it starts again, as by a disk
+    /// that lost it - for good: a server is not repaired by the bench.
+    /// </param>
+    Task RestartAsync(Boolean Unreadable = false);
+
+    /// <summary>
+    /// Until disposed, the server cannot write what it keeps: as a disk that
+    /// fails, or is full. What it reads is not touched.
+    /// </summary>
+    IDisposable WritesFail();
+
+    /// <summary>
     /// The accounts as the server keeps them - what an interop test compares
     /// a peer's view with: the operator's side of the same account.
     /// </summary>

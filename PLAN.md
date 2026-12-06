@@ -297,8 +297,9 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
   one challenge type alone, four more killed and one equivalent; a
   certificate signed outside ACME, the last gap; a clock the bench moves,
 five mutants of time, and the other ten of time read as equivalent or as
-boundaries no RFC sets. Most of the rest change nothing, sit behind V-1, or lie outside the
-  suite's reach: the operator's own API, persistence, races. What
+boundaries no RFC sets; a restart and a disk that fails, five mutants
+  of persistence. Most of the rest change nothing, sit behind V-1, or lie outside the
+  suite's reach: the operator's own API, races. What
   they have in common is only visible line by line.
 - **The coverage matrix is a plan, the sweep is the check**: §4.2 listed
   "CN not among the SANs" for finalize and `notBefore`/`notAfter` for new
@@ -485,7 +486,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 340
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 347
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -542,6 +543,14 @@ gap of the sweep, L1481, closed in pass 5. 335, all green.*
 nothing; a nonce of two days ago is badNonce (§7.1.3, §7.1.4, §7.1.6).
 Pass 6 of `api` and pass 2 of `state` kill 5 more mutants of time. 340,
 all green.*
+*The same day: a restart of the server under test on what it kept, and a
+disk that fails (`IACMEServerUnderTest.RestartAsync`, `WritesFail`).
+`RestartTests`, 7: an account is known after a restart, and revokes its
+certificate; an account answered 201, or an update answered 200, while
+writes fail or the state file cannot be read, is kept; a refusal is a
+problem document; a binding of an account not kept opens one later
+(§7.3.1, §7.3.2, §7.3.4, §6.7, §7.6). Pass 3 of `state` kills 5 mutants
+of persistence. 347, all green.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 
