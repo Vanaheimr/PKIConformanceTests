@@ -237,4 +237,55 @@ public class OrderTests : ClientFixture
 
     }
 
+    /// <summary>
+    /// Section 7.1.3: <i>"status (required, string): The status of this
+    /// order. Possible values are "pending", "ready", "processing", "valid",
+    /// and "invalid"."</i> - and <i>"Clients SHOULD check the "status" field of
+    /// an order to determine whether they need to take any action."</i> An
+    /// order of another status, as a later RFC may add one: the client takes
+    /// it for none of the five, ends with an error that names it, and asks for
+    /// no certificate.
+    /// </summary>
+    /// <remarks>
+    /// An interpretation: RFC 8555 says nothing of a status it does not name.
+    /// A client that takes it for "valid" asks for a certificate there is
+    /// none of; one that takes it for "processing" polls until its patience
+    /// ends, and says only that it timed out.
+    /// </remarks>
+    [TestCase("newOrder")]
+    [TestCase("finalize")]
+    [Property("Level", "—")]
+    public async Task An_Order_Of_A_Status_Not_Named_Is_A_Clear_Error(String From)
+    {
+
+        const String status = "x-suspended";
+
+        var client   = await ClientWithAccountAsync();
+        var rewrite  = 0;
+
+        // From the answer of the resource on, every order the client is
+        // shown has the status.
+        Server.After = (request, answer) => {
+
+                           if (request.Resource == From)
+                               Interlocked.Exchange(ref rewrite, 1);
+
+                           return Volatile.Read(ref rewrite) == 1 && request.Resource is "newOrder" or "order" or "finalize"
+                                      ? answer.MapJSON(order => order["status"] = status)
+                                      : answer;
+
+                       };
+
+        var started = DateTimeOffset.UtcNow;
+        var refused = await Assert.ThrowsAsync<ACMEException>(() => ObtainAsync(client));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(refused!.Message,                 Does.Contain(status),                       refused.Message);
+            Assert.That(Server.RequestsOf("certificate"), Is.Empty,                                   Log);
+            Assert.That(DateTimeOffset.UtcNow - started,  Is.LessThan(TimeSpan.FromSeconds(10)),      "an error at once, not after the polls ran out");
+        }
+
+    }
+
 }

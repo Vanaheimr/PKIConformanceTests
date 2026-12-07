@@ -488,7 +488,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 350
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 357
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -565,6 +565,14 @@ than 200, tagged `KnownIssue`. Pass 4 of `state` kills 3 of the 7 races.
 *The same day, S-21 closed by PKI `4cdc1d0`: where `TryAdd` finds the
 key's account opened meanwhile, the server answers 200 with it. The pin
 advanced, the test loses `KnownIssue`. 350, all green.*
+*2026-12-07: the formats of the certificate a client asks for by `Accept`
+(§7.4.2; RFC 9110, §12.5.1), 7 cases: an Accept of the default - by its
+name, `*/*`, or preferred to another - is the PEM chain, the one without
+Accept; one of `application/pkix-cert` or `application/pkcs7-mime` is the
+end-entity certificate in that format, or the default as the default, or
+406 (OPTIONAL); a single certificate links up to its issuer (SHOULD). The
+PKI disregards Accept and sends its chain, as RFC 9110 allows. 357, all
+green.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 
@@ -620,7 +628,7 @@ NXDOMAIN vs. empty answer, timeouts. The *policy* questions (redirect ports,
 private addresses) go into the "Interpretations" section of `FINDINGS.md`,
 because RFC 8555 does not settle them.
 
-### 4.4 Client (`PKIConformance.ACME.Client.Tests`) — Hermod → `ScriptedACMEServer` ✅ 168
+### 4.4 Client (`PKIConformance.ACME.Client.Tests`) — Hermod → `ScriptedACMEServer` ✅ 172
 
 *Phase 3, 2026-11-26: 161 tests of Hermod's client and certificate manager,
 and 5 of the bench itself (`BenchACMEServerTests`, by RawACME's client); 43
@@ -636,6 +644,14 @@ one type.
 *2026-12-05: the 15 findings of Hermod fixed (Hermod `77a9c718`, pinned at
 `bf14df70`): 156 of 168 green, the 12 red ones the trackers of T-C1 to
 T-C12.*
+
+*2026-12-07: the two not covered, interpretations both - an order of a
+status RFC 8555 does not name, from the new order or from its
+finalization, is an error at once that names it, and no certificate is
+asked for (§7.1.3); of two http-01 challenges, each of a token of its own,
+the client answers what it tells the server of with its own token, and
+gets the certificate (§7.1.4). Both green for Hermod. 160 of 172 green, the
+12 red ones the trackers of T-C1 to T-C12.*
 
 | Cluster | Scenarios |
 |---|---|

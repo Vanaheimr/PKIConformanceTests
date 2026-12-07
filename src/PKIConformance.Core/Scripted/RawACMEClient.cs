@@ -248,14 +248,19 @@ public sealed class RawACMEClient : IDisposable
     /// <param name="Body">The body; none where null.</param>
     /// <param name="ContentType">The Content-Type of the body, verbatim; none where null.</param>
     /// <param name="KeepNonce">Whether the Replay-Nonce of the answer goes into the pool.</param>
+    /// <param name="Accept">The Accept header field, verbatim; none where null.</param>
     public async Task<RawACMEResponse> SendAsync(HttpMethod  Method,
                                                  String      URL,
                                                  Byte[]?     Body         = null,
                                                  String?     ContentType  = JOSE,
-                                                 Boolean     KeepNonce    = true)
+                                                 Boolean     KeepNonce    = true,
+                                                 String?     Accept       = null)
     {
 
         using var request = new HttpRequestMessage(Method, URL);
+
+        if (Accept is not null)
+            request.Headers.TryAddWithoutValidation("Accept", Accept);
 
         if (Body is not null)
         {
@@ -369,6 +374,7 @@ public sealed class RawACMEClient : IDisposable
     /// <param name="Body">How the test serializes - or spoils - the JWS; flattened JSON where null.</param>
     /// <param name="ContentType">The Content-Type, verbatim.</param>
     /// <param name="SignWith">Another key than the one the header names.</param>
+    /// <param name="Accept">The Accept header field, verbatim; none where null.</param>
     public async Task<RawACMEResponse> PostAsync(RawKey                 Key,
                                                  String?                KeyId,
                                                  String                 URL,
@@ -376,7 +382,8 @@ public sealed class RawACMEClient : IDisposable
                                                  Action<JWSHeader>?     Header       = null,
                                                  Func<RawJWS, String>?  Body         = null,
                                                  String?                ContentType  = JOSE,
-                                                 RawKey?                SignWith     = null)
+                                                 RawKey?                SignWith     = null,
+                                                 String?                Accept       = null)
     {
 
         var jws = await SignAsync(Key, KeyId, URL, PayloadJSON, Header, SignWith);
@@ -384,7 +391,8 @@ public sealed class RawACMEClient : IDisposable
         return await SendAsync(HttpMethod.Post,
                                URL,
                                Encoding.UTF8.GetBytes(Body is null ? jws.ToFlattenedJSON() : Body(jws)),
-                               ContentType);
+                               ContentType,
+                               Accept: Accept);
 
     }
 
@@ -404,10 +412,12 @@ public sealed class RawACMEClient : IDisposable
     /// <summary>
     /// A POST-as-GET of the account (RFC 8555, section 6.3): the payload empty.
     /// </summary>
+    /// <param name="Accept">The Accept header field, verbatim; none where null.</param>
     public Task<RawACMEResponse> PostAsGetAsync(RawACMEAccount  Account,
-                                                String          URL)
+                                                String          URL,
+                                                String?         Accept  = null)
 
-        => PostAsync(Account, URL, null);
+        => PostAsync(Account.Key, Account.URL, URL, null, Accept: Accept);
 
     #endregion
 

@@ -260,6 +260,41 @@ public class AuthorizationTests : ClientFixture
     }
 
     /// <summary>
+    /// Section 7.1.4: <i>"A client should attempt to fulfill one of these
+    /// challenges, and a server should consider any one of the challenges
+    /// sufficient to make the authorization valid."</i> - of two challenges of
+    /// one type, each of a token of its own: the certificate, and every
+    /// challenge the client says it answered was answered with its own token.
+    /// </summary>
+    /// <remarks>
+    /// An interpretation: RFC 8555 does not forbid two challenges of one type.
+    /// A client that keys its answers by type serves one token and tells the
+    /// server of the other.
+    /// </remarks>
+    [TestCase("127.0.0.1")]
+    [TestCase("www.acme.test")]
+    [Property("RFC", "8555 §7.1.4")]
+    [Property("Level", "—")]
+    public async Task Of_Two_Challenges_Of_One_Type_Each_Is_Answered_With_Its_Own_Token(String Identifier)
+    {
+
+        Server.ChallengeTypes = (_, _) => [ "http-01", "http-01" ];
+
+        var client = await ClientWithAccountAsync();
+        await ObtainAsync(client, Identifier);
+
+        var told   = Server.Authorizations.Single().Challenges.Where(challenge => challenge.RespondedAt is not null).ToArray();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Server.Certificates,                                     Is.Not.Empty,     Log);
+            Assert.That(told,                                                    Is.Not.Empty,     Log);
+            Assert.That(Server.Validations.Select(validation => validation.Valid), Is.All.True,    String.Join("; ", Server.Validations.Select(validation => validation.Detail)));
+        }
+
+    }
+
+    /// <summary>
     /// A wildcard with only an http-01 responder: nothing here can prove it
     /// (section 7.1.3: dns-01 only), and the error says so - and what the
     /// server offered.

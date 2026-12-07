@@ -24,8 +24,8 @@ suite's own, RFC vectors, openssl, and the peers.
   sweep of the PKI's ACME code, survivor by survivor
 
 **State (2026-12-06, PKI `4cdc1d08`, Hermod `dd93b58b`):** phases 0 to 7
-done, and the diagonal of §4.7. Natively in WSL 1007 ✅ · 13 ❌ · 2 skipped
-of 1022 (87 codec, 350 server, 43 validation, 168 client, 206 interop of six
+done, and the diagonal of §4.7. Natively in WSL 1018 ✅ · 13 ❌ · 2 skipped
+of 1033 (87 codec, 357 server, 43 validation, 172 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
 and 113 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
