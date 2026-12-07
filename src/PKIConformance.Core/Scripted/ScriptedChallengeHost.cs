@@ -240,6 +240,17 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
     /// </summary>
     /// <returns>The port of HTTPS.</returns>
     public UInt16 ServeTLS(X509Certificate2 Certificate)
+        => ServeAnotherPort(Certificate);
+
+    /// <summary>
+    /// Answer the same routes over plain HTTP on another port as well - on
+    /// 127.0.0.1 and a port of its own.
+    /// </summary>
+    /// <returns>The other port.</returns>
+    public UInt16 ServeHTTP()
+        => ServeAnotherPort(null);
+
+    private UInt16 ServeAnotherPort(X509Certificate2? Certificate)
     {
 
         var listener = new TcpListener(IPAddress.Loopback, 0);

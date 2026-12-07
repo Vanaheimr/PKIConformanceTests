@@ -488,7 +488,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 357
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 360
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -565,6 +565,7 @@ than 200, tagged `KnownIssue`. Pass 4 of `state` kills 3 of the 7 races.
 *The same day, S-21 closed by PKI `4cdc1d0`: where `TryAdd` finds the
 key's account opened meanwhile, the server answers 200 with it. The pin
 advanced, the test loses `KnownIssue`. 350, all green.*
+
 *2026-12-07: the formats of the certificate a client asks for by `Accept`
 (§7.4.2; RFC 9110, §12.5.1), 7 cases: an Accept of the default - by its
 name, `*/*`, or preferred to another - is the PEM chain, the one without
@@ -573,6 +574,16 @@ end-entity certificate in that format, or the default as the default, or
 406 (OPTIONAL); a single certificate links up to its issuer (SHOULD). The
 PKI disregards Accept and sends its chain, as RFC 9110 allows. 357, all
 green.*
+
+*2026-12-07: trackers of T-S7 and T-S3, tagged `ToDo`.
+`Of_Several_Identifiers_Refused_Each_Has_A_Subproblem` (§6.7.1, MAY): an
+order of two names no certificate can have is refused with a subproblem of
+each, which names it; and, not a tracker,
+`No_Problem_Has_An_identifier_At_Its_Top_Level` (MUST NOT).
+`An_Alternate_Chain_Starts_With_The_Same_Certificate` (§7.4.2, MAY): each
+`Link: rel="alternate"` is a PEM chain of the same end-entity certificate,
+and another than the default. 360: 358 of them green, the 2 red ones the
+trackers.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 
@@ -599,7 +610,7 @@ Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 | profiles draft | Profiles | `meta.profiles`, unknown → `invalidProfile`, order echoes profile, certificate fits it |
 | — | Persistence | accounts survive a restart, orders do not, and a client that re-orders afterwards succeeds |
 
-### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 43
+### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 47
 
 *Phase 2, 2026-11-26: 40 tests - http-01 green throughout (the request,
 whitespace, wrong bodies and statuses, redirects and their loops, a host that
@@ -618,6 +629,16 @@ its certificate not validated, as Let's Encrypt does (§8.3, an
 interpretation). Pass 2 of `validator` kills L91, the last survivor the
 sweep said needs a bench of its own. 42 of 43 green, the one red test the
 tracker of T-S5.*
+
+*2026-12-07: `A_Redirect_To_Another_Scheme_Is_No_Proof`, 3 cases - FTP, a
+file, a data URL that carries the key authorization itself: no proof
+(an interpretation). And the tracker of T-S6,
+`A_Redirect_To_Another_Port_Is_Not_Followed`: the host serves the key
+authorization on a second port (`ScriptedChallengeHost.ServeHTTP`), and a
+redirect there is not followed. On a bench, port 80 is the server's port of
+http-01; port 443 has no counterpart yet - once T-S6 is done, the server
+needs the bench's port of HTTPS too, and the HTTPS test names its port by
+it. 47: 45 of them green, the 2 red ones the trackers of T-S5 and T-S6.*
 
 http-01: 404/500, wrong body, trailing whitespace and CRLF (SHOULD ignore),
 leading whitespace (must fail), body > 8 KiB, slow body, redirects (to HTTPS

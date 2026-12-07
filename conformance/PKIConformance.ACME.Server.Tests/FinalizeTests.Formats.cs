@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 
 using NUnit.Framework;
 
+using PKIConformance.Core;
 using PKIConformance.Core.Scripted;
 
 namespace PKIConformance.ACME.Server.Tests;
@@ -116,6 +117,64 @@ public partial class FinalizeTests
         Assert.That(answer.LinksOf("up"), Is.Not.Empty, answer.ToString());
 
     }
+
+    #endregion
+
+    #region Alternate chains (7.4.2)
+
+    /// <summary>
+    /// ToDo T-S3: section 7.4.2, <i>"The server MAY provide one or more link
+    /// relation header fields [RFC8288] with relation "alternate". Each such
+    /// field SHOULD express an alternative certificate chain starting with the
+    /// same end-entity certificate. This can be used to express paths to
+    /// various trust anchors."</i> - an alternate, fetched by POST-as-GET as
+    /// the certificate is: a PEM chain of the same end-entity certificate,
+    /// and another chain than the default.
+    /// </summary>
+    /// <remarks>
+    /// A CA of one path to one trust anchor has no alternate to give; the
+    /// tracker waits for a PKI that has a second path - a cross-signed
+    /// intermediate, or one to another root - and offers it.
+    /// </remarks>
+    [Test]
+    [Property("RFC", "8555 §7.4.2")]
+    [Property("Level", "MAY")]
+    [Category(TestCategories.ToDo)]
+    [Property("ToDo", "T-S3")]
+    public async Task An_Alternate_Chain_Starts_With_The_Same_Certificate()
+    {
+
+        var account     = await NewAccountAsync();
+        var issued      = await Client.IssueAsync(account, Host, Loopback4);
+        var answer      = await Client.PostAsGetAsync(account, issued.CertificateURL);
+        var alternates  = answer.LinksOf("alternate");
+
+        if (alternates.Count == 0)
+        {
+            Assert.Fail($"T-S3: no alternate chain (RFC 8555, section 7.4.2) yet: {answer}");
+            return;
+        }
+
+        foreach (var url in alternates)
+        {
+
+            var alternate = await Client.PostAsGetAsync(account, url);
+
+            Assert.Multiple(() => {
+                AssertStatus(alternate, 200);
+                Assert.That(alternate.MediaType,                    Is.EqualTo("application/pem-certificate-chain"), alternate.ToString());
+                Assert.That(StrictChain().IsMatch(alternate.Text),  Is.True,                                         $"strict PEM of RFC 7468: {alternate}");
+                Assert.That(RawPEM(alternate.Text).FirstOrDefault(), Is.EqualTo(issued.LeafDER),                     $"the same end-entity certificate: {url}");
+                Assert.That(RawPEM(alternate.Text),                 Is.Not.EqualTo(issued.Chain),                    $"another chain than the default: {url}");
+            });
+
+        }
+
+    }
+
+    #endregion
+
+    #region (private) RawPEM(Text) / Contains(Body, Octets)
 
     /// <summary>
     /// The certificates of a PEM text, DER, in their order.

@@ -354,6 +354,83 @@ public class HTTP01ValidationTests(String ServerName) : ValidationFixture(Server
 
     }
 
+    /// <summary>
+    /// A redirect to a scheme that is not HTTP - FTP and a file at the
+    /// address, or a data URL that carries the key authorization itself - is
+    /// no proof: section 8.3 has the server <i>"Dereference the URL using an
+    /// HTTP GET request"</i>, and a data URL would prove what no host said.
+    /// </summary>
+    /// <remarks>
+    /// An interpretation, as Let's Encrypt follows HTTP and HTTPS alone.
+    /// </remarks>
+    [TestCase("ftp")]
+    [TestCase("file")]
+    [TestCase("data")]
+    [Property("RFC", "8555 §8.3, §10.2")]
+    [Property("Level", "—")]
+    public async Task A_Redirect_To_Another_Scheme_Is_No_Proof(String Scheme)
+    {
+
+        var validation = await ValidateAsync(Loopback4, "http-01", (token, keyAuthorization) => {
+                             var path = ScriptedChallengeHost.ChallengePath(token);
+                             Host.AnswerChallenge(token, _ => HostAnswer.Redirect(Scheme switch {
+                                                                  "ftp"  => $"ftp://127.0.0.1:{Host.Port}{path}",
+                                                                  "file" => $"file://{path}",
+                                                                  _      => $"data:text/plain,{keyAuthorization}"
+                                                              }));
+                         });
+
+        AssertNoProof(validation);
+
+    }
+
+    /// <summary>
+    /// ToDo T-S6: a redirect to another port is not followed - the policy of
+    /// Let's Encrypt, which follows redirects to HTTP on port 80 and HTTPS on
+    /// port 443 alone, so that a redirect cannot have the validator ask a
+    /// service of the host that does not serve the web (RFC 8555, section
+    /// 10.2: the validator is a client the CA lends to whoever orders).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// An interpretation: section 8.3, <i>"The server SHOULD follow
+    /// redirects"</i>, does not settle where to.
+    /// </para>
+    /// <para>
+    /// On a bench, port 80 is the port of http-01 the server was started with,
+    /// and the other port is one the host serves the same key authorization
+    /// on: what was refused is the port, not the answer. Port 443 has no
+    /// counterpart yet - once T-S6 is done, the server needs to be told the
+    /// bench's port of HTTPS as well, and
+    /// <see cref="A_Redirect_To_HTTPS_Is_Followed_Whatever_Its_Certificate"/>
+    /// to name its port by it.
+    /// </para>
+    /// </remarks>
+    [Test]
+    [Property("RFC", "8555 §8.3, §10.2")]
+    [Property("Level", "—")]
+    [Category(TestCategories.ToDo)]
+    [Property("ToDo", "T-S6")]
+    public async Task A_Redirect_To_Another_Port_Is_Not_Followed()
+    {
+
+        var other       = Host.ServeHTTP();
+
+        var validation  = await ValidateAsync(Loopback4, "http-01", (token, keyAuthorization) => {
+                              Host.AnswerChallenge(token, request => request.Local.Port == other
+                                                                         ? HostAnswer.Text(keyAuthorization)
+                                                                         : HostAnswer.Redirect($"http://127.0.0.1:{other}{ScriptedChallengeHost.ChallengePath(token)}"));
+                          });
+
+        var atOther     = Host.RequestsOf(ScriptedChallengeHost.ChallengePath(validation.Token)).Where(request => request.Local.Port == other).ToArray();
+
+        Assert.Multiple(() => {
+            Assert.That(atOther,           Is.Empty,              $"T-S6: the redirect to port {other} was followed");
+            Assert.That(validation.Status, Is.EqualTo("invalid"), validation.ToString());
+        });
+
+    }
+
     #endregion
 
     #region Names (ToDo T-S5)

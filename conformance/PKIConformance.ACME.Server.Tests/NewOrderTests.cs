@@ -434,4 +434,76 @@ public class NewOrderTests(String ServerName) : ACMEServerFixture(ServerName)
 
     #endregion
 
+    #region Subproblems (6.7.1)
+
+    /// <summary>
+    /// Two identifiers of one order that are no names of a certificate.
+    /// </summary>
+    private static readonly (String Type, String Value)[] TwoRefused = [ ("dns", "example..org"), ("dns", "-example.org") ];
+
+    /// <summary>
+    /// Section 6.7.1: <i>"The "identifier" field MUST NOT be present at the
+    /// top level in ACME problem documents. It can only be present in
+    /// subproblems."</i> - of an order of two identifiers a server refuses.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8555 §6.7.1")]
+    [Property("Level", "MUST NOT")]
+    public async Task No_Problem_Has_An_identifier_At_Its_Top_Level()
+    {
+
+        var answer = await Client.NewOrderAsync(account, TwoRefused);
+
+        Assert.Multiple(() => {
+            AssertProblem(answer, 400, "malformed", "rejectedIdentifier");
+            Assert.That(answer.Object?.ContainsKey("identifier"), Is.False, answer.ToString());
+        });
+
+    }
+
+    /// <summary>
+    /// ToDo T-S7: section 6.7.1, <i>"a newOrder request may contain multiple
+    /// identifiers for which the CA cannot issue certificates. In this
+    /// situation, an ACME problem document MAY contain the "subproblems"
+    /// field, containing a JSON array of problem documents, each of which MAY
+    /// contain an "identifier" field. If present, the "identifier" field MUST
+    /// contain an ACME identifier"</i> - a subproblem of each identifier
+    /// refused, which says it: what a client needs to order again without
+    /// them.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8555 §6.7.1")]
+    [Property("Level", "MAY")]
+    [Category(TestCategories.ToDo)]
+    [Property("ToDo", "T-S7")]
+    public async Task Of_Several_Identifiers_Refused_Each_Has_A_Subproblem()
+    {
+
+        var answer       = await Client.NewOrderAsync(account, TwoRefused);
+
+        AssertProblem(answer, 400, "malformed", "rejectedIdentifier");
+
+        if (answer.Object?["subproblems"] is not JsonArray subproblems)
+        {
+            Assert.Fail($"T-S7: no subproblems (RFC 8555, section 6.7.1) yet: {answer}");
+            return;
+        }
+
+        var identifiers  = subproblems.OfType<JsonObject>().
+                                       Select(subproblem => (Type:  subproblem["identifier"]?["type"]?. GetValue<String>(),
+                                                             Value: subproblem["identifier"]?["value"]?.GetValue<String>())).
+                                       ToArray();
+
+        Assert.Multiple(() => {
+            Assert.That(subproblems.Select(subproblem => subproblem?["type"]?.GetValue<String>()),
+                        Has.All.StartsWith(RawACMEResponse.ErrorPrefix),                                   $"problem documents of ACME: {answer}");
+            Assert.That(identifiers,
+                        Is.EquivalentTo(TwoRefused.Select(identifier => ((String?) identifier.Type, (String?) identifier.Value))),
+                                                                                                           $"a subproblem of each identifier, which says it: {answer}");
+        });
+
+    }
+
+    #endregion
+
 }
