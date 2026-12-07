@@ -404,9 +404,9 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 
 | ID | Where | ToDo | RFC |
 |---|---|---|---|
-| T-C1 | client | Update the account (contacts) | 8555 §7.3.2 |
-| T-C2 | client | Deactivate the account | §7.3.6 |
-| T-C3 | client | Key rollover (`keyChange`) | §7.3.5 |
+| T-C1 | client | Update the account (contacts) - ✅ Hermod #447 | 8555 §7.3.2 |
+| T-C2 | client | Deactivate the account - ✅ Hermod #447 | §7.3.6 |
+| T-C3 | client | Key rollover (`keyChange`) - ✅ Hermod #447 | §7.3.5 |
 | T-C4 | client | Deactivate an authorization | §7.5.2 |
 | T-C5 | client | Revoke with the certificate's own key | §7.6 |
 | T-C6 | client | Alternate chains (`Link: rel="alternate"`), choosing a preferred chain | §7.4.2 |
@@ -415,7 +415,7 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-C9 | client | `Retry-After` on `rateLimited`/503 outside polling | §6.6 |
 | T-C10 | client | tls-alpn-01 responder | RFC 8737 |
 | T-C11 | client | Connections to the ACME server resolved through Hermod's `DNSClient` | §0.3 |
-| T-C12 | client | The account's orders list | §7.1.2.1 |
+| T-C12 | client | The account's orders list - ✅ Hermod #447 | §7.1.2.1 |
 | T-S1 | server | tls-alpn-01 | RFC 8737 |
 | T-S2 | server | CAA checking, `meta.caaIdentities` | RFC 8659, 8657; 8555 §7.1.1 |
 | T-S3 | server | Alternate chains | §7.4.2 |
@@ -673,6 +673,13 @@ asked for (§7.1.3); of two http-01 challenges, each of a token of its own,
 the client answers what it tells the server of with its own token, and
 gets the certificate (§7.1.4). Both green for Hermod. 160 of 172 green, the
 12 red ones the trackers of T-C1 to T-C12.*
+
+*2026-12-07: T-C1, T-C2, T-C3 and T-C12 done in Hermod #447 (merged as
+`2fca52a3`, pinned at `c0345810`): `UpdateAccountAsync`,
+`DeactivateAccountAsync`, `ChangeKeyAsync`, `GetOrdersAsync`. Their four
+trackers are green and lose `ToDo`; they call the API directly now, and
+the list of orders has to name the order just obtained. 164 of 172 green,
+the 8 red ones the trackers of T-C4 to T-C11.*
 
 | Cluster | Scenarios |
 |---|---|

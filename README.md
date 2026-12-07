@@ -23,8 +23,8 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-12-06, PKI `4cdc1d08`, Hermod `dd93b58b`):** phases 0 to 7
-done, and the diagonal of §4.7. Natively in WSL 1022 ✅ · 16 ❌ · 2 skipped
+**State (2026-12-07, PKI `4cdc1d08`, Hermod `c0345810`):** phases 0 to 7
+done, and the diagonal of §4.7. Natively in WSL 1026 ✅ · 12 ❌ · 2 skipped
 of 1040 (87 codec, 360 server, 47 validation, 172 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
@@ -36,7 +36,7 @@ Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI, and the diagonal's
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
 425 ✅ of 425 interop tests. **No finding is open**: every red test is
-one of the 16 trackers of ToDos, T-S3, T-S5 to T-S7 and T-C1 to T-C12, tagged `ToDo`.
+one of the 12 trackers of ToDos, T-S3, T-S5 to T-S7 and T-C4 to T-C11, tagged `ToDo`.
 **All 38 findings are closed**, on 2026-12-05 and 2026-12-06
 ([FINDINGS.md](FINDINGS.md)):
 - V-1, dns-01 that never validated, by PKI `e18938d`. It is now green for

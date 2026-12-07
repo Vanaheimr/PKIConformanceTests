@@ -273,109 +273,87 @@ public class AccountTests : ClientFixture
 
     #endregion
 
-    #region ToDos
+    #region The account managed (T-C1, T-C2, T-C3, T-C12)
 
     /// <summary>
-    /// ToDo T-C1: section 7.3.2, <i>"the client sends a POST request to the
-    /// account URL ... with the updated fields"</i> - new contacts.
+    /// Section 7.3.2, <i>"the client sends a POST request to the account URL
+    /// ... with the updated fields"</i> - new contacts. Was ToDo T-C1, done in
+    /// Hermod #447.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §7.3.2")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C1")]
     public async Task The_Contacts_Of_An_Account_Are_Updated()
     {
 
         var client = await ClientWithAccountAsync();
-        var update = Trackers.Method(typeof(ACMEClient), "UpdateAccountAsync", "UpdateContactsAsync", "UpdateAccountContactsAsync");
 
-        if (update is null)
-            Assert.Fail("T-C1: the client cannot update an account's contacts (RFC 8555, section 7.3.2) yet.");
-
-        await Trackers.InvokeAsync(update!, client, (IEnumerable<String>) [ "mailto:new@acme.test" ]);
+        await client.UpdateAccountAsync([ "mailto:new@acme.test" ]);
 
         Assert.That(Server.Accounts.Single().Contacts, Is.EqualTo(new[] { "mailto:new@acme.test" }), Log);
 
     }
 
     /// <summary>
-    /// ToDo T-C2: section 7.3.6, <i>"A client can deactivate an account by
-    /// posting a signed update to the account URL with a status field of
-    /// "deactivated"."</i>
+    /// Section 7.3.6, <i>"A client can deactivate an account by posting a
+    /// signed update to the account URL with a status field of
+    /// "deactivated"."</i> Was ToDo T-C2, done in Hermod #447.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §7.3.6")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C2")]
     public async Task An_Account_Is_Deactivated()
     {
 
-        var client     = await ClientWithAccountAsync();
-        var deactivate = Trackers.Method(typeof(ACMEClient), "DeactivateAccountAsync", "DeactivateAsync");
+        var client = await ClientWithAccountAsync();
 
-        if (deactivate is null)
-            Assert.Fail("T-C2: the client cannot deactivate its account (RFC 8555, section 7.3.6) yet.");
-
-        await Trackers.InvokeAsync(deactivate!, client);
+        await client.DeactivateAccountAsync();
 
         Assert.That(Server.Accounts.Single().Status, Is.EqualTo("deactivated"), Log);
 
     }
 
     /// <summary>
-    /// ToDo T-C3: section 7.3.5, <i>"To change the key associated with an
-    /// account, the client sends a request to the server containing
-    /// signatures by both the old and new keys."</i>
+    /// Section 7.3.5, <i>"To change the key associated with an account, the
+    /// client sends a request to the server containing signatures by both the
+    /// old and new keys."</i> Was ToDo T-C3, done in Hermod #447.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §7.3.5")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C3")]
     public async Task The_Key_Of_An_Account_Is_Changed()
     {
 
-        var client    = await ClientWithAccountAsync();
-        var change    = Trackers.Method(typeof(ACMEClient), "ChangeKeyAsync", "ChangeAccountKeyAsync", "RolloverKeyAsync", "KeyChangeAsync");
-
-        if (change is null)
-            Assert.Fail("T-C3: the client cannot roll its account key over (RFC 8555, section 7.3.5) yet.");
-
+        var client       = await ClientWithAccountAsync();
         using var newKey = ACMEAccountKey.Generate();
         var before       = Server.Accounts.Single().Key.Thumbprint;
 
-        await Trackers.InvokeAsync(change!, client, newKey);
+        await client.ChangeKeyAsync(newKey);
 
         Assert.That(Server.Accounts.Single().Key.Thumbprint, Is.EqualTo(newKey.Thumbprint).And.Not.EqualTo(before), Log);
 
     }
 
     /// <summary>
-    /// ToDo T-C12: section 7.1.2.1, <i>"Each account object includes an
-    /// "orders" URL from which a list of orders created by the account can be
-    /// fetched via POST-as-GET request."</i>
+    /// Section 7.1.2.1, <i>"Each account object includes an "orders" URL from
+    /// which a list of orders created by the account can be fetched via
+    /// POST-as-GET request."</i> Was ToDo T-C12, done in Hermod #447.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §7.1.2.1")]
     [Property("Level", "MAY")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C12")]
     public async Task The_Orders_Of_An_Account_Are_Listed()
     {
 
         var client = await ClientWithAccountAsync();
         await ObtainAsync(client);
 
-        var list   = Trackers.Method(typeof(ACMEClient), "GetOrdersAsync", "ListOrdersAsync", "OrdersAsync");
+        var orders = await client.GetOrdersAsync();
 
-        if (list is null)
-            Assert.Fail("T-C12: the client cannot list the orders of its account (RFC 8555, section 7.1.2.1) yet.");
-
-        await Trackers.InvokeAsync(list!, client);
-
-        Assert.That(Server.RequestsOf("orders"), Is.Not.Empty, Log);
+        Assert.Multiple(() => {
+            Assert.That(Server.RequestsOf("orders"), Is.Not.Empty, Log);
+            Assert.That(orders,                      Is.Not.Empty, "the order just obtained is listed");
+        });
 
     }
 
