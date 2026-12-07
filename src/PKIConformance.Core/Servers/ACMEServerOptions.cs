@@ -15,6 +15,11 @@ namespace PKIConformance.Core.Servers;
 /// <param name="Profiles">Named profiles of draft-ietf-acme-profiles, with how many days a certificate of each holds; none where null.</param>
 /// <param name="DefaultProfile">Whether an order that names no profile is signed at all.</param>
 /// <param name="Clock">The clock the server goes by - when orders, authorizations and nonces run out; the system's where null. A test that moves it moves the server's time, and only that.</param>
+/// <param name="HTTP01HTTPSPort">The port of HTTPS a redirect of http-01 may lead to; 443 where null, as Let's Encrypt has it (T-S6).</param>
+/// <param name="TLSALPN01Port">The port tls-alpn-01 asks at; 443 where null, as RFC 8737 has it (T-S1).</param>
+/// <param name="CAAIdentities">The domains CAA records name it by, as its directory's meta data says (RFC 8555, section 7.1.1; RFC 8659) - T-S2.</param>
+/// <param name="NewOrdersPerAccount">How many new orders an account may place within a window, before they are refused as rateLimited (T-S4); no limit where null.</param>
+/// <param name="AlternateChain">Whether what it signs has a second chain as well, to a second root, which it offers as "alternate" (RFC 8555, section 7.4.2; T-S3).</param>
 public sealed record ACMEServerOptions(Boolean                               ReachableFromWsl         = false,
                                        Boolean                               ExternalAccountRequired  = false,
                                        IReadOnlyList<String>?                AllowedNames             = null,
@@ -24,4 +29,15 @@ public sealed record ACMEServerOptions(Boolean                               Rea
                                        DNSClient?                            DNSClient                = null,
                                        IReadOnlyDictionary<String, Int32>?   Profiles                 = null,
                                        Boolean                               DefaultProfile           = true,
-                                       TimeProvider?                         Clock                    = null);
+                                       TimeProvider?                         Clock                    = null,
+                                       UInt16?                               HTTP01HTTPSPort          = null,
+                                       UInt16?                               TLSALPN01Port            = null,
+                                       IReadOnlyList<String>?                CAAIdentities            = null,
+                                       RateLimit?                            NewOrdersPerAccount      = null,
+                                       Boolean                               AlternateChain           = false);
+
+/// <summary>
+/// A rate limit: so many requests within a window.
+/// </summary>
+public sealed record RateLimit(Int32     Count,
+                               TimeSpan  Window);

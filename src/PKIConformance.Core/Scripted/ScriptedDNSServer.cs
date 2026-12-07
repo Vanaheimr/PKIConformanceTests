@@ -36,6 +36,7 @@ public sealed class ScriptedDNSServer : IAsyncDisposable
         public const UInt16 CNAME  = 5;
         public const UInt16 TXT    = 16;
         public const UInt16 AAAA   = 28;
+        public const UInt16 CAA    = 257;
     }
 
     private sealed record Record(UInt16   Type,
@@ -144,6 +145,38 @@ public sealed class ScriptedDNSServer : IAsyncDisposable
                            IPAddress  Address)
 
         => Add(Name, new Record(Address.AddressFamily == AddressFamily.InterNetworkV6 ? Types.AAAA : Types.A, Address.GetAddressBytes(), null));
+
+    /// <summary>
+    /// A CAA record of the name (RFC 8659, section 4.1): its flags - 128 for
+    /// critical - a tag such as "issue", "issuewild" or "iodef", and its value.
+    /// </summary>
+    public void AddCAA(String  Name,
+                       Byte    Flags,
+                       String  Tag,
+                       String  Value)
+    {
+
+        var tag   = Encoding.ASCII.GetBytes(Tag);
+        var value = Encoding.ASCII.GetBytes(Value);
+
+        Add(Name, new Record(Types.CAA, [ Flags, (Byte) tag.Length, .. tag, .. value ], null));
+
+    }
+
+    /// <summary>
+    /// The names of the bench (<see cref="BenchNames"/>) at 127.0.0.1, where
+    /// a real client of a test serves http-01 - what the server under test
+    /// resolves them to through its DNSClient (PLAN.md, section 0.3).
+    /// </summary>
+    public ScriptedDNSServer AddBenchNames()
+    {
+
+        foreach (var name in BenchNames.All)
+            AddAddress(name, IPAddress.Loopback);
+
+        return this;
+
+    }
 
     /// <summary>
     /// A name known, without any record - NOERROR and no answer, not NXDOMAIN.

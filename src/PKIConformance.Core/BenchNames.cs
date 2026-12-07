@@ -7,9 +7,10 @@ namespace PKIConformance.Core;
 /// its namespace alone.
 /// </summary>
 /// <remarks>
-/// They are needed where a real ACME client proves a name by http-01 against
-/// the PKI, which resolves it through the operating system until T-S5. Every
-/// other name - dns-01, a refused name - needs no resolution.
+/// The PKI resolves them through its DNSClient since T-S5 - a name server of
+/// the bench, or BIND, each of which has them too - and needs no /etc/hosts.
+/// The namespace still lays them there, for a real ACME client or its hook
+/// that resolves a name of its own order itself.
 /// </remarks>
 public static class BenchNames
 {
@@ -30,7 +31,7 @@ public static class BenchNames
 
     /// <summary>
     /// Whether the names resolve to the loopback - in this process, by the
-    /// system, as the PKI resolves them.
+    /// system, as a real client resolves them.
     /// </summary>
     public static Boolean Resolve
         => resolve.Value;

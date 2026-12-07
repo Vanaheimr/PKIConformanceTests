@@ -337,7 +337,9 @@ public class HTTP01ValidationTests(String ServerName) : ValidationFixture(Server
                                     _                 => Untrusted("127.0.0.1",   now.AddDays(-1),  now.AddDays(30))
                                 };
 
-        var https        = Host.ServeTLS(certificate);
+        // The bench's 443, which the server under test was told of (T-S6).
+        HTTPSCertificate = certificate;
+        var https        = HTTPSPort;
 
         var validation   = await ValidateAsync(Loopback4, "http-01", (token, keyAuthorization) => {
                                Host.AnswerChallenge(token, request => request.TLS
@@ -385,11 +387,12 @@ public class HTTP01ValidationTests(String ServerName) : ValidationFixture(Server
     }
 
     /// <summary>
-    /// ToDo T-S6: a redirect to another port is not followed - the policy of
+    /// A redirect to another port is not followed - the policy of
     /// Let's Encrypt, which follows redirects to HTTP on port 80 and HTTPS on
     /// port 443 alone, so that a redirect cannot have the validator ask a
     /// service of the host that does not serve the web (RFC 8555, section
-    /// 10.2: the validator is a client the CA lends to whoever orders).
+    /// 10.2: the validator is a client the CA lends to whoever orders). Was
+    /// ToDo T-S6, done in PKI `8a0298b`.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -398,19 +401,15 @@ public class HTTP01ValidationTests(String ServerName) : ValidationFixture(Server
     /// </para>
     /// <para>
     /// On a bench, port 80 is the port of http-01 the server was started with,
-    /// and the other port is one the host serves the same key authorization
-    /// on: what was refused is the port, not the answer. Port 443 has no
-    /// counterpart yet - once T-S6 is done, the server needs to be told the
-    /// bench's port of HTTPS as well, and
-    /// <see cref="A_Redirect_To_HTTPS_Is_Followed_Whatever_Its_Certificate"/>
-    /// to name its port by it.
+    /// and 443 the port of HTTPS it was told of (<see cref="ValidationFixture.HTTPSPort"/>,
+    /// which <see cref="A_Redirect_To_HTTPS_Is_Followed_Whatever_Its_Certificate"/>
+    /// redirects to); the other port is one the host serves the same key
+    /// authorization on: what was refused is the port, not the answer.
     /// </para>
     /// </remarks>
     [Test]
     [Property("RFC", "8555 §8.3, §10.2")]
     [Property("Level", "—")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-S6")]
     public async Task A_Redirect_To_Another_Port_Is_Not_Followed()
     {
 
@@ -425,7 +424,7 @@ public class HTTP01ValidationTests(String ServerName) : ValidationFixture(Server
         var atOther     = Host.RequestsOf(ScriptedChallengeHost.ChallengePath(validation.Token)).Where(request => request.Local.Port == other).ToArray();
 
         Assert.Multiple(() => {
-            Assert.That(atOther,           Is.Empty,              $"T-S6: the redirect to port {other} was followed");
+            Assert.That(atOther,           Is.Empty,              $"the redirect to port {other} was followed");
             Assert.That(validation.Status, Is.EqualTo("invalid"), validation.ToString());
         });
 
@@ -433,17 +432,14 @@ public class HTTP01ValidationTests(String ServerName) : ValidationFixture(Server
 
     #endregion
 
-    #region Names (ToDo T-S5)
+    #region Names
 
     /// <summary>
     /// PLAN.md, section 0.3: a name of http-01 is resolved through the
     /// server's own DNSClient - here pointed at the bench's name server, which
-    /// alone knows "www.acme.test". A tracker of T-S5 until the validator
-    /// resolves that way.
+    /// alone knows "www.acme.test". Was ToDo T-S5, done in PKI `8a0298b`.
     /// </summary>
     [Test]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-S5")]
     [Property("Level", "MUST")]
     public async Task A_Name_Is_Resolved_Through_The_Server_s_DNSClient()
     {

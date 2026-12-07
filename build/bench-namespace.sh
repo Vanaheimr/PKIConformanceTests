@@ -4,11 +4,11 @@
 #
 #   sh build/bench-namespace.sh dotnet test PKIConformanceTests.slnx ...
 #
-# Why: the PKI resolves the names of http-01 through the operating system
-# (ToDo T-S5, PLAN.md section 0.3), and the real ACME clients of the interop
-# tests prove "www.acme.test" by their web servers on the loopback. Until the
-# PKI asks Hermod's DNSClient - which the suite points at a name server of
-# its own - the names have to be in /etc/hosts.
+# Why: the real ACME clients of the interop tests prove "www.acme.test" by
+# their web servers on the loopback. The PKI resolves those names through
+# Hermod's DNSClient since T-S5 (PLAN.md section 0.3), at a name server of
+# the suite's own; the names are in /etc/hosts for a client or its hook that
+# resolves a name of its own order itself.
 #
 # How, without touching the system: in a user and mount namespace of its own
 # (unshare, no root needed), with an /etc/hosts of its own laid over the

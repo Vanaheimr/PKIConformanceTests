@@ -23,9 +23,9 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-12-07, PKI `4cdc1d08`, Hermod `ec1cba2f`):** phases 0 to 7
-done, and the diagonal of §4.7. Natively in WSL 1032 ✅ · 6 ❌ · 2 skipped
-of 1040 (87 codec, 360 server, 47 validation, 172 client, 206 interop of six
+**State (2026-12-07, PKI `8a0298b9`, Hermod `ec1cba2f`):** phases 0 to 7
+done, and the diagonal of §4.7. Natively in WSL 1039 ✅ · 9 ❌ · 2 skipped
+of 1050 (87 codec, 362 server, 55 validation, 172 client, 206 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
 and 113 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
@@ -36,7 +36,8 @@ Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI, and the diagonal's
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
 425 ✅ of 425 interop tests. **No finding is open**: every red test is
-one of the 6 trackers of ToDos, T-S3, T-S5 to T-S7, T-C10 and T-C11, tagged `ToDo`.
+one of the 9 trackers of ToDos - T-S1 (tls-alpn-01, 2), T-S2 (CAA, 4), T-S4
+(rate limits), T-C10 and T-C11 - tagged `ToDo`.
 **All 38 findings are closed**, on 2026-12-05 and 2026-12-06
 ([FINDINGS.md](FINDINGS.md)):
 - V-1, dns-01 that never validated, by PKI `e18938d`. It is now green for
@@ -101,9 +102,9 @@ wsl sh build/test-in-wsl.sh -c Release --filter "TestCategory=WSL"
 The run happens in a user and mount namespace of its own
 (`build/bench-namespace.sh`, no root needed): there the names of the bench -
 `acme.test`, `www.acme.test`, `n01.acme.test` to `n16.acme.test` - resolve to
-the loopback, which the PKI needs for http-01 of a name until it resolves
-through Hermod's DNSClient (T-S5), and uacme, which takes no CA file, finds
-the bench's root in the system's bundle. The system's `/etc/hosts` and CA
+the loopback, for a client or its hook that resolves a name of its order
+itself (the PKI resolves through Hermod's DNSClient since T-S5); and uacme,
+which takes no CA file, finds the bench's root in the system's bundle. The system's `/etc/hosts` and CA
 bundle are never touched.
 
 Hermod's client against Boulder, Let's Encrypt's own server, needs its

@@ -29,6 +29,14 @@ public sealed record HostRequest(String                                Method,
 }
 
 /// <summary>
+/// A handshake of tls-alpn-01 the host answered: the server name the client
+/// indicated, and the application protocol negotiated.
+/// </summary>
+public sealed record ALPNHandshake(String?         ServerName,
+                                   String          Protocol,
+                                   DateTimeOffset  At);
+
+/// <summary>
 /// What the host answers a request: a status, header fields and a body - or
 /// raw octets, or nothing at all for as long as it takes.
 /// </summary>
@@ -95,6 +103,7 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
     private readonly CancellationTokenSource                               stop      = new();
     private readonly List<Task>                                            loops     = [];
     private readonly ConcurrentDictionary<String, Func<HostRequest, HostAnswer>> routes = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<String, X509Certificate2>       alpnCertificates = new(StringComparer.OrdinalIgnoreCase);
 
     #endregion
 
@@ -109,8 +118,11 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
     /// <summary>Every request, in the order they came.</summary>
     public ConcurrentQueue<HostRequest>   Requests   { get; } = new();
 
-    /// <summary>The TLS handshakes of <see cref="ServeTLS"/> that failed, and why.</summary>
+    /// <summary>The TLS handshakes of <see cref="ServeTLS"/> and <see cref="ServeTLSALPN"/> that failed, and why.</summary>
     public ConcurrentQueue<String>        FailedHandshakes  { get; } = new();
+
+    /// <summary>The handshakes of tls-alpn-01 that went through: the server name indicated, and the protocol negotiated.</summary>
+    public ConcurrentQueue<ALPNHandshake> ALPNHandshakes    { get; } = new();
 
     /// <summary>What is answered where no route is scripted: 404.</summary>
     public Func<HostRequest, HostAnswer>  Fallback   { get; set; } = _ => HostAnswer.NotFound;
@@ -240,7 +252,34 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
     /// </summary>
     /// <returns>The port of HTTPS.</returns>
     public UInt16 ServeTLS(X509Certificate2 Certificate)
-        => ServeAnotherPort(Certificate);
+        => ServeAnotherPort(new TLSMode(_ => Certificate, false));
+
+    /// <summary>
+    /// Answer the same routes over TLS as well, with the certificate the
+    /// function gives at each handshake - one a test sets, on a port the
+    /// server under test was told of before.
+    /// </summary>
+    /// <returns>The port of HTTPS.</returns>
+    public UInt16 ServeTLS(Func<X509Certificate2?> Certificate)
+        => ServeAnotherPort(new TLSMode(_ => Certificate(), false));
+
+    /// <summary>
+    /// A responder of tls-alpn-01 (RFC 8737): TLS on 127.0.0.1 and a port of
+    /// its own that negotiates "acme-tls/1" alone, and answers with the
+    /// certificate provisioned for the name the client indicates
+    /// (<see cref="ProvisionALPN"/>) - and then closes, as section 3 has it.
+    /// </summary>
+    /// <returns>The port of tls-alpn-01.</returns>
+    public UInt16 ServeTLSALPN()
+        => ServeAnotherPort(new TLSMode(serverName => serverName is not null && alpnCertificates.TryGetValue(serverName, out var certificate) ? certificate : null, true));
+
+    /// <summary>
+    /// The certificate of tls-alpn-01 for the server name a client indicates.
+    /// </summary>
+    public void ProvisionALPN(String            ServerName,
+                              X509Certificate2  Certificate)
+
+        => alpnCertificates[ServerName] = Certificate;
 
     /// <summary>
     /// Answer the same routes over plain HTTP on another port as well - on
@@ -250,7 +289,7 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
     public UInt16 ServeHTTP()
         => ServeAnotherPort(null);
 
-    private UInt16 ServeAnotherPort(X509Certificate2? Certificate)
+    private UInt16 ServeAnotherPort(TLSMode? Mode)
     {
 
         var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -259,7 +298,7 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
         lock (listeners)
         {
             listeners.Add(listener);
-            loops.Add(Task.Run(() => AcceptLoop(listener, Certificate)));
+            loops.Add(Task.Run(() => AcceptLoop(listener, Mode)));
         }
 
         return (UInt16) ((IPEndPoint) listener.LocalEndpoint).Port;
@@ -271,14 +310,23 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
 
     #region (private) AcceptLoop(Listener, Certificate) / ServeAsync(Client, Certificate)
 
-    private async Task AcceptLoop(TcpListener Listener, X509Certificate2? Certificate)
+    /// <summary>
+    /// How a listener speaks TLS: the certificate for the server name a
+    /// client indicates, and whether it is a responder of tls-alpn-01.
+    /// </summary>
+    private sealed record TLSMode(Func<String?, X509Certificate2?>  Certificate,
+                                  Boolean                           ALPN);
+
+    private static readonly SslApplicationProtocol ACMETLS1 = new ("acme-tls/1");
+
+    private async Task AcceptLoop(TcpListener Listener, TLSMode? Mode)
     {
         try
         {
             while (!stop.IsCancellationRequested)
             {
                 var client = await Listener.AcceptTcpClientAsync(stop.Token);
-                _ = Task.Run(() => ServeAsync(client, Certificate));
+                _ = Task.Run(() => ServeAsync(client, Mode));
             }
         }
         catch (OperationCanceledException) { }
@@ -286,7 +334,7 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
         catch (SocketException)            { }
     }
 
-    private async Task ServeAsync(TcpClient Client, X509Certificate2? Certificate)
+    private async Task ServeAsync(TcpClient Client, TLSMode? Mode)
     {
 
         using (Client)
@@ -296,19 +344,34 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
 
                 Stream stream = Client.GetStream();
 
-                if (Certificate is not null)
+                if (Mode is not null)
                 {
 
-                    var tls = new SslStream(stream, leaveInnerStreamOpen: false);
-                    stream  = tls;
+                    var tls     = new SslStream(stream, leaveInnerStreamOpen: false);
+                    stream      = tls;
+                    String? sni = null;
+
+                    var options = new SslServerAuthenticationOptions {
+                                      ServerCertificateSelectionCallback = (_, serverName) => { sni = serverName; return Mode.Certificate(serverName)!; }
+                                  };
+
+                    if (Mode.ALPN)
+                        options.ApplicationProtocols = [ ACMETLS1 ];
 
                     try
                     {
-                        await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = Certificate }, stop.Token);
+                        await tls.AuthenticateAsServerAsync(options, stop.Token);
                     }
-                    catch (Exception e) when (e is AuthenticationException or IOException)
+                    catch (Exception e) when (e is AuthenticationException or IOException or ArgumentException or NotSupportedException)
                     {
-                        FailedHandshakes.Enqueue(e.Message);
+                        FailedHandshakes.Enqueue($"{(Mode.ALPN ? "tls-alpn-01" : "HTTPS")}, server name '{sni}': {e.Message}");
+                        return;
+                    }
+
+                    if (Mode.ALPN)
+                    {
+                        ALPNHandshakes.Enqueue(new ALPNHandshake(sni, tls.NegotiatedApplicationProtocol.ToString(), DateTimeOffset.UtcNow));
+                        await tls.DisposeAsync();
                         return;
                     }
 
@@ -343,7 +406,7 @@ public sealed class ScriptedChallengeHost : IAsyncDisposable
                                               (IPEndPoint) Client.Client.LocalEndPoint!,
                                               (IPEndPoint) Client.Client.RemoteEndPoint!,
                                               DateTimeOffset.UtcNow,
-                                              Certificate is not null);
+                                              Mode is not null);
 
                 Requests.Enqueue(asked);
 

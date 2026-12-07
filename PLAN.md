@@ -38,8 +38,9 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
    resolver via `HttpClient`), dns-01 (already the node's `DNSClient`), and the
    ACME client's own connections to the directory. The suite points that
    `DNSClient` at its own authoritative server (BIND or `pebble-challtestsrv`),
-   so names like `www.acme.test` work without `/etc/hosts`. Until the code
-   does so, the tests that need it are trackers (T-S5, T-C11).
+   so names like `www.acme.test` work without `/etc/hosts`. The PKI's
+   validator does so since T-S5; Hermod's client connections are T-C11, and
+   the tests that need them trackers until it is done.
 4. **Missing features are ToDos, not findings** (§2.4). Each ToDo gets tracker
    tests tagged `ToDo` that go green the day it is implemented; a finding is
    reserved for something implemented that deviates from the RFC.
@@ -141,11 +142,12 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
   profiles, renewal with "replaces", revocation by account and by key, the
   CRL, the refusals - except dns-01, at V-1. What phase 2 found the hostile
   client finds; the friendly ones never send it.
-- **The names of the bench without root.** The PKI resolves http-01 by the
-  operating system until T-S5, and a name a client proves has to resolve to
-  the loopback: `build/bench-namespace.sh` runs the tests in a user and
-  mount namespace of their own with an /etc/hosts of their own (unshare,
-  no root). The same namespace lets the bench lay a CA bundle over the
+- **The names of the bench without root.** The PKI resolves http-01
+  through its DNSClient since T-S5 - a name server of the bench's own, or
+  BIND, both with the names of the bench - but a client or its hook may
+  resolve a name of its order itself: `build/bench-namespace.sh` runs the
+  tests in a user and mount namespace of their own with an /etc/hosts of
+  their own (unshare, no root). The same namespace lets the bench lay a CA bundle over the
   system's for uacme, which takes no CA file. Inside, the user is "root",
   and /tmp of the real root is nobody's: the run gets a TMPDIR of its own.
 - **`named -g` ignores the logging of its configuration** and sends all to
@@ -416,13 +418,13 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-C10 | client | tls-alpn-01 responder | RFC 8737 |
 | T-C11 | client | Connections to the ACME server resolved through Hermod's `DNSClient` | §0.3 |
 | T-C12 | client | The account's orders list - ✅ Hermod #447 | §7.1.2.1 |
-| T-S1 | server | tls-alpn-01 | RFC 8737 |
-| T-S2 | server | CAA checking, `meta.caaIdentities` | RFC 8659, 8657; 8555 §7.1.1 |
-| T-S3 | server | Alternate chains | §7.4.2 |
-| T-S4 | server | Rate limits with `Retry-After` | §6.6 |
-| T-S5 | server | http-01 resolved through Hermod's `DNSClient` | §0.3 |
-| T-S6 | server | http-01 redirect policy: http/https on ports 80/443 only, as Let's Encrypt (an interpretation, RFC 8555 does not settle it) | §8.3, §10.2 |
-| T-S7 | server | `subproblems` for errors of several identifiers | §6.7.1 |
+| T-S1 | server | tls-alpn-01 - trackers: `TLSALPN01ValidationTests` | RFC 8737 |
+| T-S2 | server | CAA checking, `meta.caaIdentities` - trackers: `CAAValidationTests` | RFC 8659, 8657; 8555 §7.1.1 |
+| T-S3 | server | Alternate chains - ✅ PKI `8a0298b` | §7.4.2 |
+| T-S4 | server | Rate limits with `Retry-After` - tracker: `RateLimitTests` | §6.6 |
+| T-S5 | server | http-01 resolved through Hermod's `DNSClient` - ✅ PKI `8a0298b` | §0.3 |
+| T-S6 | server | http-01 redirect policy: http/https on ports 80/443 only, as Let's Encrypt (an interpretation, RFC 8555 does not settle it) - ✅ PKI `8a0298b` | §8.3, §10.2 |
+| T-S7 | server | `subproblems` for errors of several identifiers - ✅ PKI `8a0298b` | §6.7.1 |
 | T-S8 | server | Move into Hermod | §0.2 |
 | T-S9 | server | EdDSA (Ed25519) account keys - *"SHOULD implement"*; no tracker yet, as .NET has no Ed25519 to sign one with | §6.2 |
 
@@ -507,8 +509,8 @@ agreement in the account object, an order's `notBefore`/`notAfter`, the
 "error" of a new order, a CSR whose commonName is not of the order, the
 keyIdentifier of an identifier of ARI.* Not covered yet:
 persistence across a restart, the revocation as the CRL and OCSP show it
-(by `openssl`), `Accept` variants of the download, rate limits and
-`subproblems` (T-S4, T-S7), EdDSA (T-S9).
+(by `openssl`), `Accept` variants of the download, rate limits (T-S4, a
+tracker), EdDSA (T-S9).
 
 *2026-12-05: S-1 to S-12 and S-14 to S-19 fixed (PKI `da70b13`, `d67bad6`,
 `d092ebf`, pinned at `2904adf8`), and S-13 closed by design: a PKI of several
@@ -585,6 +587,16 @@ each, which names it; and, not a tracker,
 and another than the default. 360: 358 of them green, the 2 red ones the
 trackers.*
 
+*2026-12-07: T-S7 and T-S3 done in the PKI, their trackers tests now. A new
+order refused for several identifiers says each in a subproblem; the bench
+starts the server of `FinalizeTests` with a second root, which cross-signs
+its sub-CA (`ACMEServerOptions.AlternateChain`), and the PKI links that
+chain as `alternate` (`cert/{id}/alternate/{n}`). And the tracker of T-S4,
+`RateLimitTests`: a server started with three new orders an account an hour
+refuses the fourth as `rateLimited` with a `Retry-After` (§6.6, MUST and
+SHOULD); the control, another account's order, is taken. 362: 361 of them
+green, the one red the tracker of T-S4.*
+
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 
 | § | Cluster | Examples |
@@ -610,7 +622,7 @@ Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 | profiles draft | Profiles | `meta.profiles`, unknown → `invalidProfile`, order echoes profile, certificate fits it |
 | — | Persistence | accounts survive a restart, orders do not, and a client that re-orders afterwards succeeds |
 
-### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 47
+### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 49 of 55
 
 *Phase 2, 2026-11-26: 40 tests - http-01 green throughout (the request,
 whitespace, wrong bodies and statuses, redirects and their loops, a host that
@@ -639,6 +651,19 @@ redirect there is not followed. On a bench, port 80 is the server's port of
 http-01; port 443 has no counterpart yet - once T-S6 is done, the server
 needs the bench's port of HTTPS too, and the HTTPS test names its port by
 it. 47: 45 of them green, the 2 red ones the trackers of T-S5 and T-S6.*
+
+*2026-12-07: T-S5 and T-S6 done in the PKI, their trackers tests now: the
+validator resolves the name of http-01 through its DNSClient, follows a
+redirect itself - to HTTP on its port of http-01 and HTTPS on 443
+(`http01HTTPSPort` on a bench, `ValidationFixture.HTTPSPort`), ten at most -
+and refuses every other. The trackers of T-S1 (`TLSALPN01ValidationTests`,
+RFC 8737: a certificate of the key authorization, on the host's port of
+ALPN "acme-tls/1", is taken, one of another is no proof) and of T-S2
+(`CAAValidationTests`, RFC 8659: `meta.caaIdentities`, an `issue` of another
+CA at the name or its parent, a critical property unknown; the control, an
+`issue` of this CA or none, green). The bench's name server answers CAA,
+and the PKI's own on a bench knows the names of the bench. 55: 49 of them
+green, the 6 red ones the trackers of T-S1 and T-S2.*
 
 http-01: 404/500, wrong body, trailing whitespace and CRLF (SHOULD ignore),
 leading whitespace (must fail), body > 8 KiB, slow body, redirects (to HTTPS
@@ -982,7 +1007,7 @@ sub-CA's key). The PKI is a column of matrix B, "PKI f5894b17":
 |---|---|
 | Directory read, as RawACME reads it / account new + ToS + contact / found by its key / none for a new key | ✅ / ✅ / ✅ / ✅ |
 | EAB: bound / without one Hermod says so and sends nothing / a wrong MAC `unauthorized` / **a key opens one account, of eight at once** | ✅ / ✅ / ✅ / ✅ |
-| http-01: a name / 16 names | ✅ / — (sixteen names the system resolves: WSL's bench alone, until T-S5) |
+| http-01: a name / 16 names | ✅ / — (not written yet; since T-S5 the PKI resolves the sixteen names of the bench through its DNSClient) |
 | dns-01, the record taken away after / wildcard **and its base by dns-01** | ✅ / ✅ |
 | IP identifiers v4 / v6; certificate keys P-256, P-384, RSA 2048, 4096 | ✅ / ✅; ✅ 4 |
 | A valid authorization reused; **refused: rejectedIdentifier; a challenge not answered: the order invalid** | ✅; ✅; ✅ |
@@ -1008,8 +1033,8 @@ answered Hermod.
 *Learned: dns-01 of "localhost" cannot be proven - Hermod's DNSClient, as
 every resolver, answers a name below "localhost" itself and asks no server
 (RFC 6761, section 6.3); so dns-01 uses the suite's zone, `acme.test`, and
-the wildcard's base is proven by dns-01 too, since the PKI's http-01
-resolves through the system until T-S5. And where an authorization turns
+the wildcard's base is proven by dns-01 too, as the PKI's http-01 resolved
+through the system before T-S5. And where an authorization turns
 invalid, Hermod gives up without reading the order again: the test reads it,
 `invalid` as section 7.1.6 has it.*
 
@@ -1079,8 +1104,9 @@ enrolment protocols (EST, RFC 7030) later, without renaming anything.
 - **Name resolution** (§0.3) — the server under test and Hermod's client get a
   Hermod `DNSClient` pointed at the suite's authoritative server (BIND with
   the zone `acme.test`, or `pebble-challtestsrv`), so every name a test uses
-  is in a zone the test owns. Until T-S5 and T-C11 are done, the tests that
-  need a name other than an address are trackers; everything else uses
+  is in a zone the test owns. The server's side is done (T-S5); until the
+  client's (T-C11) is, its tests that need a name other than an address
+  are trackers; everything else uses
   `127.0.0.1` and `::1` as identifiers (RFC 8738), which needs no resolution.
 - **Peers** in three tiers, following NTS/SSH. Debian 13.7 candidates, as
   checked on 2026-11-26: certbot 4.0.0 (+ dns-rfc2136 4.0.0), lego **4.9.1**,

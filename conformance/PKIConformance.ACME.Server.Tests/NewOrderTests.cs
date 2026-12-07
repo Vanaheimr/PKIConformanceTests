@@ -462,20 +462,18 @@ public class NewOrderTests(String ServerName) : ACMEServerFixture(ServerName)
     }
 
     /// <summary>
-    /// ToDo T-S7: section 6.7.1, <i>"a newOrder request may contain multiple
+    /// Section 6.7.1, <i>"a newOrder request may contain multiple
     /// identifiers for which the CA cannot issue certificates. In this
     /// situation, an ACME problem document MAY contain the "subproblems"
     /// field, containing a JSON array of problem documents, each of which MAY
     /// contain an "identifier" field. If present, the "identifier" field MUST
     /// contain an ACME identifier"</i> - a subproblem of each identifier
     /// refused, which says it: what a client needs to order again without
-    /// them.
+    /// them. Was ToDo T-S7, done in PKI `8a0298b`.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §6.7.1")]
     [Property("Level", "MAY")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-S7")]
     public async Task Of_Several_Identifiers_Refused_Each_Has_A_Subproblem()
     {
 
@@ -485,7 +483,7 @@ public class NewOrderTests(String ServerName) : ACMEServerFixture(ServerName)
 
         if (answer.Object?["subproblems"] is not JsonArray subproblems)
         {
-            Assert.Fail($"T-S7: no subproblems (RFC 8555, section 6.7.1) yet: {answer}");
+            Assert.Fail($"no subproblems: {answer}");
             return;
         }
 

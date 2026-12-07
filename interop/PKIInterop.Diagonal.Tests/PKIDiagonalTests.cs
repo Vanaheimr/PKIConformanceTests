@@ -27,12 +27,11 @@ namespace PKIInterop.Diagonal.Tests;
 /// <para>
 /// What the PKI has no knob for is no cell here: storms of badNonce, chains
 /// of other lengths, alternate roots (Pebble's); the renewal by a third of
-/// the lifetime, as the PKI always has a window (step-ca's). Sixteen names
-/// need sixteen names the system resolves, which the bench has in WSL alone
-/// until T-S5. The scenarios of the PKI's ACMETests no other server was
-/// asked yet are rows of their own - a binding of eight at once, a name
-/// refused, a challenge no one answers, the one profile, a certificate
-/// replaced once, a revocation by a stranger.
+/// the lifetime, as the PKI always has a window (step-ca's). The scenarios
+/// of the PKI's ACMETests no other server was asked yet are rows of their
+/// own - a binding of eight at once, a name refused, a challenge no one
+/// answers, the one profile, a certificate replaced once, a revocation by a
+/// stranger.
 /// </para>
 /// </remarks>
 [Property("RFC", "8555 §7, §8; 8738; 9773; draft-ietf-acme-profiles")]
@@ -278,11 +277,9 @@ public sealed class PKIDiagonalTests : DiagonalFixture
     }
 
     /// <summary>
-    /// A wildcard and its base, both by dns-01 here: the PKI resolves the
-    /// name of an http-01 through the system until T-S5, and no system but
-    /// the bench's namespace in WSL knows the suite's zone - "localhost",
-    /// which every system knows, has no dns-01, as RFC 6761 keeps it from
-    /// every name server.
+    /// A wildcard and its base, both by dns-01 at the suite's name server -
+    /// "localhost", the name of the bench's http-01, has no dns-01, as RFC
+    /// 6761 keeps it from every name server.
     /// </summary>
     [Test, Property("RFC", "8555 §7.1.3"), Property("Level", "MUST")]
     [Cell(InteropCells.HermodWildcard)]

@@ -35,9 +35,9 @@ namespace PKIInterop.Diagonal.Tests;
 /// </para>
 /// <para>
 /// Nothing needs WSL, Docker or openssl: the diagonal runs on every leg,
-/// in the default run. Names other than addresses are "localhost", which
-/// every system resolves, as the PKI's http-01 resolves through the system
-/// until T-S5.
+/// in the default run. The name of http-01 is "localhost", which every
+/// resolver answers itself (RFC 6761, section 6.3) - the DNSClient the PKI
+/// resolves http-01 through since T-S5 as well.
 /// </para>
 /// </remarks>
 public abstract class DiagonalFixture
@@ -45,7 +45,7 @@ public abstract class DiagonalFixture
 
     #region Data
 
-    /// <summary>The name of the bench: resolved by every system, as the PKI's http-01 needs (T-S5).</summary>
+    /// <summary>The name of the bench's http-01: one every resolver answers itself.</summary>
     protected const String Name = "localhost";
 
     /// <summary>
@@ -138,7 +138,7 @@ public abstract class DiagonalFixture
         if (Port80v6 is not null)
             HTTP01.RegisterAt(Port80v6);
 
-        DNS         = new ScriptedDNSServer();
+        DNS         = new ScriptedDNSServer().AddBenchNames();
         OpenTXT.Clear();
 
         DNS01       = new DNS01ChallengeResponder(

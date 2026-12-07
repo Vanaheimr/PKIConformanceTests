@@ -112,7 +112,7 @@ public static class TestEnvironment
     {
         if (!BenchNames.Resolve)
             Assert.Ignore("The names of the bench (www.acme.test, ...) do not resolve to the loopback - skipping. " +
-                          "The PKI resolves http-01 by the system until T-S5: run inside build/bench-namespace.sh, as build/test-in-wsl.sh does.");
+                          "A real client may resolve the names of its order itself: run inside build/bench-namespace.sh, as build/test-in-wsl.sh does.");
     }
 
     /// <summary>

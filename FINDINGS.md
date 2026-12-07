@@ -895,3 +895,10 @@ Where RFC 8555 does not settle a question, the reading the suite takes, and why.
   certificate not validated - self-signed, expired or of another name - as
   Let's Encrypt does: http-01 is there to bootstrap the name's certificate.
   A server that refuses would be held to an interpretation, not the RFC.
+- **Where a redirect of http-01 may lead** (RFC 8555, section 8.3, and
+  section 10.2: the validator is a client the CA lends to whoever orders):
+  to HTTP on the port of http-01 and to HTTPS on 443 alone, as Let's
+  Encrypt has it - another port or scheme (FTP, a file, a data URL) is no
+  proof, and at most ten redirects are followed. The PKI does so since
+  T-S6; RFC 8555 does not say where to, so a server that follows elsewhere
+  is held to no finding.

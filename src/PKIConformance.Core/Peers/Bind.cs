@@ -70,7 +70,10 @@ public sealed class Bind : Peer
                                @   IN SOA ns.{Zone}. hostmaster.{Zone}. 1 60 60 3600 60
                                @   IN NS  ns.{Zone}.
                                ns  IN A   127.0.0.1
-                               """ + "\n");
+                               """ + "\n" +
+                               // The names of the bench, where a real client serves
+                               // http-01 - which the PKI resolves through this named.
+                               String.Concat(BenchNames.All.Select(name => $"{(name == Zone ? "@" : name[..^(Zone.Length + 1)])} IN A 127.0.0.1\n")));
 
         Write("named.conf", $$"""
                               options {

@@ -41,6 +41,7 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
     private readonly Func<IPPort, PKINode>  make;
     private readonly IPPort                port;
     private readonly String                issuerId;
+    private readonly Scripted.ScriptedDNSServer? ownDNS;
     private          PKINode               pki;
 
     #endregion
@@ -79,8 +80,11 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
                           BenchTLS               TLS,
                           String                 IssuingRootPEM,
                           String                 IssuerId,
-                          String?                WslHost)
+                          String?                WslHost,
+                          Scripted.ScriptedDNSServer? OwnDNS)
     {
+
+        this.ownDNS          = OwnDNS;
 
         this.directory       = Directory;
         this.make            = Make;
@@ -124,6 +128,13 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
         var wslHost    = Options.ReachableFromWsl ? Wsl.WindowsHostAddress : null;
         var tls        = BenchTLS.Create(directory, [ "127.0.0.1", "::1", "localhost", .. wslHost is null ? Array.Empty<String>() : [ wslHost ] ]);
 
+        // Every name the PKI resolves - of http-01 as well, since T-S5 - it
+        // resolves through its DNSClient: where a test names none, one of a
+        // name server of the bench's own, which knows the names of the bench
+        // (PLAN.md, section 0.3) - never the system's.
+        var ownDNS     = Options.DNSClient is null ? new Scripted.ScriptedDNSServer().AddBenchNames() : null;
+        var dnsClient  = Options.DNSClient ?? ownDNS!.NewDNSClient();
+
         // A PKI on the port, of the directory - the first, and each after a
         // restart, which finds there what the one before kept.
         PKINode Make(IPPort Port)
@@ -132,7 +143,7 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
                     HTTPPort:        Port,
                     AccountsPath:    Path.Combine(directory, "accounts"),
                     ConfigFile:      new WWCPConfigFile(configFile),
-                    DNSClient:       Options.DNSClient,
+                    DNSClient:       dnsClient,
                     TimeProvider:    Options.Clock,
                     LogToConsole:    false,
                     BridgeDebugLog:  false,
@@ -150,6 +161,20 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
                                     out var sub, out error, out _))
                 throw new InvalidOperationException($"The sub-CA of the test could not be made: {error}");
 
+            // A second root, which cross-signs the sub-CA: what ACME signs
+            // has a chain to either root, as Let's Encrypt's had to ISRG Root
+            // X1 and to IdenTrust's DST Root CA X3.
+            if (Options.AlternateChain)
+            {
+
+                if (!pki.Store.TryCreateRootCA(new SubjectName("PKIConformance ACME Root Alternate"), KeyAlgorithm.ECC_P256, 365, null, null, null, out var alternateRoot, out error, out _))
+                    throw new InvalidOperationException($"The second root CA of the test could not be made: {error}");
+
+                if (!pki.Store.TryCrossSign(sub!.Id, alternateRoot!.Id, null, 300, "PKIConformance", out _, out error, out _))
+                    throw new InvalidOperationException($"The sub-CA of the test could not be cross-signed: {error}");
+
+            }
+
             if (!ACMESettings.TryParse(SettingsOf(Options, sub!.Id), out var acme, out error))
                 throw new InvalidOperationException($"The ACME settings of the test are not the PKI's: {error}");
 
@@ -162,12 +187,15 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
                                      tls,
                                      pki.Store.CertificatePEM(root.Id) ?? throw new InvalidOperationException("The root CA of the test has no PEM."),
                                      sub.Id,
-                                     wslHost);
+                                     wslHost,
+                                     ownDNS);
 
         }
         catch
         {
             await pki.DisposeAsync();
+            if (ownDNS is not null)
+                await ownDNS.DisposeAsync();
             throw;
         }
 
@@ -208,6 +236,21 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
 
         if (Options.TermsOfService is not null)
             json["termsOfService"] = Options.TermsOfService;
+
+        // The settings of ToDos the PKI does not know yet, which it then
+        // passes over: where they are done, the bench has said them already.
+        if (Options.HTTP01HTTPSPort is UInt16 httpsPort)
+            json["http01HTTPSPort"] = httpsPort;
+
+        if (Options.TLSALPN01Port is UInt16 alpnPort)
+            json["tlsAlpn01Port"]   = alpnPort;
+
+        if (Options.CAAIdentities is not null)
+            json["caaIdentities"]   = new JArray(Options.CAAIdentities);
+
+        if (Options.NewOrdersPerAccount is RateLimit limit)
+            json["rateLimits"]      = new JObject(new JProperty("newOrdersPerAccount", new JObject(new JProperty("count",   limit.Count),
+                                                                                                    new JProperty("seconds", (Int32) limit.Window.TotalSeconds))));
 
         return json;
 
@@ -391,6 +434,9 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
     {
 
         await pki.DisposeAsync();
+
+        if (ownDNS is not null)
+            await ownDNS.DisposeAsync();
 
         try
         {

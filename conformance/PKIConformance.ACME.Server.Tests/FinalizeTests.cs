@@ -30,6 +30,13 @@ namespace PKIConformance.ACME.Server.Tests;
 public partial class FinalizeTests(String ServerName) : ACMEServerFixture(ServerName)
 {
 
+    /// <summary>
+    /// What is signed here has a second chain as well, which the server
+    /// offers as "alternate" (section 7.4.2) - where it can.
+    /// </summary>
+    protected override ACMEServerOptions Options(UInt16 HTTP01Port)
+        => new (HTTP01Port: HTTP01Port, AlternateChain: true);
+
     #region Finalize
 
     /// <summary>
