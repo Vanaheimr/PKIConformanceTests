@@ -410,9 +410,9 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-C4 | client | Deactivate an authorization - ✅ Hermod #449 | §7.5.2 |
 | T-C5 | client | Revoke with the certificate's own key - ✅ Hermod #449 | §7.6 |
 | T-C6 | client | Alternate chains (`Link: rel="alternate"`), choosing a preferred chain - ✅ Hermod #449 | §7.4.2 |
-| T-C7 | client | Use `algorithms` of `badSignatureAlgorithm` | §6.2 |
-| T-C8 | client | `userActionRequired` and changed terms of service, surfaced | §7.3.3 |
-| T-C9 | client | `Retry-After` on `rateLimited`/503 outside polling | §6.6 |
+| T-C7 | client | Use `algorithms` of `badSignatureAlgorithm` - ✅ Hermod #453 | §6.2 |
+| T-C8 | client | `userActionRequired` and changed terms of service, surfaced - ✅ Hermod #453 | §7.3.3 |
+| T-C9 | client | `Retry-After` on `rateLimited`/503 outside polling - ✅ Hermod #453 | §6.6 |
 | T-C10 | client | tls-alpn-01 responder | RFC 8737 |
 | T-C11 | client | Connections to the ACME server resolved through Hermod's `DNSClient` | §0.3 |
 | T-C12 | client | The account's orders list - ✅ Hermod #447 | §7.1.2.1 |
@@ -690,6 +690,16 @@ API directly; the one of T-C6 now chooses: the alternate asked for by the
 issuer at its top, in another case, is taken, and the default kept as the
 chain not taken. 167 of 172 green, the 5 red ones the trackers of T-C7 to
 T-C11.*
+
+*2026-12-07: T-C7, T-C8 and T-C9 done in Hermod #453 (merged and pinned
+as `ec1cba2f`): account keys of ES256, ES384, ES512 and RS256, and of an
+account yet to be opened a `badSignatureAlgorithm` taken up by a key of
+the first of its `algorithms` (`OnAccountKeyChanged`);
+`ACMEException.TermsOfService` and `ACMEProblem.Instance`; a 503 or
+`rateLimited` of a Retry-After up to `MaxRetryAfterWait` waited out. Their
+trackers lose `ToDo` and call the API directly; the one of T-C7 also has
+the new key said, kept, and the account's. 170 of 172 green, the 2 red
+ones the trackers of T-C10 and T-C11.*
 
 | Cluster | Scenarios |
 |---|---|

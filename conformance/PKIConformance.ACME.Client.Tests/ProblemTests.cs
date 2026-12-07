@@ -180,50 +180,45 @@ public class ProblemTests : ClientFixture
     }
 
 
-    #region ToDos
+    #region Taken up (T-C7, T-C8, T-C9)
 
     /// <summary>
-    /// ToDo T-C9 (PLAN.md, section 2.4): a rateLimited, or a 503, with a short
-    /// Retry-After is waited out and the request sent again - section 6.6,
-    /// <i>"the server MAY include a Retry-After header field indicating how
-    /// long to wait"</i>, which is only of use to a client that waits.
+    /// A rateLimited, or a 503, with a short Retry-After is waited out and
+    /// the request sent again - section 6.6, <i>"the server MAY include a
+    /// Retry-After header field indicating how long to wait"</i>, which is
+    /// only of use to a client that waits. Was ToDo T-C9, done in Hermod #453.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §6.6")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C9")]
     public async Task A_Short_Retry_After_Of_A_503_Is_Waited_Out()
     {
 
         var client = await ClientWithAccountAsync();
         NewOrderAnswered(ScriptedAnswer.Problem(503, "rateLimited", "Busy; again in a second.").With("Retry-After", "1"), Times: 1);
 
-        try
-        {
-            await ObtainAsync(client);
-        }
-        catch (ACMEException e)
-        {
-            Assert.Fail($"T-C9: the client does not wait out a Retry-After of one second, it fails: {e.Message}");
-        }
+        await ObtainAsync(client);
 
-        Assert.That(Server.Certificates, Has.Count.EqualTo(1), Log);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Server.RequestsOf("newOrder"), Has.Count.EqualTo(2), $"the order asked for again: {Log}");
+            Assert.That(Server.Certificates,           Has.Count.EqualTo(1), Log);
+        }
 
     }
 
     /// <summary>
-    /// ToDo T-C7: section 6.2, <i>"If the server receives a request ... with
-    /// an "alg" it does not support, it MUST respond with an error of type
+    /// Section 6.2, <i>"If the server receives a request ... with an "alg" it
+    /// does not support, it MUST respond with an error of type
     /// "badSignatureAlgorithm" ... The problem document returned with the
-    /// error MUST include an "algorithms" field"</i> - which a client takes up:
-    /// it signs again with one of them.
+    /// error MUST include an "algorithms" field"</i> - which a client takes up
+    /// for an account yet to be opened: a key of the first of them it can
+    /// sign with, and the request again; and the client says the new key, to
+    /// be kept. Was ToDo T-C7, done in Hermod #453.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §6.2")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C7")]
     public async Task The_algorithms_Of_A_badSignatureAlgorithm_Are_Taken_Up()
     {
 
@@ -234,30 +229,32 @@ public class ProblemTests : ClientFixture
                                                                 new JsonObject { ["algorithms"] = new JsonArray("ES384", "RS256") })
                                        : null;
 
-        try
-        {
-            await ClientWithAccountAsync();
-        }
-        catch (ACMEException e)
-        {
-            Assert.Fail($"T-C7: the client does not sign with one of the \"algorithms\" of a badSignatureAlgorithm: {e.Message}");
-        }
+        var client   = NewClient();
+        ACMEAccountKey? changed = null;
+        client.OnAccountKeyChanged += key => changed = key;
 
-        Assert.That(Server.RequestsOf("newAccount").Last().Alg, Is.AnyOf("ES384", "RS256"), Log);
+        await client.CreateAccountAsync([ "admin@acme.test" ], TermsOfServiceAgreed: true);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Server.RequestsOf("newAccount").Last().Alg, Is.EqualTo("ES384"),                  $"the first of the algorithms: {Log}");
+            Assert.That(changed?.Algorithm,                         Is.EqualTo("ES384"),                  "the new key is said");
+            Assert.That(client.AccountKey.Thumbprint,               Is.EqualTo(changed?.Thumbprint),      "and kept");
+            Assert.That(Server.Accounts.Single().Key.Thumbprint,    Is.EqualTo(changed?.Thumbprint),      "the account is of it");
+        }
 
     }
 
     /// <summary>
-    /// ToDo T-C8: section 7.3.3, <i>"the server MUST include a Link header
-    /// field with link relation "terms-of-service" and the URL for the new
-    /// terms of service ... and it SHOULD include an "instance" field"</i> -
-    /// and a client says both to its user, who is to agree.
+    /// Section 7.3.3, <i>"the server MUST include a Link header field with
+    /// link relation "terms-of-service" and the URL for the new terms of
+    /// service ... and it SHOULD include an "instance" field"</i> - and a
+    /// client says both to its user, who is to agree. Was ToDo T-C8, done in
+    /// Hermod #453.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §7.3.3")]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C8")]
     public async Task A_userActionRequired_Says_The_New_Terms_And_Where_To_Agree()
     {
 
@@ -269,14 +266,11 @@ public class ProblemTests : ClientFixture
 
         var refused = await Assert.ThrowsAsync<ACMEException>(() => ObtainAsync(client));
 
-        var said    = String.Join(" ", new Object?[] { refused!.Message,
-                                                       Trackers.Property(typeof(ACMEProblem),   "Instance")?.GetValue(refused.Problem),
-                                                       Trackers.Property(typeof(ACMEException), "TermsOfService", "Links")?.GetValue(refused) });
-
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(said, Does.Contain("https://pkiconformance.test/terms/v2"),  $"T-C8: the new terms are not said: {said}");
-            Assert.That(said, Does.Contain("https://pkiconformance.test/agree/v2"), $"T-C8: where to agree is not said: {said}");
+            Assert.That(refused!.TermsOfService,    Is.EqualTo(new Uri("https://pkiconformance.test/terms/v2")),  refused.Message);
+            Assert.That(refused.Problem?.Instance,  Is.EqualTo(new Uri("https://pkiconformance.test/agree/v2")),  refused.Message);
+            Assert.That(refused.Message,            Does.Contain("https://pkiconformance.test/terms/v2").And.Contain("https://pkiconformance.test/agree/v2"), "and both said");
         }
 
     }
