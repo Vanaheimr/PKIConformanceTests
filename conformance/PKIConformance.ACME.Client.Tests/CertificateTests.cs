@@ -229,35 +229,24 @@ public class CertificateTests : ClientFixture
 
     #endregion
 
-    #region ToDos
+    #region Revocation by the certificate's key (T-C5)
 
     /// <summary>
-    /// ToDo T-C5: section 7.6, <i>"the request ... signed using the private key
+    /// Section 7.6, <i>"the request ... signed using the private key
     /// corresponding to the public key in the certificate ... the JWS uses the
     /// "jwk" header"</i> - revoking without the account, by the certificate's
-    /// own key.
+    /// own key. Was ToDo T-C5, done in Hermod #449.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §7.6")]
     [Property("Level", "MAY")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C5")]
     public async Task A_Certificate_Is_Revoked_By_Its_Own_Key()
     {
 
         var client      = await ClientWithAccountAsync();
         var certificate = await ObtainAsync(client);
 
-        var revoke      = typeof(ACMEClient).GetMethods().
-                                             FirstOrDefault(method => method.Name.StartsWith("Revoke", StringComparison.Ordinal) &&
-                                                                      method.GetParameters().Any(parameter => parameter.ParameterType == typeof(ACMECertificate) ||
-                                                                                                              parameter.ParameterType == typeof(AsymmetricAlgorithm) ||
-                                                                                                              parameter.Name?.Contains("Key", StringComparison.OrdinalIgnoreCase) == true));
-
-        if (revoke is null)
-            Assert.Fail("T-C5: the client cannot revoke a certificate by its own key (RFC 8555, section 7.6) yet.");
-
-        await Trackers.InvokeAsync(revoke!, NewClient(), certificate, certificate.Certificate);
+        await NewClient().RevokeCertificateByItsKeyAsync(certificate.Certificate);
 
         using (Assert.EnterMultipleScope())
         {
@@ -267,34 +256,52 @@ public class CertificateTests : ClientFixture
 
     }
 
+    #endregion
+
+    #region Alternate chains (T-C6)
+
     /// <summary>
-    /// ToDo T-C6: section 7.4.2, <i>"The server MAY provide one or more link
-    /// relation header fields [RFC8288] with relation "alternate". Each such
-    /// field SHOULD express an alternative certificate chain"</i> - which the
-    /// client lets its user choose among, by the issuer at its top.
+    /// The common name of the issuer at the top of a certificate's chain.
+    /// </summary>
+    private static String TopIssuerOf(ACMECertificate Certificate)
+    {
+        var chain = Certificate.Chain.Intermediates;
+        return (chain.Count > 0 ? chain[^1] : Certificate.Certificate).GetNameInfo(X509NameType.SimpleName, forIssuer: true);
+    }
+
+    /// <summary>
+    /// Section 7.4.2, <i>"The server MAY provide one or more link relation
+    /// header fields [RFC8288] with relation "alternate". Each such field
+    /// SHOULD express an alternative certificate chain"</i> - which the client
+    /// lets its user choose among, by the issuer at its top, as certbot's
+    /// --preferred-chain does: asked for by that name, in another case, the
+    /// alternate is taken and the default kept as the one not taken. Was ToDo
+    /// T-C6, done in Hermod #449.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §7.4.2")]
     [Property("Level", "MAY")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C6")]
     public async Task An_Alternate_Chain_Can_Be_Chosen()
     {
 
         Server.AlternateChains = 1;
 
-        var client      = await ClientWithAccountAsync();
-        var certificate = await ObtainAsync(client);
+        var client     = await ClientWithAccountAsync();
+        var first      = await ObtainAsync(client);
 
-        var choice      = typeof(ACMEClient).GetMethod(nameof(ACMEClient.ObtainCertificateAsync))!.
-                                             GetParameters().
-                                             FirstOrDefault(parameter => parameter.Name is "PreferredChain" or "PreferredIssuer" or "Chain");
+        Assert.That(first.AlternateChains, Has.Count.EqualTo(1), $"the alternate is fetched and kept: {Log}");
+
+        var preferred  = ACMEClient.TopIssuer(first.AlternateChains[0]);
+
+        Assert.That(preferred, Is.Not.Null.And.Not.EqualTo(TopIssuerOf(first)), "the alternate has another issuer at its top");
+
+        var chosen     = await client.ObtainCertificateAsync([ Name ], Responders, PreferredChain: preferred!.ToUpperInvariant());
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(choice,                          Is.Not.Null,      "T-C6: no preferred chain can be asked for yet.");
-            Assert.That(Server.RequestsOf("alternate"),  Is.Not.Empty,     "T-C6: the alternate chain is never fetched.");
-            Assert.That(Trackers.Property(typeof(ACMECertificate), "AlternateChains", "Alternates"), Is.Not.Null, "T-C6: the certificate does not tell of alternate chains.");
+            Assert.That(Server.RequestsOf("alternate"),                         Is.Not.Empty,                    Log);
+            Assert.That(TopIssuerOf(chosen),                                    Is.EqualTo(preferred),           "the chain asked for is taken");
+            Assert.That(chosen.AlternateChains.Select(ACMEClient.TopIssuer),    Does.Contain(TopIssuerOf(first)), "the default is kept as the one not taken");
         }
 
     }

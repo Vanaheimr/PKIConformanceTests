@@ -352,34 +352,31 @@ public class AuthorizationTests : ClientFixture
     }
 
 
-    #region ToDos
+    #region Deactivation (T-C4)
 
     /// <summary>
-    /// ToDo T-C4: section 7.5.2, <i>"the client can deactivate an authorization
-    /// by sending a POST request to the authorization URL ... with the "status"
-    /// field set to "deactivated""</i>.
+    /// Section 7.5.2, <i>"the client can deactivate an authorization by
+    /// sending a POST request to the authorization URL ... with the "status"
+    /// field set to "deactivated""</i>. Was ToDo T-C4, done in Hermod #449.
     /// </summary>
     [Test]
     [Property("RFC", "8555 §7.5.2")]
     [Property("Level", "MAY")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C4")]
     public async Task An_Authorization_Is_Deactivated()
     {
 
-        var client  = await ClientWithAccountAsync();
+        var client = await ClientWithAccountAsync();
         await ObtainAsync(client);
 
-        var deactivate = Trackers.Method(typeof(ACMEClient), "DeactivateAuthorizationAsync", "DeactivateAuthzAsync");
-
-        if (deactivate is null)
-            Assert.Fail("T-C4: the client cannot deactivate an authorization (RFC 8555, section 7.5.2) yet.");
-
-        await Trackers.InvokeAsync(deactivate!, client, new Uri(Server.Authorizations.Single().URL));
+        await client.DeactivateAuthorizationAsync(new Uri(Server.Authorizations.Single().URL));
 
         Assert.That(Server.Authorizations.Single().Status, Is.EqualTo("deactivated"), Log);
 
     }
+
+    #endregion
+
+    #region ToDos
 
     /// <summary>
     /// ToDo T-C10: RFC 8737, tls-alpn-01 - <i>"the client ... responds to the

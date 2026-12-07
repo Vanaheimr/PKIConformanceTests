@@ -407,9 +407,9 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-C1 | client | Update the account (contacts) - ✅ Hermod #447 | 8555 §7.3.2 |
 | T-C2 | client | Deactivate the account - ✅ Hermod #447 | §7.3.6 |
 | T-C3 | client | Key rollover (`keyChange`) - ✅ Hermod #447 | §7.3.5 |
-| T-C4 | client | Deactivate an authorization | §7.5.2 |
-| T-C5 | client | Revoke with the certificate's own key | §7.6 |
-| T-C6 | client | Alternate chains (`Link: rel="alternate"`), choosing a preferred chain | §7.4.2 |
+| T-C4 | client | Deactivate an authorization - ✅ Hermod #449 | §7.5.2 |
+| T-C5 | client | Revoke with the certificate's own key - ✅ Hermod #449 | §7.6 |
+| T-C6 | client | Alternate chains (`Link: rel="alternate"`), choosing a preferred chain - ✅ Hermod #449 | §7.4.2 |
 | T-C7 | client | Use `algorithms` of `badSignatureAlgorithm` | §6.2 |
 | T-C8 | client | `userActionRequired` and changed terms of service, surfaced | §7.3.3 |
 | T-C9 | client | `Retry-After` on `rateLimited`/503 outside polling | §6.6 |
@@ -680,6 +680,16 @@ gets the certificate (§7.1.4). Both green for Hermod. 160 of 172 green, the
 trackers are green and lose `ToDo`; they call the API directly now, and
 the list of orders has to name the order just obtained. 164 of 172 green,
 the 8 red ones the trackers of T-C4 to T-C11.*
+
+*2026-12-07: T-C4, T-C5 and T-C6 done in Hermod #449 (merged as
+`9b09ef43`, pinned at `adc12fa5`, with the DNSClient fix #450):
+`DeactivateAuthorizationAsync`, `RevokeCertificateByItsKeyAsync`, and
+`PreferredChain` of `ObtainCertificateAsync` with
+`ACMECertificate.AlternateChains`. Their trackers lose `ToDo` and call the
+API directly; the one of T-C6 now chooses: the alternate asked for by the
+issuer at its top, in another case, is taken, and the default kept as the
+chain not taken. 167 of 172 green, the 5 red ones the trackers of T-C7 to
+T-C11.*
 
 | Cluster | Scenarios |
 |---|---|
