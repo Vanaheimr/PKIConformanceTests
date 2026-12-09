@@ -39,8 +39,7 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
    ACME client's own connections to the directory. The suite points that
    `DNSClient` at its own authoritative server (BIND or `pebble-challtestsrv`),
    so names like `www.acme.test` work without `/etc/hosts`. The PKI's
-   validator does so since T-S5; Hermod's client connections are T-C11, and
-   the tests that need them trackers until it is done.
+   validator does so since T-S5, Hermod's client connections since T-C11.
 4. **Missing features are ToDos, not findings** (§2.4). Each ToDo gets tracker
    tests tagged `ToDo` that go green the day it is implemented; a finding is
    reserved for something implemented that deviates from the RFC.
@@ -415,10 +414,10 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-C7 | client | Use `algorithms` of `badSignatureAlgorithm` - ✅ Hermod #453 | §6.2 |
 | T-C8 | client | `userActionRequired` and changed terms of service, surfaced - ✅ Hermod #453 | §7.3.3 |
 | T-C9 | client | `Retry-After` on `rateLimited`/503 outside polling - ✅ Hermod #453 | §6.6 |
-| T-C10 | client | tls-alpn-01 responder | RFC 8737 |
-| T-C11 | client | Connections to the ACME server resolved through Hermod's `DNSClient` | §0.3 |
+| T-C10 | client | tls-alpn-01 responder - ✅ Hermod #456 | RFC 8737 |
+| T-C11 | client | Connections to the ACME server resolved through Hermod's `DNSClient` - ✅ Hermod #459 | §0.3 |
 | T-C12 | client | The account's orders list - ✅ Hermod #447 | §7.1.2.1 |
-| T-S1 | server | tls-alpn-01 - trackers: `TLSALPN01ValidationTests` | RFC 8737 |
+| T-S1 | server | tls-alpn-01 - ✅ PKI `e623b62` | RFC 8737 |
 | T-S2 | server | CAA checking, `meta.caaIdentities` - trackers: `CAAValidationTests` | RFC 8659, 8657; 8555 §7.1.1 |
 | T-S3 | server | Alternate chains - ✅ PKI `8a0298b` | §7.4.2 |
 | T-S4 | server | Rate limits with `Retry-After` - tracker: `RateLimitTests` | §6.6 |
@@ -622,7 +621,7 @@ Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 | profiles draft | Profiles | `meta.profiles`, unknown → `invalidProfile`, order echoes profile, certificate fits it |
 | — | Persistence | accounts survive a restart, orders do not, and a client that re-orders afterwards succeeds |
 
-### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 49 of 55
+### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 55 of 59
 
 *Phase 2, 2026-11-26: 40 tests - http-01 green throughout (the request,
 whitespace, wrong bodies and statuses, redirects and their loops, a host that
@@ -664,6 +663,16 @@ CA at the name or its parent, a critical property unknown; the control, an
 `issue` of this CA or none, green). The bench's name server answers CAA,
 and the PKI's own on a bench knows the names of the bench. 55: 49 of them
 green, the 6 red ones the trackers of T-S1 and T-S2.*
+
+*2026-12-09: T-S1 done in PKI `e623b62`, where its settings ask for it
+(`"challenges"`, `"tlsAlpn01Port"`; by default it offers http-01 and dns-01
+alone, as tls-alpn-01 needs port 443 of the name). The bench asks for it;
+the trackers are tests now, and four more: a name, an acmeIdentifier not
+critical, a certificate of one name more, and no tls-alpn-01 for a
+wildcard (RFC 8737, section 3, MUST NOT). The negatives see a handshake
+of "acme-tls/1" at the host, so that it is the certificate that was
+refused, not the connection. 59: 55 of them green, the 4 red ones the
+trackers of T-S2.*
 
 http-01: 404/500, wrong body, trailing whitespace and CRLF (SHOULD ignore),
 leading whitespace (must fail), body > 8 KiB, slow body, redirects (to HTTPS
@@ -725,6 +734,29 @@ the first of its `algorithms` (`OnAccountKeyChanged`);
 trackers lose `ToDo` and call the API directly; the one of T-C7 also has
 the new key said, kept, and the account's. 170 of 172 green, the 2 red
 ones the trackers of T-C10 and T-C11.*
+
+*2026-12-09: T-C10 done in Hermod #456 (merged and pinned as `09ca95e7`):
+`TLSALPN01ChallengeResponder`. Its tracker gives way to
+`The_tls_alpn_01_Certificate_Is_Of_The_Key_Authorization`, 2 cases - a name
+and an address: the suite asks the responder as RFC 8737, section 3, has
+the server ask - ALPN "acme-tls/1", SNI of the name, or of the address's
+reverse name (RFC 8738, section 6) - and finds "acme-tls/1" negotiated, a
+self-signed certificate of a single subjectAltName of the identifier, and
+a critical acmeIdentifier of the SHA-256 of the key authorization. The
+client's whole order by it, against the PKI, is a test of the PKI's own
+since T-S1 (`AnAddressIsProvenByTLSALPN01_WhereAskedFor`). 172 of 173
+green, the one red the tracker of T-C11.*
+
+*2026-12-09: T-C11 done in Hermod #459 (merged and pinned as `daabad8f`):
+`ACMEClient` takes an `IDNSClient`, and without one makes its own
+`DNSClient` of the machine's name servers - never the operating system's
+resolver, never a system proxy; addresses and localhost ask no one. Its
+tracker gives way to a test that hands the client the bench's name server,
+which alone knows "ca.acme.test", and finds the directory reached and the
+name asked there. The tracker looked for a parameter of the class
+`DNSClient`; Hermod takes the interface, so it now takes any type a
+`DNSClient` is. 173 of 173 green in WSL (on Windows 172, the key file's
+owner-only test POSIX alone). Every client ToDo, T-C1 to T-C12, is done.*
 
 | Cluster | Scenarios |
 |---|---|
@@ -1104,9 +1136,8 @@ enrolment protocols (EST, RFC 7030) later, without renaming anything.
 - **Name resolution** (§0.3) — the server under test and Hermod's client get a
   Hermod `DNSClient` pointed at the suite's authoritative server (BIND with
   the zone `acme.test`, or `pebble-challtestsrv`), so every name a test uses
-  is in a zone the test owns. The server's side is done (T-S5); until the
-  client's (T-C11) is, its tests that need a name other than an address
-  are trackers; everything else uses
+  is in a zone the test owns. Both sides are done - the server's by T-S5,
+  the client's by T-C11; tests that need no name use
   `127.0.0.1` and `::1` as identifiers (RFC 8738), which needs no resolution.
 - **Peers** in three tiers, following NTS/SSH. Debian 13.7 candidates, as
   checked on 2026-11-26: certbot 4.0.0 (+ dns-rfc2136 4.0.0), lego **4.9.1**,

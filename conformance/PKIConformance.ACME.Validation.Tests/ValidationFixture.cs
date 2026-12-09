@@ -37,7 +37,7 @@ public abstract class ValidationFixture(String ServerName)
     /// <summary>The certificate of <see cref="HTTPSPort"/>, which a test sets.</summary>
     protected X509Certificate2?      HTTPSCertificate  { get; set; }
 
-    /// <summary>The port of the host's tls-alpn-01 - the bench's 443 of RFC 8737 (T-S1).</summary>
+    /// <summary>The port of the host's tls-alpn-01 - the bench's 443 of RFC 8737 - which the server is asked to offer.</summary>
     protected UInt16                 ALPNPort   { get; private set; }
 
     /// <summary>The domain the server under test is named by in CAA records (T-S2).</summary>
@@ -55,7 +55,8 @@ public abstract class ValidationFixture(String ServerName)
         HTTPSPort  = Host.ServeTLS(() => HTTPSCertificate);
         ALPNPort   = Host.ServeTLSALPN();
         DNS        = new ScriptedDNSServer();
-        Server     = await ServersUnderTest.StartAsync(ServerName, new ACMEServerOptions(HTTP01Port:       Host.Port,
+        Server     = await ServersUnderTest.StartAsync(ServerName, new ACMEServerOptions(Challenges:       [ "http-01", "dns-01", "tls-alpn-01" ],
+                                                                                      HTTP01Port:       Host.Port,
                                                                                       HTTP01HTTPSPort:  HTTPSPort,
                                                                                       TLSALPN01Port:    ALPNPort,
                                                                                       CAAIdentities:    [ CAAIdentity ],

@@ -1,3 +1,10 @@
+using System.Formats.Asn1;
+using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Text.Json.Nodes;
 
 using NUnit.Framework;
@@ -376,24 +383,124 @@ public class AuthorizationTests : ClientFixture
 
     #endregion
 
-    #region ToDos
+    #region tls-alpn-01 (RFC 8737)
 
     /// <summary>
-    /// ToDo T-C10: RFC 8737, tls-alpn-01 - <i>"the client ... responds to the
-    /// challenge by configuring a TLS server on port 443 ... with the
-    /// "acme-tls/1" protocol"</i>.
+    /// What a validator of tls-alpn-01 sees at the responder: the protocol
+    /// negotiated, and the certificate shown.
     /// </summary>
-    [Test]
-    [Property("RFC", "8737 §3")]
-    [Property("Level", "MAY")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-C10")]
-    public void There_Is_A_tls_alpn_01_Responder()
+    private sealed record ALPNSeen(String Protocol, X509Certificate2? Certificate);
+
+    /// <summary>
+    /// A handshake as RFC 8737, section 3, has the server make it: ALPN
+    /// "acme-tls/1" alone, SNI the name of the identifier - any certificate
+    /// taken, as it is self-signed by design.
+    /// </summary>
+    private static async Task<ALPNSeen> HandshakeAsync(IPEndPoint EndPoint, String ServerName)
     {
 
-        var responder = Trackers.HermodType("TLSALPN01ChallengeResponder", "TLSALPNChallengeResponder", "TlsAlpn01ChallengeResponder");
+        X509Certificate2? shown = null;
 
-        Assert.That(responder, Is.Not.Null, "T-C10: Hermod has no tls-alpn-01 responder (RFC 8737) yet.");
+        using var tcp = new TcpClient(EndPoint.AddressFamily);
+        await tcp.ConnectAsync(EndPoint.Address, EndPoint.Port);
+
+        await using var tls = new SslStream(tcp.GetStream(), false, (_, certificate, _, _) => {
+                                  shown = certificate is null ? null : new X509Certificate2(certificate);
+                                  return true;
+                              });
+
+        await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions {
+                  TargetHost            = ServerName,
+                  ApplicationProtocols  = [ new SslApplicationProtocol("acme-tls/1") ]
+              });
+
+        return new ALPNSeen(tls.NegotiatedApplicationProtocol.ToString(), shown);
+
+    }
+
+    /// <summary>
+    /// The names of the subjectAltName, each as "dns:..." or "ip:...".
+    /// </summary>
+    private static IReadOnlyList<String> SubjectAltNamesOf(X509Certificate2 Certificate)
+    {
+
+        var extension = Certificate.Extensions["2.5.29.17"];
+
+        if (extension is null)
+            return [];
+
+        var names     = new List<String>();
+        var sequence  = new AsnReader(extension.RawData, AsnEncodingRules.DER).ReadSequence();
+
+        while (sequence.HasData)
+        {
+
+            var tag = sequence.PeekTag();
+
+            if      (tag == new Asn1Tag(TagClass.ContextSpecific, 2))
+                names.Add("dns:" + sequence.ReadCharacterString(UniversalTagNumber.IA5String, tag));
+
+            else if (tag == new Asn1Tag(TagClass.ContextSpecific, 7))
+                names.Add("ip:"  + new IPAddress(sequence.ReadOctetString(tag)));
+
+            else
+                names.Add("other:" + Convert.ToHexString(sequence.ReadEncodedValue().Span));
+
+        }
+
+        return names;
+
+    }
+
+    /// <summary>
+    /// RFC 8737, section 3: <i>"The client prepares for validation by
+    /// constructing a self-signed certificate that MUST contain an
+    /// acmeIdentifier extension and a subjectAlternativeName extension
+    /// [RFC5280]. The subjectAlternativeName extension MUST contain a single
+    /// dNSName entry where the value is the domain name being validated. The
+    /// acmeIdentifier extension MUST contain the SHA-256 digest [FIPS180-4]
+    /// of the key authorization [RFC8555] for the challenge. The
+    /// acmeIdentifier extension MUST be critical"</i> - and shown in a
+    /// handshake of ALPN "acme-tls/1" and SNI of that name. For an address,
+    /// RFC 8738, section 6: the SNI is its reverse name, the subjectAltName
+    /// a single iPAddress. Was ToDo T-C10, done in Hermod #456.
+    /// </summary>
+    /// <remarks>
+    /// The suite is the validator here: Hermod's responder, on a port of
+    /// the loopback of its own, is asked as RFC 8737 has the server ask.
+    /// </remarks>
+    [TestCase("dns", "www.acme.test", "www.acme.test",           "dns:www.acme.test")]
+    [TestCase("ip",  "127.0.0.1",     "1.0.0.127.in-addr.arpa",  "ip:127.0.0.1")]
+    [Property("RFC", "8737 §3; 8738 §6")]
+    [Property("Level", "MUST")]
+    public async Task The_tls_alpn_01_Certificate_Is_Of_The_Key_Authorization(String Type, String Value, String ServerName, String SubjectAltName)
+    {
+
+        var keyAuthorization  = $"{Guid.NewGuid():N}.{Guid.NewGuid():N}";
+        var challenge         = new ACMEChallengeTask(new ACMEIdentifier(Type, Value), false, "tls-alpn-01", Guid.NewGuid().ToString("N"), keyAuthorization);
+
+        await using var responder = new TLSALPN01ChallengeResponder(new IPEndPoint(IPAddress.Loopback, 0));
+
+        await responder.PrepareAsync(challenge, CancellationToken.None);
+
+        var seen              = await HandshakeAsync(responder.LocalEndPoint!, ServerName);
+        var acmeIdentifier    = seen.Certificate?.Extensions["1.3.6.1.5.5.7.1.31"];
+
+        await responder.CleanUpAsync(challenge, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(TLSALPN01ChallengeResponder.ServerNameOf(challenge.Identifier), Is.EqualTo(ServerName),                       "the server name of the identifier");
+            Assert.That(seen.Protocol,                                                  Is.EqualTo("acme-tls/1"),                     "the protocol negotiated");
+            Assert.That(seen.Certificate,                                               Is.Not.Null,                                  "a certificate shown");
+            Assert.That(seen.Certificate?.SubjectName.RawData,                          Is.EqualTo(seen.Certificate?.IssuerName.RawData), "self-signed");
+            Assert.That(seen.Certificate is null ? null : SubjectAltNamesOf(seen.Certificate),
+                                                                                        Is.EqualTo(new[] { SubjectAltName }),         "a single name of the identifier");
+            Assert.That(acmeIdentifier,                                                 Is.Not.Null,                                  "an acmeIdentifier extension");
+            Assert.That(acmeIdentifier?.Critical,                                       Is.True,                                      "the acmeIdentifier critical");
+            Assert.That(acmeIdentifier?.RawData,                                        Is.EqualTo((Byte[]) [ 0x04, 0x20, .. SHA256.HashData(Encoding.ASCII.GetBytes(keyAuthorization)) ]),
+                                                                                                                                      "an OCTET STRING of the SHA-256 of the key authorization");
+        }
 
     }
 

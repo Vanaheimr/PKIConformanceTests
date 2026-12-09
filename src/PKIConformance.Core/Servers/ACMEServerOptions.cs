@@ -8,7 +8,7 @@ namespace PKIConformance.Core.Servers;
 /// <param name="ReachableFromWsl">Listen on every address, so that a peer inside WSL reaches it - not only on loopback. The TLS certificate then names the address WSL reaches it at as well.</param>
 /// <param name="ExternalAccountRequired">Open accounts only with an external account binding (RFC 8555, section 7.3.4).</param>
 /// <param name="AllowedNames">The names and networks it signs for; every name where null.</param>
-/// <param name="Challenges">The challenge types it offers; all it has where null.</param>
+/// <param name="Challenges">The challenge types it offers; its default where null - of the PKI, http-01 and dns-01.</param>
 /// <param name="HTTP01Port">The port http-01 asks at; 80 where null, as RFC 8555 has it.</param>
 /// <param name="TermsOfService">The terms of service of the directory's meta data, which a new account then has to agree to.</param>
 /// <param name="DNSClient">How it resolves every name - pointed at the suite's own authoritative server (PLAN.md, section 0.3). One of its own where null.</param>
@@ -16,7 +16,7 @@ namespace PKIConformance.Core.Servers;
 /// <param name="DefaultProfile">Whether an order that names no profile is signed at all.</param>
 /// <param name="Clock">The clock the server goes by - when orders, authorizations and nonces run out; the system's where null. A test that moves it moves the server's time, and only that.</param>
 /// <param name="HTTP01HTTPSPort">The port of HTTPS a redirect of http-01 may lead to; 443 where null, as Let's Encrypt has it (T-S6).</param>
-/// <param name="TLSALPN01Port">The port tls-alpn-01 asks at; 443 where null, as RFC 8737 has it (T-S1).</param>
+/// <param name="TLSALPN01Port">The port tls-alpn-01 asks at; 443 where null, as RFC 8737 has it - offered where <see cref="Challenges"/> names "tls-alpn-01".</param>
 /// <param name="CAAIdentities">The domains CAA records name it by, as its directory's meta data says (RFC 8555, section 7.1.1; RFC 8659) - T-S2.</param>
 /// <param name="NewOrdersPerAccount">How many new orders an account may place within a window, before they are refused as rateLimited (T-S4); no limit where null.</param>
 /// <param name="AlternateChain">Whether what it signs has a second chain as well, to a second root, which it offers as "alternate" (RFC 8555, section 7.4.2; T-S3).</param>
