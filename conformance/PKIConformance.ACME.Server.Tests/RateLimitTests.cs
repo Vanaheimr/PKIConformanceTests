@@ -14,9 +14,8 @@ namespace PKIConformance.ACME.Server.Tests;
 /// request may succeed again."</i>
 /// </summary>
 /// <remarks>
-/// The trackers of ToDo T-S4. The server is started with a limit of three
-/// new orders an account within an hour (<see cref="ACMEServerOptions.NewOrdersPerAccount"/>),
-/// which it passes over until it has rate limits.
+/// Was ToDo T-S4, done in PKI `48efc2c`. The server is started with a limit of
+/// three new orders an account within an hour (<see cref="ACMEServerOptions.NewOrdersPerAccount"/>).
 /// </remarks>
 [TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
 [Property("RFC", "8555 §6.6")]
@@ -29,14 +28,12 @@ public class RateLimitTests(String ServerName) : ACMEServerFixture(ServerName)
         => new (HTTP01Port: HTTP01Port, NewOrdersPerAccount: new RateLimit(Limit, TimeSpan.FromHours(1)));
 
     /// <summary>
-    /// ToDo T-S4: the new order beyond the limit is refused as rateLimited,
+    /// The new order beyond the limit is refused as rateLimited,
     /// with a Retry-After of when it may succeed - within the window, and
     /// not in the past.
     /// </summary>
     [Test]
     [Property("Level", "MUST")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-S4")]
     public async Task A_New_Order_Beyond_The_Limit_Is_rateLimited_With_A_Retry_After()
     {
 
@@ -48,7 +45,7 @@ public class RateLimitTests(String ServerName) : ACMEServerFixture(ServerName)
         var beyond  = await Client.NewOrderAsync(account, Loopback4);
 
         if (beyond.Status == 201)
-            Assert.Fail($"T-S4: order {Limit + 1} within the hour of a limit of {Limit} was taken - no rate limits (RFC 8555, section 6.6) yet: {beyond}");
+            Assert.Fail($"order {Limit + 1} within the hour of a limit of {Limit} was taken - no rate limits (RFC 8555, section 6.6): {beyond}");
 
         var retryAfter = beyond.Header("Retry-After");
 

@@ -420,7 +420,7 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-S1 | server | tls-alpn-01 - ✅ PKI `e623b62` | RFC 8737 |
 | T-S2 | server | CAA checking, `meta.caaIdentities` - ✅ PKI `5ab8dee` (RFC 8657's parameters not acted on, see §4.3) | RFC 8659, 8657; 8555 §7.1.1 |
 | T-S3 | server | Alternate chains - ✅ PKI `8a0298b` | §7.4.2 |
-| T-S4 | server | Rate limits with `Retry-After` - tracker: `RateLimitTests` | §6.6 |
+| T-S4 | server | Rate limits with `Retry-After` - ✅ PKI `48efc2c` | §6.6 |
 | T-S5 | server | http-01 resolved through Hermod's `DNSClient` - ✅ PKI `8a0298b` | §0.3 |
 | T-S6 | server | http-01 redirect policy: http/https on ports 80/443 only, as Let's Encrypt (an interpretation, RFC 8555 does not settle it) - ✅ PKI `8a0298b` | §8.3, §10.2 |
 | T-S7 | server | `subproblems` for errors of several identifiers - ✅ PKI `8a0298b` | §6.7.1 |
@@ -508,8 +508,7 @@ agreement in the account object, an order's `notBefore`/`notAfter`, the
 "error" of a new order, a CSR whose commonName is not of the order, the
 keyIdentifier of an identifier of ARI.* Not covered yet:
 persistence across a restart, the revocation as the CRL and OCSP show it
-(by `openssl`), `Accept` variants of the download, rate limits (T-S4, a
-tracker), EdDSA (T-S9).
+(by `openssl`), `Accept` variants of the download, EdDSA (T-S9).
 
 *2026-12-05: S-1 to S-12 and S-14 to S-19 fixed (PKI `da70b13`, `d67bad6`,
 `d092ebf`, pinned at `2904adf8`), and S-13 closed by design: a PKI of several
@@ -595,6 +594,14 @@ chain as `alternate` (`cert/{id}/alternate/{n}`). And the tracker of T-S4,
 refuses the fourth as `rateLimited` with a `Retry-After` (§6.6, MUST and
 SHOULD); the control, another account's order, is taken. 362: 361 of them
 green, the one red the tracker of T-S4.*
+
+*2026-12-10: T-S4 done in PKI `48efc2c`, where its settings ask for it
+(`"rateLimits": { "newOrdersPerAccount": { "count", "seconds" } }`; none by
+default). An account's new orders are counted in a sliding window: beyond
+the count, the problem `rateLimited`, status 429, with a `Retry-After` of the
+seconds until the oldest counted leaves the window, one at least; each
+account alone. The tracker is a test now: 362 of 362, 360 green and 2
+skipped. No tracker of a ToDo is left.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 

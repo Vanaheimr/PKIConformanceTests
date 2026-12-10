@@ -237,8 +237,6 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
         if (Options.TermsOfService is not null)
             json["termsOfService"] = Options.TermsOfService;
 
-        // The settings of ToDos the PKI does not know yet, which it then
-        // passes over: where they are done, the bench has said them already.
         if (Options.HTTP01HTTPSPort is UInt16 httpsPort)
             json["http01HTTPSPort"] = httpsPort;
 
