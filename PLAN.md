@@ -418,7 +418,7 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-C11 | client | Connections to the ACME server resolved through Hermod's `DNSClient` - ✅ Hermod #459 | §0.3 |
 | T-C12 | client | The account's orders list - ✅ Hermod #447 | §7.1.2.1 |
 | T-S1 | server | tls-alpn-01 - ✅ PKI `e623b62` | RFC 8737 |
-| T-S2 | server | CAA checking, `meta.caaIdentities` - trackers: `CAAValidationTests` | RFC 8659, 8657; 8555 §7.1.1 |
+| T-S2 | server | CAA checking, `meta.caaIdentities` - ✅ PKI `5ab8dee` (RFC 8657's parameters not acted on, see §4.3) | RFC 8659, 8657; 8555 §7.1.1 |
 | T-S3 | server | Alternate chains - ✅ PKI `8a0298b` | §7.4.2 |
 | T-S4 | server | Rate limits with `Retry-After` - tracker: `RateLimitTests` | §6.6 |
 | T-S5 | server | http-01 resolved through Hermod's `DNSClient` - ✅ PKI `8a0298b` | §0.3 |
@@ -621,7 +621,7 @@ Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 | profiles draft | Profiles | `meta.profiles`, unknown → `invalidProfile`, order echoes profile, certificate fits it |
 | — | Persistence | accounts survive a restart, orders do not, and a client that re-orders afterwards succeeds |
 
-### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 55 of 59
+### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 61
 
 *Phase 2, 2026-11-26: 40 tests - http-01 green throughout (the request,
 whitespace, wrong bodies and statuses, redirects and their loops, a host that
@@ -673,6 +673,24 @@ wildcard (RFC 8737, section 3, MUST NOT). The negatives see a handshake
 of "acme-tls/1" at the host, so that it is the certificate that was
 refused, not the connection. 59: 55 of them green, the 4 red ones the
 trackers of T-S2.*
+
+*2026-12-10: T-S2 done in PKI `5ab8dee`, where its settings name the CA's
+identities (`"caaIdentities"`; without them the PKI of a charging network,
+which signs for names of its own, looks at no CAA). The directory names
+them (RFC 8555, section 7.1.1), and a ready order is refused at its
+finalization - right before signing, as an authorization may be 30 days
+old - with the problem "caa", and is invalid, where the Relevant RRset
+(RFC 8659, section 3: the first, climbing from the name, the root not
+asked) has an `issue` of other CAs only, `;`, a value that does not parse,
+or a critical property other than `issue` and `issuewild`; for a wildcard
+`issuewild` alone counts where there is one (section 4.3). A name server
+that fails or does not answer is no permission: the problem "dns" - RFC
+8659 has no rule for it. The parameters of RFC 8657, `accounturi` and
+`validationmethods`, are not acted on: a CA that acts on them asks a
+DNSSEC-validating resolver (RFC 8657, section 5.6), which the node's name
+servers need not be, and one that does not is free to (section 5.2). The
+trackers are tests now, and one more of two cases: an `issuewild` of
+another CA forbids the wildcard, not the name itself. 61 of 61 green.*
 
 http-01: 404/500, wrong body, trailing whitespace and CRLF (SHOULD ignore),
 leading whitespace (must fail), body > 8 KiB, slow body, redirects (to HTTPS

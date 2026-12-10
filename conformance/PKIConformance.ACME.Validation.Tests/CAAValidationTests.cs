@@ -20,7 +20,7 @@ namespace PKIConformance.ACME.Validation.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The trackers of ToDo T-S2. The names are proven by dns-01 at the bench's
+/// Was ToDo T-S2, done in PKI `5ab8dee`. The names are proven by dns-01 at the bench's
 /// name server, which the server under test asks for CAA as well; the server
 /// was started with <see cref="ValidationFixture.CAAIdentity"/> as its CAA
 /// identity.
@@ -125,14 +125,14 @@ public class CAAValidationTests(String ServerName) : ValidationFixture(ServerNam
     private static void AssertRefusedByCAA(Outcome Outcome)
     {
         Assert.Multiple(() => {
-            Assert.That(Outcome.Issued,     Is.Null,           $"T-S2: issued for a name whose CAA forbids it (RFC 8659, section 3):\n{Outcome.Said}");
+            Assert.That(Outcome.Issued,     Is.Null,           $"issued for a name whose CAA forbids it (RFC 8659, section 3):\n{Outcome.Said}");
             Assert.That(Outcome.ErrorTypes, Does.Contain("caa"), $"the error \"caa\" (RFC 8555, section 6.7):\n{Outcome.Said}");
         });
     }
 
 
     /// <summary>
-    /// ToDo T-S2: section 7.1.1, <i>"caaIdentities (optional, array of
+    /// Section 7.1.1, <i>"caaIdentities (optional, array of
     /// string): The hostnames that the ACME server recognizes as referring to
     /// itself for the purposes of CAA record validation"</i> - the one it was
     /// started with.
@@ -140,19 +140,17 @@ public class CAAValidationTests(String ServerName) : ValidationFixture(ServerNam
     [Test]
     [Property("RFC", "8555 §7.1.1")]
     [Property("Level", "MAY")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-S2")]
     public void The_meta_Names_Its_CAA_Identities()
     {
 
         var identities = (Client.Directory["meta"]?["caaIdentities"] as JsonArray)?.Select(node => node?.GetValue<String>()).ToArray();
 
-        Assert.That(identities, Is.Not.Null.And.Contain(CAAIdentity), $"T-S2: no \"caaIdentities\" in the meta of the directory yet: {Client.Directory.ToJsonString()}");
+        Assert.That(identities, Is.Not.Null.And.Contain(CAAIdentity), $"no \"caaIdentities\" in the meta of the directory: {Client.Directory.ToJsonString()}");
 
     }
 
     /// <summary>
-    /// ToDo T-S2: an "issue" property of another CA - at the name, or at its
+    /// An "issue" property of another CA - at the name, or at its
     /// parent, which the CA climbs to (RFC 8659, section 3: <i>"the CAA RRset
     /// ... is the first non-empty RRset found by climbing the DNS name
     /// tree"</i>) - forbids the certificate.
@@ -161,8 +159,6 @@ public class CAAValidationTests(String ServerName) : ValidationFixture(ServerNam
     [TestCase("at its parent")]
     [Property("RFC", "8659 §3, §4.2; 8555 §6.7")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-S2")]
     public async Task An_issue_Of_Another_CA_Forbids_The_Certificate(String Where)
     {
 
@@ -176,7 +172,7 @@ public class CAAValidationTests(String ServerName) : ValidationFixture(ServerNam
     }
 
     /// <summary>
-    /// ToDo T-S2: section 4.1, <i>"Issuer Critical Flag: If the value is set
+    /// Section 4.1, <i>"Issuer Critical Flag: If the value is set
     /// to "1", the Property is critical. A CA MUST NOT issue certificates for
     /// any FQDN if the Relevant RRset for that FQDN contains a CAA critical
     /// Property for an unknown or unsupported Property Tag."</i>
@@ -184,8 +180,6 @@ public class CAAValidationTests(String ServerName) : ValidationFixture(ServerNam
     [Test]
     [Property("RFC", "8659 §4.1")]
     [Property("Level", "MUST")]
-    [Category(TestCategories.ToDo)]
-    [Property("ToDo", "T-S2")]
     public async Task A_Critical_Property_Unknown_Forbids_The_Certificate()
     {
 
@@ -195,6 +189,33 @@ public class CAAValidationTests(String ServerName) : ValidationFixture(ServerNam
         DNS.AddCAA(name, 0,   "issue",     CAAIdentity);
 
         AssertRefusedByCAA(await AskAsync(name));
+
+    }
+
+    /// <summary>
+    /// Section 4.3: where the Relevant RRset has an "issuewild", it alone
+    /// counts for a wildcard - one of another CA forbids the wildcard of the
+    /// name, though "issue" names this CA - and it <i>"MUST be ignored"</i>
+    /// for any other name: the name itself is signed for.
+    /// </summary>
+    [TestCase("*.", false)]
+    [TestCase("",   true)]
+    [Property("RFC", "8659 §4.3")]
+    [Property("Level", "MUST")]
+    public async Task An_issuewild_Of_Another_CA_Forbids_The_Wildcard_Alone(String Prefix, Boolean Issued)
+    {
+
+        var zone = NewZone();
+
+        DNS.AddCAA(zone, 0, "issue",     CAAIdentity);
+        DNS.AddCAA(zone, 0, "issuewild", "another-ca.example");
+
+        var outcome = await AskAsync(Prefix + zone);
+
+        if (Issued)
+            Assert.That(outcome.Issued, Is.Not.Null, $"not issued for a name of no wildcard, which \"issuewild\" says nothing of:\n{outcome.Said}");
+        else
+            AssertRefusedByCAA(outcome);
 
     }
 
