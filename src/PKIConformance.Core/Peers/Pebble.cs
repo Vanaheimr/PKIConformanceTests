@@ -75,6 +75,9 @@ public sealed record PebbleOptions
     /// <summary>The Retry-After of an order not done yet, in seconds.</summary>
     public Int32                                 RetryAfterOrder { get; init; } = 1;
 
+    /// <summary>The port it asks tls-alpn-01 at ("tlsPort"); a free one, nobody's, where null.</summary>
+    public UInt16?                               TLSALPN01Port   { get; init; }
+
     /// <summary>Pebble's -strict: the changes "known to break client compatibility" on.</summary>
     public Boolean                               Strict          { get; init; } = true;
 
@@ -181,7 +184,7 @@ public sealed class Pebble : Peer, IACMEServerPeer
                                    ["certificate"]                     = Wsl.ToWslPath(TLS.FullChainFile),
                                    ["privateKey"]                      = Wsl.ToWslPath(TLS.PrivateKeyFile),
                                    ["httpPort"]                        = HTTP01Port,
-                                   ["tlsPort"]                         = ChallTestSrv.FreeTcpPort(),
+                                   ["tlsPort"]                         = Options.TLSALPN01Port ?? ChallTestSrv.FreeTcpPort(),
                                    ["ocspResponderURL"]                = "",
                                    ["externalAccountBindingRequired"]  = Options.EABKeys is not null,
                                    ["domainBlocklist"]                 = new JsonArray("blocked-domain.example"),

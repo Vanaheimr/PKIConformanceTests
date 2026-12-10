@@ -370,6 +370,33 @@ public class LegoTests(String ServerName) : InteropFixture(ServerName)
     }
 
     /// <summary>
+    /// lego with tls-alpn-01 alone, against the PKI told to offer it (T-S1),
+    /// at the port it asks at: lego's own TLS server answers - a name, and an
+    /// address by its reverse name (RFC 8738, section 6).
+    /// </summary>
+    [TestCase(BenchNames.WWW)]
+    [TestCase("127.0.0.1")]
+    [Property("RFC", "8737 §3; 8738 §6")]
+    [Property("Level", "MUST")]
+    [Cell(InteropCells.TlsAlpn01)]
+    public async Task Lego_Gets_A_Certificate_By_tls_alpn_01(String Name)
+    {
+
+        if (!IPAddress.TryParse(Name, out _))
+            TestEnvironment.RequireBenchNames();
+
+        var port   = FreeTcpPort();
+
+        await StartAsync(new ACMEServerOptions(Challenges: [ "tls-alpn-01" ], TLSALPN01Port: port));
+
+        var lego   = NewLego();
+        var result = lego.Run($"run {Common()} {Domains(Name)} --key-type EC256 --tls --tls.address 127.0.0.1:{port}");
+
+        AssertIssued(lego.Certificate(Name), [ Name ], "EC", 256, result);
+
+    }
+
+    /// <summary>
     /// lego with tls-alpn-01 alone, against a server that offers none (T-S1):
     /// a clean failure that says there is no challenge to solve.
     /// </summary>

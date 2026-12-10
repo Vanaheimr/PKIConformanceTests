@@ -75,6 +75,12 @@ public abstract class ServerFixture
     /// <summary>The port both listen at - the server's http-01 port.</summary>
     protected UInt16                      HTTP01Port  { get; private set; }
 
+    /// <summary>
+    /// The port of the test the server asks tls-alpn-01 at (RFC 8737) - or,
+    /// where it asks at 443, where that is handed on to.
+    /// </summary>
+    protected UInt16                      TLSALPN01Port { get; private set; }
+
     /// <summary>Hermod's http-01 responder, at <see cref="Port80"/>.</summary>
     protected HTTP01ChallengeResponder    HTTP01      { get; private set; } = null!;
 
@@ -115,6 +121,84 @@ public abstract class ServerFixture
     #endregion
 
 
+    #region tls-alpn-01 (RFC 8737)
+
+    /// <summary>Hermod's tls-alpn-01 responder, on a listener of its own at <see cref="TLSALPN01Port"/>.</summary>
+    protected TLSALPN01ChallengeResponder NewTLSALPN01Responder()
+
+        => new (new System.Net.IPEndPoint(System.Net.IPAddress.Parse(ResponderAddress.ToString()), TLSALPN01Port));
+
+    /// <summary>
+    /// One of Hermod's own HTTPS servers at <see cref="TLSALPN01Port"/>, which
+    /// answers tls-alpn-01 by the responder it is given (Hermod #472).
+    /// </summary>
+    protected async Task<(HTTPServer Server, TLSALPN01ChallengeResponder Responder, X509Certificate2 Certificate)> StartHTTPSServerAnsweringTLSALPN01Async()
+    {
+
+        var certificate = SelfSignedServerCertificate.Create();
+        var server      = await HTTPServer.StartNew(IPAddress:                  ResponderAddress,
+                                                    TCPPort:                    IPPort.Parse(TLSALPN01Port),
+                                                    ServerCertificateSelector:  (tcpServer, tcpClient) => certificate);
+        var responder   = TLSALPN01ChallengeResponder.WithoutListener();
+
+        server.TLSALPN01Responder = responder;
+
+        return (server, responder, certificate);
+
+    }
+
+    /// <summary>
+    /// A certificate of the identifier by tls-alpn-01 alone, Hermod's
+    /// responder on a listener of its own: issued, the responder asked.
+    /// </summary>
+    protected async Task ObtainByTLSALPN01Async(String   Identifier,
+                                                String?  Profile = null)
+    {
+
+        await using var responder = NewTLSALPN01Responder();
+
+        var certificate = await (await ClientWithAccountAsync()).ObtainCertificateAsync([ Identifier ], [ responder ], Profile: Profile);
+
+        await AssertIssuedAsync(certificate, [ Identifier ]);
+
+        Assert.That(responder.Answered, Is.GreaterThan(0), $"the server shook hands with the responder: {Evidence}");
+
+        AssertWire();
+
+    }
+
+    /// <summary>
+    /// A certificate of the name by tls-alpn-01 alone, answered on the port of
+    /// one of Hermod's own HTTPS servers: issued, its responder asked.
+    /// </summary>
+    protected async Task ObtainByTLSALPN01OnHTTPSServerAsync(String Name)
+    {
+
+        var (https, responder, serverCertificate) = await StartHTTPSServerAnsweringTLSALPN01Async();
+
+        try
+        {
+
+            var certificate = await (await ClientWithAccountAsync()).ObtainCertificateAsync([ Name ], [ responder ]);
+
+            await AssertIssuedAsync(certificate, [ Name ]);
+
+            Assert.That(responder.Answered, Is.GreaterThan(0), $"the server shook hands with the HTTPS server's responder: {Evidence}");
+
+            AssertWire();
+
+        }
+        finally
+        {
+            await https.DisposeAsync();
+            await responder.DisposeAsync();
+            serverCertificate.Dispose();
+        }
+
+    }
+
+    #endregion
+
     #region Setup / Teardown
 
     [OneTimeSetUp]
@@ -152,6 +236,8 @@ public abstract class ServerFixture
             // No ::1 here, or the port taken at it: the tests of IPv6 then say so.
             Port80v6 = null;
         }
+
+        TLSALPN01Port = ChallTestSrv.FreeTcpPort();
 
         HTTP01      = new HTTP01ChallengeResponder();
         HTTP01.RegisterAt(Port80);

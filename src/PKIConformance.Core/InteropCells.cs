@@ -89,7 +89,9 @@ public static class InteropCells
     public const String RevokedByCertificateKey = "Revocation by the certificate's key";
     /// <summary>Section 7.6: by another account, which proved every name of it.</summary>
     public const String RevokedByProof         = "Revocation by an account that proved the names";
-    /// <summary>RFC 8737 asked for alone, which the PKI does not offer.</summary>
+    /// <summary>RFC 8737: the certificate by tls-alpn-01 alone, the client's own TLS server answering - a name, an address by its reverse name (RFC 8738, section 6).</summary>
+    public const String TlsAlpn01              = "tls-alpn-01: the certificate";
+    /// <summary>RFC 8737 asked for alone, of a server that does not offer it - the PKI by default.</summary>
     public const String TlsAlpn01Alone         = "tls-alpn-01 alone: no challenge for it";
     /// <summary>Section 6.7: a name the server does not sign for.</summary>
     public const String RefusedName            = "Refused: rejectedIdentifier";
@@ -109,7 +111,7 @@ public static class InteropCells
         Account, AccountEAB, AccountContact, AccountDeactivated, AccountKeyRollover, AccountKeys, AuthorizationDeactivated,
         Http01OwnServer, Http01Webroot, Dns01Record, Dns01Certificate, Wildcard, SixteenNames, IPv4, IPv6,
         OwnCSR, CertificateKeys, Profiles, RenewalForced, RenewalByARI, RenewalReplaces,
-        RevokedByAccount, RevokedByCertificateKey, RevokedByProof, TlsAlpn01Alone, RefusedName, RefusedNoEAB, RefusedWrongAnswer, RefusedOtherNamesCSR,
+        RevokedByAccount, RevokedByCertificateKey, RevokedByProof, TlsAlpn01, TlsAlpn01Alone, RefusedName, RefusedNoEAB, RefusedWrongAnswer, RefusedOtherNamesCSR,
         RefusedAddressAsName, RefusedNoAccount
     ];
 
@@ -137,6 +139,10 @@ public static class InteropCells
     public const String HermodHttp01Sixteen    = "http-01: 16 names";
     /// <summary>Section 8.4 by Hermod's responder.</summary>
     public const String HermodDns01            = "dns-01, the record taken away after";
+    /// <summary>RFC 8737 by Hermod's responder, on a port of its own: a name, and an address by its reverse name (RFC 8738, section 6).</summary>
+    public const String HermodTlsAlpn01        = "tls-alpn-01 by Hermod's responder: a name / an address";
+    /// <summary>RFC 8737 answered on the port of one of Hermod's own HTTPS servers.</summary>
+    public const String HermodTlsAlpn01Server  = "tls-alpn-01 on the port of Hermod's HTTPS server";
     /// <summary>Section 7.1.3.</summary>
     public const String HermodWildcard         = "Wildcard by dns-01, its base by http-01";
     /// <summary>RFC 8738.</summary>
@@ -183,7 +189,7 @@ public static class InteropCells
     /// <summary>The rows of interop B, in their order.</summary>
     public static readonly IReadOnlyList<String> ServerRows = [
         HermodDirectory, HermodAccount, HermodAccountFound, HermodAccountNone, HermodEABBound, HermodEABMissing, HermodEABWrongMAC, HermodEABOnce,
-        HermodHttp01, HermodHttp01Sixteen, HermodDns01, HermodWildcard, HermodIPv4, HermodIPv6, HermodCertificateKeys,
+        HermodHttp01, HermodHttp01Sixteen, HermodDns01, HermodTlsAlpn01, HermodTlsAlpn01Server, HermodWildcard, HermodIPv4, HermodIPv6, HermodCertificateKeys,
         HermodNonceStorm, HermodChains, HermodAlternateRoots, HermodAuthzReuse, HermodRefusedName, HermodUnanswered,
         HermodProfileIssued, HermodProfileUnknown, HermodProfileUnadvertised, HermodProfileTheOne, HermodARIWindow, HermodARIReplaces, HermodReplacedOnce,
         HermodRevocation, HermodAlreadyRevoked, HermodRevokedByOther, ManagerFiles, ManagerRenewsByARI, ManagerRenewsByThird

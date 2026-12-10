@@ -1,12 +1,16 @@
+using System.Net;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json.Nodes;
 
 using NUnit.Framework;
 
 using org.GraphDefined.Vanaheimr.Hermod.ACME;
+using org.GraphDefined.Vanaheimr.Hermod.HTTP;
 
 using PKIConformance.Core;
 using PKIConformance.Core.RawACME;
+using PKIConformance.Core.Peers;
 using PKIConformance.Core.Servers;
 
 namespace PKIInterop.Diagonal.Tests;
@@ -300,6 +304,98 @@ public sealed class PKIDiagonalTests : DiagonalFixture
         }
 
         AssertWire();
+
+    }
+
+    /// <summary>
+    /// Sixteen names of one order by http-01: the PKI resolves each through
+    /// its DNSClient, at the bench's name server (T-S5), to Hermod's
+    /// responder.
+    /// </summary>
+    [Test, Property("RFC", "8555 §7.4, §8.3"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodHttp01Sixteen)]
+    public async Task Sixteen_Names_By_http01()
+    {
+
+        await StartPKIAsync();
+
+        var certificate = await ObtainAsync(await ClientWithAccountAsync(), [ .. BenchNames.Numbered ]);
+
+        AssertIssued(certificate, [ .. BenchNames.Numbered ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(BenchNames.Numbered.Where(name => DNS.QuestionsFor(name).Count == 0), Is.Empty, "each name resolved at the suite's name server");
+            Assert.That(HTTP01.Open,                                                          Is.Zero,  "the answers taken away again");
+        }
+
+        AssertWire();
+
+    }
+
+    /// <summary>
+    /// tls-alpn-01 alone (RFC 8737), by Hermod's responder on a port of its
+    /// own, which the PKI asks at - a name of the bench, and an address by
+    /// its reverse name (RFC 8738, section 6).
+    /// </summary>
+    [TestCase(BenchNames.WWW)]
+    [TestCase("127.0.0.1")]
+    [Property("RFC", "8737 §3; 8738 §6"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodTlsAlpn01)]
+    public async Task A_Name_And_An_Address_By_tls_alpn_01(String Identifier)
+    {
+
+        var port = ChallTestSrv.FreeTcpPort();
+
+        await StartPKIAsync(new ACMEServerOptions(Challenges: [ "tls-alpn-01" ], TLSALPN01Port: port));
+
+        await using var responder = new TLSALPN01ChallengeResponder(new IPEndPoint(IPAddress.Loopback, port));
+
+        var certificate = await (await ClientWithAccountAsync()).ObtainCertificateAsync([ Identifier ], [ responder ]);
+
+        AssertIssued(certificate, [ Identifier ]);
+
+        Assert.That(responder.Answered, Is.GreaterThan(0), "the PKI shook hands with the responder");
+
+        AssertWire();
+
+    }
+
+    /// <summary>
+    /// tls-alpn-01 answered on the port of one of Hermod's own HTTPS servers
+    /// (Hermod #472): a handshake of "acme-tls/1" goes to the responder,
+    /// every other to the server - which still serves as ever.
+    /// </summary>
+    [Test, Property("RFC", "8737 §3"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodTlsAlpn01Server)]
+    public async Task A_Name_By_tls_alpn_01_On_The_Port_Of_Hermods_HTTPS_Server()
+    {
+
+        using var serverCertificate = SelfSignedServerCertificate.Create();
+
+        var https               = await HTTPServer.StartNew(ServerCertificateSelector: (tcpServer, tcpClient) => serverCertificate);
+
+        try
+        {
+
+            await using var responder = TLSALPN01ChallengeResponder.WithoutListener();
+            https.TLSALPN01Responder  = responder;
+
+            await StartPKIAsync(new ACMEServerOptions(Challenges: [ "tls-alpn-01" ], TLSALPN01Port: https.TCPPort.ToUInt16()));
+
+            var certificate = await (await ClientWithAccountAsync()).ObtainCertificateAsync([ BenchNames.WWW ], [ responder ]);
+
+            AssertIssued(certificate, [ BenchNames.WWW ]);
+
+            Assert.That(responder.Answered, Is.GreaterThan(0), "the PKI shook hands with the HTTPS server's responder");
+
+            AssertWire();
+
+        }
+        finally
+        {
+            await https.DisposeAsync();
+        }
 
     }
 

@@ -119,6 +119,61 @@ public sealed class Uacme(String TrustedRootFile) : Peer("uacme", TrustedRootFil
 
     #endregion
 
+    #region StartUALPN(Port)
+
+    /// <summary>
+    /// ualpn - uacme's own TLS proxy for tls-alpn-01 - on 127.0.0.1 at the
+    /// port, as a user: its control socket and pid file of the peer's own,
+    /// its backend for every other handshake a port nobody listens at. And a
+    /// copy of Debian's <see cref="ALPNHook"/> that talks to that socket - the
+    /// one change: "ualpn -s socket" for "ualpn", as it would be at
+    /// /var/run/ualpn.sock as root.
+    /// </summary>
+    /// <returns>The path of the hook, as the peer sees it - for -h - and ualpn, stopped where it is disposed.</returns>
+    public (String Hook, IDisposable UALPN) StartUALPN(UInt16 Port, UInt16 Backend)
+    {
+
+        var id       = Guid.NewGuid().ToString("N")[..12];
+        var socket   = $"/tmp/ualpn-{id}.sock";
+        var pidFile  = $"/tmp/ualpn-{id}.pid";
+        var logFile  = $"/tmp/ualpn-{id}.log";
+
+        var process  = Wsl.StartDetached($"exec ualpn -v -b 127.0.0.1@{Port} -c 127.0.0.1@{Backend} -s {Quote(socket)} -p {Quote(pidFile)} > {Quote(logFile)} 2>&1", asRoot: false);
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+
+        while (!Shell($"grep -q 'frontend listening' {Quote(logFile)} && test -S {Quote(socket)}", TimeSpan.FromSeconds(15)).Success)
+        {
+
+            if (process.HasExited || DateTime.UtcNow > deadline)
+                throw new InvalidOperationException($"ualpn did not come up: {Shell($"cat {Quote(logFile)}", TimeSpan.FromSeconds(15)).StdOut}");
+
+            Thread.Sleep(100);
+
+        }
+
+        var hook     = Shell($"cat {ALPNHook}", TimeSpan.FromSeconds(15));
+
+        if (!hook.Success || hook.StdOut.Split("| ualpn)").Length != 3)
+            throw new InvalidOperationException($"{ALPNHook} does not ask ualpn twice, as \"| ualpn)\":\n{hook}");
+
+        var path     = Write("ualpn.sh", hook.StdOut.Replace("| ualpn)", $"| ualpn -s {Quote(socket)})"));
+        Shell($"chmod 0755 {Quote(path)}", TimeSpan.FromSeconds(15));
+
+        return (path, new Stop(() => {
+                                   Shell($"ualpn -s {Quote(socket)} -p {Quote(pidFile)} -t; rm -f {Quote(socket)} {Quote(pidFile)} {Quote(logFile)}", TimeSpan.FromSeconds(15));
+                                   try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+                                   process.Dispose();
+                               }));
+
+    }
+
+    private sealed class Stop(Action Action) : IDisposable
+    {
+        public void Dispose() => Action();
+    }
+
+    #endregion
+
     #region Certificate(Name) / Key(Name)
 
     /// <summary>The certificate - leaf and issuers - uacme keeps of the name, or null.</summary>

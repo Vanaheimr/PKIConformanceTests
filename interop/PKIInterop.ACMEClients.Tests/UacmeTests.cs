@@ -469,6 +469,39 @@ public class UacmeTests(String ServerName) : InteropFixture(ServerName)
     }
 
     /// <summary>
+    /// uacme with tls-alpn-01 alone, against the PKI told to offer it (T-S1):
+    /// ualpn, uacme's own TLS proxy, at the port the PKI asks at, told the
+    /// key authorization by Debian's ualpn.sh - a name, and an address by its
+    /// reverse name (RFC 8738, section 6).
+    /// </summary>
+    [TestCase(BenchNames.WWW)]
+    [TestCase("127.0.0.1")]
+    [Property("RFC", "8737 §3; 8738 §6")]
+    [Property("Level", "MUST")]
+    [Cell(InteropCells.TlsAlpn01)]
+    public async Task Uacme_Gets_A_Certificate_By_tls_alpn_01(String Name)
+    {
+
+        if (!IPAddress.TryParse(Name, out _))
+            TestEnvironment.RequireBenchNames();
+
+        var port            = FreeTcpPort();
+        var uacme           = await StartUacmeAsync(new ACMEServerOptions(Challenges: [ "tls-alpn-01" ], TLSALPN01Port: port));
+        var (hook, ualpn)   = uacme.StartUALPN(port, FreeTcpPort());
+
+        using (ualpn)
+        {
+
+            var account = New(uacme);
+            var result  = uacme.Run(DirectoryURL, $"-h {hook} -t EC -b 256 issue '{Name}'", WellKnownPath, TimeSpan.FromMinutes(4));
+
+            AssertIssued(uacme.Certificate(Name), [ Name ], "EC", 256, $"{account}\n{result}");
+
+        }
+
+    }
+
+    /// <summary>
     /// uacme with tls-alpn-01 alone - Debian's ualpn.sh as its hook, which
     /// declines every other challenge - against a server that offers none
     /// (T-S1): a clean failure, every challenge declined, none begun.

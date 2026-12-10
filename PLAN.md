@@ -798,7 +798,7 @@ owner-only test POSIX alone). Every client ToDo, T-C1 to T-C12, is done.*
 | EAB | kid and MAC as given, padding tolerated |
 | Manager | file layout and modes compared with what **certbot itself** writes (`live/`, `archive/`, `cert.pem`, `chain.pem`, `fullchain.pem`, `privkey.pem`) — the reference comes from a real certbot run against Pebble (§4.6) and is kept as a fixture |
 
-### 4.5 Interop A (`PKIInterop.ACMEClients.Tests`) — real clients → PKI ✅ 253
+### 4.5 Interop A (`PKIInterop.ACMEClients.Tests`) — real clients → PKI ✅ 261
 
 *Phase 4, 2026-11-27, natively in WSL: 122 tests - 111 of the matrix, the 6
 account tests of lego of phase 0, 5 of the bench itself - 116 green, 6 red,
@@ -856,12 +856,13 @@ principle 7) · ⬜ not built yet
 | Renewal of its own when the window of ARI is due (RFC 9773, §4.2) | — | ✅ | ✅ | — | ✅ | — | ✅ |
 | Revoke by account, reason, in the CRL / by certificate key | ✅ / ✅ | ✅ / ✅ | ✅ / — | ✅ / — | ✅ / — | ✅ / — (asks the key's account first: `accountDoesNotExist` ✅) | ✅ / ✅ |
 | tls-alpn-01 only → clean "no challenge for it" | — | — | ✅ | ✅ | ✅ | ✅ | ✅ (`ualpn.sh`) |
+| tls-alpn-01, the PKI told to offer it (T-S1): a name / an address | — | — | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — (no TLS server of its own) | ✅ / ✅ (`ualpn`) |
 | Refused: `rejectedIdentifier` / `externalAccountRequired` / wrong answer | ✅ / ✅ / ✅ | ✅ / ✅ / ✅ | ✅ / ✅ / ✅ | ✅ / ✅ / ✅ | ✅ / ✅ / ✅ | ✅ / ✅ (read from the directory) / ✅ | ✅ / ✅ / ✅ |
 
 **lego is a first-class peer**: it implements the most of the extensions the
 PKI has (IP identifiers, ARI, profiles, EAB, RFC 2136, key rollover) and
-tls-alpn-01, which the PKI does not — so it covers the most cells, positive
-and negative. uacme is the second: key rollover, revocation by the
+tls-alpn-01, which the PKI offers where it is told to (T-S1) — so it covers
+the most cells, positive and negative. uacme is the second: key rollover, revocation by the
 certificate's key, ARI's window.
 
 *Phase 7, 2026-11-28: three more columns, beside the seven above - Python's
@@ -945,7 +946,18 @@ its reason, and listed by the PKI's CRL (`openssl verify -crl_check`). What
 the client said - its output, certbot's `letsencrypt.log`, acme.sh's log,
 BIND's log - is the evidence of a red cell.
 
-### 4.6 Interop B (`PKIInterop.ACMEServers.Tests`) — Hermod → real servers ✅ 113
+*2026-12-10: tls-alpn-01 by the clients themselves, the PKI told to offer
+it alone (T-S1, `"challenges": ["tls-alpn-01"]`) and to ask at the port
+the client's TLS server listens at: lego (`--tls --tls.address`), acme.sh
+in both versions (`--alpn --tlsport`) and uacme with `ualpn`, its own TLS
+proxy, started as a user with a control socket of the test's and told the
+key authorization by a copy of Debian's `ualpn.sh` that asks that socket.
+A name and an address, by its reverse name (RFC 8738, section 6): 8 tests
+more, all green. certbot has no tls-alpn-01, dehydrated no TLS server of
+its own. The tests of "tls-alpn-01 alone: no challenge for it" stay, against
+the PKI as it is by default.*
+
+### 4.6 Interop B (`PKIInterop.ACMEServers.Tests`) — Hermod → real servers ✅ 125
 
 *Phase 5, 2026-11-27, natively in WSL: 108 tests - 97 of the
 matrix, 4 of the reference run of certbot, 7 of the bench itself - 105
@@ -974,6 +986,8 @@ the retry after badNonce with the nonce of its answer, POST-as-GET.
 | EAB: bound / without one Hermod says so and sends nothing / a wrong MAC refused | ✅ / ✅ / ✅ | ✅ / ✅ / ✅ | — / ✅ (`requireEAB`) / — (keys only Certificate Manager makes) | — |
 | http-01 by Hermod's responder: a name / 16 names | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ |
 | dns-01 by Hermod's responder, record taken away after | ✅ | ✅ | ✅ | ✅ |
+| tls-alpn-01 by Hermod's responder: a name / an address (RFC 8738, §6) | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ in "shortlived" (port 443 of the forwarder) |
+| tls-alpn-01 on the port of Hermod's own HTTPS server (Hermod #472) | ✅ | ✅ | ✅ | ✅ |
 | Wildcard by dns-01 and its base by http-01 | ✅ | ✅ | ✅ | ✅ |
 | IP identifiers v4 / v6 (RFC 8738) | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ in "shortlived" (v6 on a net the suite adds) |
 | Certificate keys P-256, P-384, RSA 2048, 4096 | ✅ | ✅ | ✅ | ✅ |
@@ -1025,6 +1039,16 @@ the two tests of what a server says to an unknown profile now build their
 client with `AllowUnadvertisedProfiles`, since Hermod refuses to ask for one
 by default.*
 
+*2026-12-10, at Hermod `69c1c849` (#472): tls-alpn-01 by Hermod's
+`TLSALPN01ChallengeResponder` against all four - Pebble's `tlsPort`,
+step-ca's `--acme-tls-port` with tls-alpn-01 the provisioner's one
+challenge, Boulder at port 443 of the forwarder, which now hands 443 on as
+it does 80. A name, an address (Boulder's in "shortlived", the forwarder's,
+as for http-01), and a name answered on the port of one of Hermod's own
+HTTPS servers, whose `TLSALPN01Responder` takes the handshakes of
+"acme-tls/1" and leaves every other to the server's certificate. 12 tests
+more, 125, all green at the first run.*
+
 *Phase 7, 2026-11-28: **Let's Encrypt's staging** itself, over the internet
 (`PKIInterop.PublicCAs.Tests`, category Online, opt-in, no CI): 4 tests, 4
 green, every exchange judged by RawACME as above. Hermod reads the
@@ -1036,7 +1060,7 @@ for it, with no contact. Orders are not built: they need a public name with
 a DNS API (§10), and a key change and a deactivated account need Hermod's
 client to have them first (T-C3, T-C2).*
 
-### 4.7 Baseline diagonal (`PKIInterop.Diagonal.Tests`) — Hermod ↔ PKI ✅ 55
+### 4.7 Baseline diagonal (`PKIInterop.Diagonal.Tests`) — Hermod ↔ PKI ✅ 59
 
 The existing scenarios of `PKITests/ACMETests` rerun here behind a recording
 proxy whose captures `RawACME` judges request by request. Neither side can then
@@ -1064,7 +1088,8 @@ sub-CA's key). The PKI is a column of matrix B, "PKI f5894b17":
 |---|---|
 | Directory read, as RawACME reads it / account new + ToS + contact / found by its key / none for a new key | ✅ / ✅ / ✅ / ✅ |
 | EAB: bound / without one Hermod says so and sends nothing / a wrong MAC `unauthorized` / **a key opens one account, of eight at once** | ✅ / ✅ / ✅ / ✅ |
-| http-01: a name / 16 names | ✅ / — (not written yet; since T-S5 the PKI resolves the sixteen names of the bench through its DNSClient) |
+| http-01: a name / 16 names | ✅ / ✅ |
+| tls-alpn-01 alone, the PKI told to offer it (T-S1): a name / an address / on the port of Hermod's HTTPS server | ✅ / ✅ / ✅ |
 | dns-01, the record taken away after / wildcard **and its base by dns-01** | ✅ / ✅ |
 | IP identifiers v4 / v6; certificate keys P-256, P-384, RSA 2048, 4096 | ✅ / ✅; ✅ 4 |
 | A valid authorization reused; **refused: rejectedIdentifier; a challenge not answered: the order invalid** | ✅; ✅; ✅ |
@@ -1080,6 +1105,15 @@ asked them yet. The bench of the diagonal (`BenchDiagonalTests`, 23 tests):
 it, and each of 20 spoiled answers where it is; `RawCRL` reads CRLs of .NET's
 `CertificateRevocationListBuilder`, of EC and RSA, and refuses a signature
 spoiled or of another key.
+
+*2026-12-10, at Hermod `69c1c849`: 4 tests more, 59 - sixteen names by
+http-01 (the PKI resolves them through its DNSClient since T-S5), and
+tls-alpn-01, the PKI told to offer it alone: a name, an address, and a name
+on the port of Hermod's own HTTPS server (Hermod #472). They found a gap of
+T-S1 in the PKI: with tls-alpn-01 offered alone, newOrder refused a name
+("cannot be proven here") and an address (only http-01 named as its
+proof) - the PKI's own tests had offered it beside http-01. Fixed in PKI
+`89c3df4` the same day; its test now offers tls-alpn-01 alone.*
 
 What the PKI's ACMETests test of the PKI alone stays there: the settings and
 the administrator's API, requests no client sends (a nonce never handed out,

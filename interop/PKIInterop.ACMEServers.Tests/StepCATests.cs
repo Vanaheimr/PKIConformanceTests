@@ -149,6 +149,40 @@ public sealed class StepCATests : ServerFixture
 
     }
 
+    /// <summary>
+    /// tls-alpn-01 alone (RFC 8737), by Hermod's responder on a listener of
+    /// its own at the port the server asks at - a name, and an address by its
+    /// reverse name (RFC 8738, section 6).
+    /// </summary>
+    [TestCase(Name)]
+    [TestCase("127.0.0.1")]
+    [Property("RFC", "8737 §3; 8738 §6"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodTlsAlpn01)]
+    public async Task A_Name_And_An_Address_By_tls_alpn_01(String Identifier)
+    {
+
+        StartStepCA(new StepCAOptions { Challenges = [ "tls-alpn-01" ], TLSALPN01Port = TLSALPN01Port });
+
+        await ObtainByTLSALPN01Async(Identifier);
+
+    }
+
+    /// <summary>
+    /// tls-alpn-01 answered on the port of one of Hermod's own HTTPS servers
+    /// (Hermod #472): a handshake of "acme-tls/1" goes to the responder the
+    /// server was given.
+    /// </summary>
+    [Test, Property("RFC", "8737 §3"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodTlsAlpn01Server)]
+    public async Task A_Name_By_tls_alpn_01_On_The_Port_Of_Hermods_HTTPS_Server()
+    {
+
+        StartStepCA(new StepCAOptions { Challenges = [ "tls-alpn-01" ], TLSALPN01Port = TLSALPN01Port });
+
+        await ObtainByTLSALPN01OnHTTPSServerAsync(Name);
+
+    }
+
     [Test, Property("RFC", "8555 §7.4"), Property("Level", "MUST")]
     [Cell(InteropCells.HermodHttp01Sixteen)]
     public async Task Sixteen_Names_By_http01()

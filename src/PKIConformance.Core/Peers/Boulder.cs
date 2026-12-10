@@ -57,15 +57,16 @@ public sealed class Boulder : IDisposable
                                                      - subnet: {{PublicNetV6}}::/64
                                              """;
 
-    /// <summary>The forwarder: port 80 to a host and port, connection by connection, both ways.</summary>
+    /// <summary>The forwarder: port 80 - and 443, where a second port is given - to a host and port, connection by connection, both ways.</summary>
     private const String ForwarderCode = """
                                          import socket, sys, threading
-                                         target = (sys.argv[1], int(sys.argv[2]))
-                                         server = socket.socket(socket.AF_INET6)
-                                         server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                                         server.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
-                                         server.bind(("::", 80))
-                                         server.listen(64)
+                                         def listening(port):
+                                             server = socket.socket(socket.AF_INET6)
+                                             server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                                             server.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+                                             server.bind(("::", port))
+                                             server.listen(64)
+                                             return server
                                          def pipe(source, sink):
                                              try:
                                                  while True:
@@ -80,18 +81,24 @@ public sealed class Boulder : IDisposable
                                                      sink.shutdown(socket.SHUT_WR)
                                                  except OSError:
                                                      pass
-                                         print("forwarding port 80 to %s:%d" % target, flush=True)
-                                         while True:
-                                             client, _ = server.accept()
-                                             try:
-                                                 upstream = socket.create_connection(target, timeout=10)
-                                                 upstream.settimeout(None)
-                                             except OSError as e:
-                                                 print("no connection to the target: %s" % e, flush=True)
-                                                 client.close()
-                                                 continue
-                                             threading.Thread(target=pipe, args=(client, upstream), daemon=True).start()
-                                             threading.Thread(target=pipe, args=(upstream, client), daemon=True).start()
+                                         def forward(port, target):
+                                             server = listening(port)
+                                             print("forwarding port %d to %s:%d" % (port, target[0], target[1]), flush=True)
+                                             while True:
+                                                 client, _ = server.accept()
+                                                 try:
+                                                     upstream = socket.create_connection(target, timeout=10)
+                                                     upstream.settimeout(None)
+                                                 except OSError as e:
+                                                     print("no connection to the target: %s" % e, flush=True)
+                                                     client.close()
+                                                     continue
+                                                 threading.Thread(target=pipe, args=(client, upstream), daemon=True).start()
+                                                 threading.Thread(target=pipe, args=(upstream, client), daemon=True).start()
+                                         # Port 80 for http-01; and 443, where tls-alpn-01 is asked (RFC 8737, section 3).
+                                         if len(sys.argv) > 3:
+                                             threading.Thread(target=forward, args=(443, (sys.argv[1], int(sys.argv[3]))), daemon=True).start()
+                                         forward(80, (sys.argv[1], int(sys.argv[2])))
                                          """;
 
     /// <summary>Where Boulder's challtestsrv is, on its internal network.</summary>
@@ -236,18 +243,20 @@ public sealed class Boulder : IDisposable
 
     /// <summary>
     /// Boulder as the server of one test: the forwarder of port 80 pointed at
-    /// Hermod's responder on the host, at the given port - and taken away
-    /// again with the test.
+    /// Hermod's responder on the host, at the given port - and of port 443,
+    /// where tls-alpn-01 is asked, at the other, where it is given - and
+    /// taken away again with the test.
     /// </summary>
-    public IACMEServerPeer ForTest(UInt16 HTTP01Port)
-        => new Session(this, HTTP01Port);
+    public IACMEServerPeer ForTest(UInt16   HTTP01Port,
+                                   UInt16?  TLSALPN01Port = null)
+        => new Session(this, HTTP01Port, TLSALPN01Port);
 
     private sealed class Session : IACMEServerPeer
     {
 
         private readonly Boulder boulder;
 
-        public Session(Boulder Boulder, UInt16 HTTP01Port)
+        public Session(Boulder Boulder, UInt16 HTTP01Port, UInt16? TLSALPN01Port)
         {
 
             boulder = Boulder;
@@ -261,7 +270,7 @@ public sealed class Boulder : IDisposable
             var network = $"{Project}_publicnet";
             var image   = $"letsencrypt/boulder-tools:{Pins.Get("BOULDER_TOOLS_TAG")}";
             var started = Docker($"run -d --name {Project}-forwarder --network {network} --ip {boulder.ForwarderIP} --ip6 {boulder.ForwarderIPv6} " +
-                                 $"-v {Peer.Quote(Wsl.ToWslPath(script))}:/forward.py:ro {image} python3 -u /forward.py {HostIP} {HTTP01Port}");
+                                 $"-v {Peer.Quote(Wsl.ToWslPath(script))}:/forward.py:ro {image} python3 -u /forward.py {HostIP} {HTTP01Port}{(TLSALPN01Port is UInt16 alpnPort ? $" {alpnPort}" : "")}");
 
             if (!started.Success)
                 throw new InvalidOperationException($"The forwarder of port 80 did not start: {started}");

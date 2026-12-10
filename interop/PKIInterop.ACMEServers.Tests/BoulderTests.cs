@@ -77,7 +77,7 @@ public sealed class BoulderTests : ServerFixture
 
     [SetUp]
     public void UseBoulder()
-        => Use(boulder!.ForTest(HTTP01Port));
+        => Use(boulder!.ForTest(HTTP01Port, TLSALPN01Port));
 
     /// <summary>A name of its own for a test: Boulder counts certificates by name.</summary>
     private static String RandomName()
@@ -147,6 +147,41 @@ public sealed class BoulderTests : ServerFixture
         Assert.That(HTTP01.Open, Is.Zero, "the answers taken away again");
 
         AssertWire();
+
+    }
+
+    /// <summary>
+    /// tls-alpn-01 alone (RFC 8737), by Hermod's responder on a listener of
+    /// its own at the port the server asks at - a name, and an address by its
+    /// reverse name (RFC 8738, section 6). Boulder asks at port 443 of the forwarder, which
+    /// hands it on to the responder; an address in the "shortlived" profile,
+    /// the forwarder's, as for http-01.
+    /// </summary>
+    [TestCase("a name")]
+    [TestCase("an address")]
+    [Property("RFC", "8737 §3; 8738 §6"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodTlsAlpn01)]
+    public async Task A_Name_And_An_Address_By_tls_alpn_01(String Which)
+    {
+
+        if (Which == "a name")
+            await ObtainByTLSALPN01Async(RandomName());
+        else
+            await ObtainByTLSALPN01Async(boulder!.ForwarderIP, Profile: "shortlived");
+
+    }
+
+    /// <summary>
+    /// tls-alpn-01 answered on the port of one of Hermod's own HTTPS servers
+    /// (Hermod #472): a handshake of "acme-tls/1" goes to the responder the
+    /// server was given.
+    /// </summary>
+    [Test, Property("RFC", "8737 §3"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodTlsAlpn01Server)]
+    public async Task A_Name_By_tls_alpn_01_On_The_Port_Of_Hermods_HTTPS_Server()
+    {
+
+        await ObtainByTLSALPN01OnHTTPSServerAsync(RandomName());
 
     }
 

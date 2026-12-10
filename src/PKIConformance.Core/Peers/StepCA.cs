@@ -14,6 +14,9 @@ public sealed record StepCAOptions
     /// <summary>The challenges its ACME provisioner offers.</summary>
     public IReadOnlyList<String>  Challenges   { get; init; } = [ "http-01", "dns-01" ];
 
+    /// <summary>The port it asks tls-alpn-01 at (--acme-tls-port); 443 where null.</summary>
+    public UInt16?                TLSALPN01Port { get; init; }
+
     /// <summary>The lifetime of what it issues.</summary>
     public TimeSpan               Validity     { get; init; } = TimeSpan.FromHours(24);
 
@@ -162,6 +165,7 @@ public sealed class StepCA : Peer, IACMEServerPeer
         Write("ca.json", config.ToJsonString(new () { WriteIndented = true }));
 
         process = Wsl.StartDetached($"cd {Quote(WslDirectory)} && exec env STEPPATH={Quote(WslDirectory)} step-ca --insecure --acme-http-port {HTTP01Port} " +
+                                    (Options.TLSALPN01Port is UInt16 alpnPort ? $"--acme-tls-port {alpnPort} " : "") +
                                     $"--resolver {DNS.DNSAddress} {Quote(WslPathOf("ca.json"))} < /dev/null > {Quote(WslPathOf("step-ca.log"))} 2>&1",
                                     asRoot: false);
 
