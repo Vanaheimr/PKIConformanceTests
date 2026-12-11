@@ -149,6 +149,86 @@ public static class OpenSSL
     }
 
 
+    #region OCSPRequest(IssuerPEM, LeafPEM) / OCSPStatus(Response, RootPEM, IssuerPEM, LeafPEM)
+
+    /// <summary>
+    /// A request of the status of a leaf as <c>openssl ocsp</c> makes it (RFC
+    /// 6960, section 4.1): the CertID of the leaf by its issuer, without a
+    /// nonce - DER, for the suite to send.
+    /// </summary>
+    /// <param name="IssuerPEM">The certificate of the CA that issued the leaf.</param>
+    /// <param name="LeafPEM">The leaf.</param>
+    public static Byte[] OCSPRequest(String  IssuerPEM,
+                                     String  LeafPEM)
+    {
+
+        var directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"pkiconformance-openssl-{Guid.NewGuid():N}")).FullName;
+
+        try
+        {
+
+            File.WriteAllText(Path.Combine(directory, "issuer.pem"), IssuerPEM);
+            File.WriteAllText(Path.Combine(directory, "leaf.pem"),   LeafPEM);
+
+            var wsl    = Wsl.ToWslPath(directory);
+            var result = Wsl.Run($"openssl ocsp -issuer '{wsl}/issuer.pem' -cert '{wsl}/leaf.pem' -no_nonce -reqout '{wsl}/request.der' 2>&1", TimeSpan.FromSeconds(15));
+            var file   = Path.Combine(directory, "request.der");
+
+            return File.Exists(file)
+                       ? File.ReadAllBytes(file)
+                       : throw new InvalidOperationException($"openssl made no OCSP request: {result}");
+
+        }
+        finally
+        {
+            try { Directory.Delete(directory, recursive: true); } catch (IOException) { }
+        }
+
+    }
+
+    /// <summary>
+    /// An OCSP response as <c>openssl ocsp</c> judges it: whether its
+    /// signature holds by a responder that chains to the root ("Response
+    /// verify OK"), and the status of the leaf in it - "leaf.pem: good",
+    /// "leaf.pem: revoked" and its "Reason:" (RFC 6960, section 4.2).
+    /// </summary>
+    /// <param name="Response">The response, DER.</param>
+    /// <param name="RootPEM">The root the responder is to chain to.</param>
+    /// <param name="IssuerPEM">The certificate of the CA that issued the leaf.</param>
+    /// <param name="LeafPEM">The leaf.</param>
+    public static Wsl.Result OCSPStatus(Byte[]  Response,
+                                        String  RootPEM,
+                                        String  IssuerPEM,
+                                        String  LeafPEM)
+    {
+
+        var directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"pkiconformance-openssl-{Guid.NewGuid():N}")).FullName;
+
+        try
+        {
+
+            File.WriteAllBytes(Path.Combine(directory, "response.der"), Response);
+            File.WriteAllText (Path.Combine(directory, "root.pem"),     RootPEM);
+            File.WriteAllText (Path.Combine(directory, "issuer.pem"),   IssuerPEM);
+            File.WriteAllText (Path.Combine(directory, "leaf.pem"),     LeafPEM);
+
+            var wsl = Wsl.ToWslPath(directory);
+
+            return Wsl.Run($"openssl ocsp -respin '{wsl}/response.der' -issuer '{wsl}/issuer.pem' -cert '{wsl}/leaf.pem' " +
+                           $"-CAfile '{wsl}/root.pem' -verify_other '{wsl}/issuer.pem' -no_nonce 2>&1",
+                           TimeSpan.FromSeconds(15));
+
+        }
+        finally
+        {
+            try { Directory.Delete(directory, recursive: true); } catch (IOException) { }
+        }
+
+    }
+
+    #endregion
+
+
     #region Native: the host's own openssl, for the Windows leg
 
     /// <summary>

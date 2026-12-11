@@ -489,7 +489,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 360
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 363
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -602,6 +602,19 @@ the count, the problem `rateLimited`, status 429, with a `Retry-After` of the
 seconds until the oldest counted leaves the window, one at least; each
 account alone. The tracker is a test now: 362 of 362, 360 green and 2
 skipped. No tracker of a ToDo is left.*
+
+*2026-12-11: the revocation as a relying party sees it (§7.6; RFC 5280,
+sections 4.2.1.13, 4.2.2.1 and 5.3.1; RFC 6960), the last of the cases not
+covered. The bench starts the PKI with an address of its own
+(`ACMEServerOptions.RevocationAddresses`), which what it signs names as its
+CRL distribution point and OCSP responder. `RevocationStatusTests`, 3: a
+certificate revoked as keyCompromise is in the CRL it names, fetched there
+and read by `RawCRL`, for that reason, and was not before; one revoked
+without a reason is in it as unspecified - no reasonCode, or 0 (SHOULD); and
+on the WSL leg, one revoked by its own key as superseded is "revoked" by the
+OCSP responder it names, for that reason, in a response openssl verifies to
+the root - "good" before - and `openssl verify -crl_check` with the CRL it
+names refuses it. 365: 363 green and 2 skipped.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 

@@ -20,6 +20,7 @@ namespace PKIConformance.Core.Servers;
 /// <param name="CAAIdentities">The domains CAA records name it by, as its directory's meta data says (RFC 8555, section 7.1.1; RFC 8659) - T-S2.</param>
 /// <param name="NewOrdersPerAccount">How many new orders an account may place within a window, before they are refused as rateLimited (T-S4); no limit where null.</param>
 /// <param name="AlternateChain">Whether what it signs has a second chain as well, to a second root, which it offers as "alternate" (RFC 8555, section 7.4.2; T-S3).</param>
+/// <param name="RevocationAddresses">Whether what it signs names where a relying party asks whether it still holds - a CRL distribution point and an OCSP responder (RFC 5280, sections 4.2.1.13 and 4.2.2.1), at the server's own address.</param>
 public sealed record ACMEServerOptions(Boolean                               ReachableFromWsl         = false,
                                        Boolean                               ExternalAccountRequired  = false,
                                        IReadOnlyList<String>?                AllowedNames             = null,
@@ -34,7 +35,8 @@ public sealed record ACMEServerOptions(Boolean                               Rea
                                        UInt16?                               TLSALPN01Port            = null,
                                        IReadOnlyList<String>?                CAAIdentities            = null,
                                        RateLimit?                            NewOrdersPerAccount      = null,
-                                       Boolean                               AlternateChain           = false);
+                                       Boolean                               AlternateChain           = false,
+                                       Boolean                               RevocationAddresses      = false);
 
 /// <summary>
 /// A rate limit: so many requests within a window.

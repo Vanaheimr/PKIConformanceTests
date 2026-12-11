@@ -181,6 +181,13 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
             if (!pki.TrySetACME(acme!, out error))
                 throw new InvalidOperationException($"The PKI took no ACME settings: {error}");
 
+            // Where a relying party asks whether a certificate still holds: the
+            // PKI's own address, which what it signs from now on names as where
+            // its CRL and its OCSP responder are.
+            if (Options.RevocationAddresses &&
+                !pki.TrySetPublicURL($"https://127.0.0.1:{pki.HTTPPort.ToUInt16()}", out error))
+                throw new InvalidOperationException($"The PKI took no address of its own: {error}");
+
             return new PKIACMEServer(directory,
                                      Make,
                                      pki,

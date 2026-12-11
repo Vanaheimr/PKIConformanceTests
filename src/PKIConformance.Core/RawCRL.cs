@@ -146,6 +146,58 @@ public sealed class RawCRL
 
     #endregion
 
+    #region DistributionPointsOf(Certificate)
+
+    /// <summary>
+    /// The addresses of the CRL distribution points a certificate names (RFC
+    /// 5280, section 4.2.1.13): each uniformResourceIdentifier of the
+    /// fullName of a distribution point - none where it has no such
+    /// extension.
+    /// </summary>
+    public static IReadOnlyList<String> DistributionPointsOf(X509Certificate2 Certificate)
+    {
+
+        var extension = Certificate.Extensions["2.5.29.31"];
+
+        if (extension is null)
+            return [];
+
+        var addresses = new List<String>();
+        var points    = new AsnReader(extension.RawData, AsnEncodingRules.DER).ReadSequence();
+
+        while (points.HasData)
+        {
+
+            var point = points.ReadSequence();
+
+            // distributionPoint [0] DistributionPointName: fullName [0] GeneralNames.
+            if (!point.HasData || !point.PeekTag().HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 0)))
+                continue;
+
+            var name = point.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 0));
+
+            if (!name.HasData || !name.PeekTag().HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 0)))
+                continue;
+
+            var fullName = name.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 0));
+
+            while (fullName.HasData)
+            {
+                // uniformResourceIdentifier [6] IA5String.
+                if (fullName.PeekTag().HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 6)))
+                    addresses.Add(fullName.ReadCharacterString(UniversalTagNumber.IA5String, new Asn1Tag(TagClass.ContextSpecific, 6)));
+                else
+                    fullName.ReadEncodedValue();
+            }
+
+        }
+
+        return addresses;
+
+    }
+
+    #endregion
+
     #region SignedBy(Issuer)
 
     /// <summary>
