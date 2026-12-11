@@ -4,7 +4,8 @@ namespace PKIConformance.Core.RawACME;
 
 /// <summary>
 /// A private key of the raw codec, and the JWS algorithm it signs with
-/// (RFC 7518, section 3): ES256, ES384, ES512, RS256 or PS256.
+/// (RFC 7518, section 3): ES256, ES384, ES512, RS256 or PS256 - or EdDSA of
+/// Ed25519 (RFC 8037, section 3.1), of a <see cref="RawEd25519Key"/>.
 /// </summary>
 /// <remarks>
 /// The signatures are .NET's, as they come; what the raw codec adds is how
@@ -50,6 +51,7 @@ public sealed class RawKey : IDisposable
         var fits = (Key, Algorithm) switch {
                        (ECDsa,                            "ES256" or "ES384" or "ES512")  => true,
                        (System.Security.Cryptography.RSA, "RS256" or "PS256")             => true,
+                       (RawEd25519Key,                    "EdDSA")                        => true,
                        _                                                                   => false
                    };
 
@@ -65,7 +67,8 @@ public sealed class RawKey : IDisposable
 
     /// <summary>
     /// A new key for the algorithm: ES256 on P-256, ES384 on P-384, ES512 on
-    /// P-521 (RFC 7518, section 3.4), RS256 and PS256 on RSA of the given size.
+    /// P-521 (RFC 7518, section 3.4), RS256 and PS256 on RSA of the given size,
+    /// EdDSA on Ed25519 (RFC 8037, section 3.1).
     /// </summary>
     public static RawKey Generate(String  Algorithm,
                                   Int32   RSABits = 2048)
@@ -75,6 +78,7 @@ public sealed class RawKey : IDisposable
                "ES384"            => new (ECDsa.Create(ECCurve.NamedCurves.nistP384), Algorithm),
                "ES512"            => new (ECDsa.Create(ECCurve.NamedCurves.nistP521), Algorithm),
                "RS256" or "PS256" => new (System.Security.Cryptography.RSA.Create(RSABits), Algorithm),
+               "EdDSA"            => new (RawEd25519Key.Generate(), Algorithm),
                _                  => throw new ArgumentException($"'{Algorithm}' is no algorithm of the raw codec.", nameof(Algorithm))
            };
 
@@ -95,6 +99,7 @@ public sealed class RawKey : IDisposable
                (ECDsa ec, "ES512")                           => ec. SignData(Data, HashAlgorithmName.SHA512, ECDSAFormat),
                (System.Security.Cryptography.RSA rsa, "RS256") => rsa.SignData(Data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1),
                (System.Security.Cryptography.RSA rsa, "PS256") => rsa.SignData(Data, HashAlgorithmName.SHA256, RSASignaturePadding.Pss),
+               (RawEd25519Key ed, "EdDSA")                   => ed. Sign(Data),
                _                                             => throw new InvalidOperationException()
            };
 
@@ -140,6 +145,9 @@ public sealed class RawKey : IDisposable
 
             case (System.Security.Cryptography.RSA rsa, "PS256"):
                 return rsa.VerifyData(Data, Signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+
+            case (RawEd25519Key ed, "EdDSA"):
+                return JWK.Crv == "Ed25519" && ed.Verify(Data, Signature);
 
             default:
                 return false;

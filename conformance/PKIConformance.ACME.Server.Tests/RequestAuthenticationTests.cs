@@ -351,7 +351,7 @@ public class RequestAuthenticationTests(String ServerName) : ACMEServerFixture(S
 
         using (Assert.EnterMultipleScope())
         {
-            foreach (var algorithm in algorithms.Where(algorithm => algorithm is "ES256" or "ES384" or "ES512" or "RS256" or "PS256"))
+            foreach (var algorithm in algorithms.Where(algorithm => algorithm is "ES256" or "ES384" or "ES512" or "RS256" or "PS256" or "EdDSA"))
             {
                 using var key = RawKey.Generate(algorithm);
                 var (account, answer) = await Client.NewAccountAsync(key);

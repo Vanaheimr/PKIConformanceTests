@@ -99,6 +99,43 @@ public class JWSTests
 
     }
 
+    /// <summary>
+    /// RFC 8037, Appendix A.4: EdDSA is deterministic (RFC 8032, section
+    /// 5.1.6), so the reference signs the example into exactly the signature
+    /// printed there.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8037 App. A.4")]
+    public void RawACME_Signs_The_EdDSA_Example_Of_RFC_8037_Appendix_A_4_Exactly()
+    {
+
+        using var key = RFCVectors.RFC8037_Key();
+        var signature = RawBase64Url.Encode(key.Sign(System.Text.Encoding.ASCII.GetBytes($"{RFCVectors.RFC8037_Protected}.{RFCVectors.RFC8037_Payload}")));
+
+        Assert.That(signature, Is.EqualTo(RFCVectors.RFC8037_Signature));
+
+    }
+
+    /// <summary>
+    /// RFC 8037, Appendix A.5: the example verifies by the public JWK - and not
+    /// of another payload, nor by an algorithm the key is not of.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8037 App. A.5")]
+    public void RawACME_Verifies_The_EdDSA_Example_Of_RFC_8037_Appendix_A_5()
+    {
+
+        var jws = new RawJWS(RFCVectors.RFC8037_Protected, RFCVectors.RFC8037_Payload, RFCVectors.RFC8037_Signature);
+        var jwk = RawJWK.Parse(RFCVectors.RFC8037_JWK);
+
+        Assert.Multiple(() => {
+            Assert.That(jws.VerifiedBy(jwk),                                                                          Is.True);
+            Assert.That(new RawJWS(RFCVectors.RFC8037_Protected, "e30", RFCVectors.RFC8037_Signature).VerifiedBy(jwk), Is.False, "another payload");
+            Assert.That(jws.VerifiedBy(jwk, "ES256"),                                                                 Is.False, "ES256 is not Ed25519");
+        });
+
+    }
+
     #endregion
 
     #region Hermod

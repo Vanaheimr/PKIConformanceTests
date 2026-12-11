@@ -24,8 +24,8 @@ suite's own, RFC vectors, openssl, and the peers.
   sweep of the PKI's ACME code, survivor by survivor
 
 **State (2026-12-11, PKI `89c3df4`, Hermod `3b0bf437`):** phases 0 to 7
-done, and the diagonal of §4.7. Natively in WSL 1087 ✅ · 0 ❌ · 2 skipped
-of 1089 (87 codec, 365 server, 61 validation, 173 client, 214 interop of six
+done, and the diagonal of §4.7. Natively in WSL 1091 ✅ · 3 ❌ · 2 skipped
+of 1096 (90 codec, 369 server, 61 validation, 173 client, 214 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
 and 129 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
@@ -35,8 +35,9 @@ Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI, and the diagonal's
 60 ✅ of 60; and, opt-in, 4 ✅ of
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
-450 ✅ of 450 interop tests, tls-alpn-01 among them both ways. **No finding is open, and no test is red**:
-the ToDos with trackers are all done.
+450 ✅ of 450 interop tests, tls-alpn-01 among them both ways. **No finding is open, and no test is red**
+but the three trackers of the one ToDo left with trackers, T-S9 (EdDSA
+account keys, a SHOULD the PKI does not implement yet).
 **All 38 findings are closed**, on 2026-12-05 and 2026-12-06
 ([FINDINGS.md](FINDINGS.md)):
 - V-1, dns-01 that never validated, by PKI `e18938d`. It is now green for

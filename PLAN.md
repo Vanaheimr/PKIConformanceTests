@@ -425,7 +425,7 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-S6 | server | http-01 redirect policy: http/https on ports 80/443 only, as Let's Encrypt (an interpretation, RFC 8555 does not settle it) - ✅ PKI `8a0298b` | §8.3, §10.2 |
 | T-S7 | server | `subproblems` for errors of several identifiers - ✅ PKI `8a0298b` | §6.7.1 |
 | T-S8 | server | Move into Hermod | §0.2 |
-| T-S9 | server | EdDSA (Ed25519) account keys - *"SHOULD implement"*; no tracker yet, as .NET has no Ed25519 to sign one with | §6.2 |
+| T-S9 | server | EdDSA (Ed25519) account keys - *"SHOULD implement"*; trackers in `EdDSATests`, the suite signing by BouncyCastle (§4.1) | §6.2 |
 
 ---
 
@@ -461,7 +461,7 @@ compose stack, and a mutation sweep that grades the suite itself.
 
 ## 4. Coverage matrix
 
-### 4.1 Codec (`PKIConformance.ACME.Codec.Tests`) ✅ 87
+### 4.1 Codec (`PKIConformance.ACME.Codec.Tests`) ✅ 90
 
 *Phase 1, 2026-11-26: 87 of 87 natively in WSL; on Windows 86 and one skip
 (the example certificate of RFC 9773 is valid from 0001-01-01, which the
@@ -478,10 +478,19 @@ an even e would be taken), and whether `ECDsa.Create` refuses a point off
 the curve on Linux as it does on Windows is a question for both legs - it is
 the other way round: Linux refuses it, Windows does not (S-3).
 
+*2026-12-11: EdDSA of Ed25519 in the raw codec (RFC 8037), for the
+trackers of T-S9: `RawEd25519Key`, PureEdDSA by BouncyCastle, which Hermod
+and Styx bring along - .NET has no Ed25519 - and the JWK of the type "OKP"
+in `RawJWK`. 3 tests against Appendix A: the public key of the private one
+(A.2), the thumbprint of "crv", "kty" and "x" (A.3), the signature of the
+example signed into exactly the one printed (A.4, deterministic) and
+verified (A.5). 90 natively in WSL; on Windows 89 and the one skip.*
+
 | RFC | Topic | Focus |
 |---|---|---|
 | 7515 App. A.3/A.4, 7518 | JWS ES256/ES384/ES512, RS256, PS256 | Signature encoding (raw r‖s, not DER), base64url without padding |
 | 7638 §3.1 | JWK thumbprint | Example vector; member order and no whitespace; EC coordinates left-padded to the curve size |
+| 8037 App. A | EdDSA (Ed25519) | The OKP JWK and its thumbprint; the example signed exactly and verified |
 | 8555 §8.1 | Key authorization | `token "." thumbprint` |
 | 8555 §8.4 | dns-01 digest | base64url(SHA-256(key authorization)) |
 | 8555 §7.3.4 | EAB | HS256 over the outer `jwk`, `url` = new-account URL, MAC key with and without padding |
@@ -489,7 +498,7 @@ the other way round: Linux refuses it, Windows does not (S-3).
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 363
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 364
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -615,6 +624,18 @@ on the WSL leg, one revoked by its own key as superseded is "revoked" by the
 OCSP responder it names, for that reason, in a response openssl verifies to
 the root - "good" before - and `openssl verify -crl_check` with the CRL it
 names refuses it. 365: 363 green and 2 skipped.*
+
+*2026-12-11: trackers of T-S9, tagged `ToDo` - account keys of Ed25519,
+signed by the suite's `RawEd25519Key` (§4.1). `EdDSATests`, 4 (§6.2,
+SHOULD): "EdDSA" is among the algorithms the server names; a key of
+Ed25519 opens an account; its account places an order by its "kid"; and,
+not a tracker, a signature of Ed25519 that does not hold opens no account
+(MUST), green whether the server implements EdDSA or not. The PKI refuses
+the algorithm as RFC 8555 has it for one it does not implement:
+badSignatureAlgorithm, with its "algorithms" - so the three trackers are
+red, and nothing else. `Every_Algorithm_It_Names_Opens_An_Account` tries
+EdDSA too, once the server names it. 369: 364 green, the 3 red ones the
+trackers, 2 skipped.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 

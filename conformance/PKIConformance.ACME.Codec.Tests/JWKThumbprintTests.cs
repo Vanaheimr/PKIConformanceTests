@@ -51,6 +51,28 @@ public class JWKThumbprintTests
 
     }
 
+    /// <summary>
+    /// RFC 8037, Appendices A.2 and A.3: the public JWK of the example key of
+    /// Ed25519, made from its private key, and its thumbprint - of "crv",
+    /// "kty" and "x" (section 2).
+    /// </summary>
+    [Test]
+    [Property("RFC", "8037 App. A.3")]
+    public void RawACME_Computes_The_Thumbprint_Of_RFC_8037_Appendix_A_3()
+    {
+
+        using var key = RFCVectors.RFC8037_Key();
+        var jwk       = RawJWK.Parse(RFCVectors.RFC8037_JWK);
+
+        Assert.Multiple(() => {
+            Assert.That(key.JWK.X,      Is.EqualTo(RFCVectors.RFC8037_X), "the public key of the private one (A.2)");
+            Assert.That(jwk.Canonical,  Is.EqualTo($$"""{"crv":"Ed25519","kty":"OKP","x":"{{RFCVectors.RFC8037_X}}"}"""));
+            Assert.That(jwk.Thumbprint, Is.EqualTo(RFCVectors.RFC8037_Thumbprint));
+            Assert.That(key.JWK.Thumbprint, Is.EqualTo(RFCVectors.RFC8037_Thumbprint));
+        });
+
+    }
+
     [TestCase("ES256", 32)]
     [TestCase("ES384", 48)]
     [TestCase("ES512", 66)]

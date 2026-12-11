@@ -155,6 +155,39 @@ public static class RFCVectors
 
     #endregion
 
+    #region RFC 8037, Appendix A - Ed25519
+
+    /// <summary>RFC 8037, Appendix A.1: "d" of the example key.</summary>
+    public const String RFC8037_D          = "nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A";
+
+    /// <summary>RFC 8037, Appendices A.1 and A.2: "x", the public key.</summary>
+    public const String RFC8037_X          = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo";
+
+    /// <summary>RFC 8037, Appendix A.2: the public JWK as printed.</summary>
+    public static String RFC8037_JWK
+        => $$"""{"kty":"OKP","crv":"Ed25519","x":"{{RFC8037_X}}"}""";
+
+    /// <summary>RFC 8037, Appendix A.3: its SHA-256 thumbprint.</summary>
+    public const String RFC8037_Thumbprint = "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k";
+
+    /// <summary>RFC 8037, Appendix A.4: BASE64URL(UTF8({"alg":"EdDSA"})).</summary>
+    public const String RFC8037_Protected  = "eyJhbGciOiJFZERTQSJ9";
+
+    /// <summary>RFC 8037, Appendix A.4: BASE64URL("Example of Ed25519 signing").</summary>
+    public const String RFC8037_Payload    = "RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc";
+
+    /// <summary>RFC 8037, Appendix A.4: the signature. EdDSA is deterministic (RFC 8032, section 5.1.6): a signer comes to exactly this.</summary>
+    public const String RFC8037_Signature  = "hgyY0il_MGCjP0JzlnLWG1PPOt7-09PGcvMg3AIbQR6dWbhijcNR4ki4iylG" +
+                                             "jg5BhVsPt9g7sVvpAr_MuM0KAg";
+
+    /// <summary>
+    /// The Ed25519 key of Appendix A.1, private, as a key of the raw codec.
+    /// </summary>
+    public static RawKey RFC8037_Key()
+        => new (RawEd25519Key.FromPrivateKey(RawBase64Url.Decode(RFC8037_D)), "EdDSA");
+
+    #endregion
+
     #region RFC 9773, section 4.1 and Appendix A - the ARI identifier of a certificate
 
     /// <summary>RFC 9773, Appendix A: the example certificate.</summary>
