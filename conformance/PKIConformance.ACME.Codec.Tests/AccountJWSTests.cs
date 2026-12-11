@@ -6,8 +6,8 @@ using NUnit.Framework;
 
 using PKIConformance.Core.RawACME;
 
-using PKIJWS     = cloud.charging.open.PKI.Enrollment.ACMEJWS;
-using PKIProblem = cloud.charging.open.PKI.Enrollment.ACMEProblem;
+using PKIJWS     = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEJWS;
+using PKIProblem = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEProblem;
 
 namespace PKIConformance.ACME.Codec.Tests;
 

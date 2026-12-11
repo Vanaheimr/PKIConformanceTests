@@ -61,8 +61,8 @@ BLOCKS = {
     # key of a binding it takes away. Only the lines between each file's two
     # markers are planted, and the judge is the PKI's own tests of ACME - the
     # suite configures the PKI in-process, and never speaks this API.
-    "operator":  dict(files=[r"libs\PKI\PKI\HTTPAPI\PKIHTTPAPI.ACME.cs", r"libs\PKI\PKI\Enrollment\ACMEState.cs"],
-                      spans={ "PKIHTTPAPI.ACME.cs": ("#region (private) The JSON API: GetACME(Request)", "#region (private) ACMEDirectory("),
+    "operator":  dict(files=[r"libs\PKI\PKI\HTTPAPI\PKIHTTPAPI.ACME.cs", r"libs\Hermod\Hermod\ACME\Server\ACMEState.cs"],
+                      spans={ "PKIHTTPAPI.ACME.cs": ("#region (private) The JSON API: GetACME(Request)", None),
                               "ACMEState.cs":       ("public Boolean TryRemoveExternalAccountKey(",      "#region Issued certificates") },
                       judge="PKI",
                       filter="FullyQualifiedName~.ACMETests."),
@@ -166,9 +166,12 @@ def project(judge):
     return os.path.join(tests(judge), os.path.basename(tests(judge)) + ".csproj")
 
 
-def guard(judge):
-    """The PKI the judge loads - which a mutant's build has to have rewritten."""
-    return os.path.join(tests(judge), "bin", "Debug", "net11.0", "PKI.dll")
+def guard(judge, rel):
+    """The assembly of the mutated file, as the judge loads it - which a
+    mutant's build has to have rewritten: Hermod's for a file of Hermod (the
+    PKI is not rebuilt when Hermod changes within a method), else the PKI's."""
+    dll = "org.GraphDefined.Vanaheimr.Hermod.dll" if rel.startswith("libs/Hermod/") else "PKI.dll"
+    return os.path.join(tests(judge), "bin", "Debug", "net11.0", dll)
 
 
 def build(judge):
@@ -222,10 +225,12 @@ def pki_is_clean():
 
 
 def span_of(path, markers):
-    """The numbers of the lines between the two markers, the first one's line included."""
+    """The numbers of the lines between the two markers, the first one's line
+    included - or from the first to the end of the file, where the second is None."""
     lines = read(path)[0].replace("\r\n", "\n").split("\n")
     start = next(n for n, line in enumerate(lines, start=1) if markers[0] in line)
-    end   = next(n for n, line in enumerate(lines, start=1) if n > start and markers[1] in line)
+    end   = len(lines) + 1 if markers[1] is None else \
+            next(n for n, line in enumerate(lines, start=1) if n > start and markers[1] in line)
     return range(start, end)
 
 
@@ -339,7 +344,7 @@ def main():
             lines[number - 1] = mutated + "  /*MUTANT*/"
             write(path, "\n".join(lines), newline, bom)
 
-            before = os.path.getmtime(guard(judge))
+            before = os.path.getmtime(guard(judge, rel))
             built  = build(judge)
 
             if built.returncode != 0:
@@ -349,8 +354,8 @@ def main():
                 record(rel, number, op, nth, "NOT-VIABLE", "the compiler refuses it", original, mutated)
                 continue
 
-            if os.path.getmtime(guard(judge)) <= before:
-                record(rel, number, op, nth, "STALE-BINARY", "the PKI the judge loads was not rebuilt", original, mutated)
+            if os.path.getmtime(guard(judge, rel)) <= before:
+                record(rel, number, op, nth, "STALE-BINARY", "the assembly the judge loads was not rebuilt", original, mutated)
                 continue
 
             verdict = test(judge, timeout, only)

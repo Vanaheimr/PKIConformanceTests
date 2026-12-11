@@ -1302,6 +1302,148 @@ enrolment protocols (EST, RFC 7030) later, without renaming anything.
 | 6 ✅ | *Done 2026-11-27: certbot 5.10.0 and acme.sh 3.1.7 pinned beside Debian's, both tiers gating; the cells of certbot's ARI and addresses and of acme.sh's ARI, "replaces" and profiles filled; every interop test declares its cell, `InteropReport` renders `docs/INTEROP-MATRIX.md`; the nightly with the red cells, a `matrix` job and `against-submodule-masters`. The nightly green in all four lanes, nothing skipped; its matrix the one here, 273 ✅ · 13 ❌ of 286 interop tests, every red one a finding. The first two runs were red at their checks of skips only ("Learned in phase 6").* Upstream tier with pins; `InteropReport` → `docs/INTEROP-MATRIX.md`; nightly lanes incl. `against-submodule-masters` | matrix generated, nightly green |
 | 7 ✅ | *Done 2026-11-28: Python's acme 5.10.0, driven by a script of the suite's, 5 tests green (key change, an authorization given up, badCSR, revocation by proof); the fuzzer of the PKI's server, 28 cases, round 4 of the findings: S-14 to S-19; Posh-ACME 4.35.0 and win-acme 2.4.1 natively on Windows, 47 tests, round 5: I-1, and the nightly's `windows` lane; Let's Encrypt staging, 4 tests green, opt-in; the mutation sweep of four blocks of the PKI, 362 mutants, the 130 survivors read one by one, 12 gaps closed by tests that kill them in pass 2, 1 open ([MUTATION.md](MUTATION.md)). The matrix 327 ✅ · 15 ❌ of 342 interop tests, every red one a finding. The nightly green in all five lanes, nothing skipped, the `windows` lane at its first run; its matrix 323 ✅ · 15 ❌ of 338, as no CI runs the 4 of Let's Encrypt's staging.* Optional: Posh-ACME and win-acme on the **Windows** leg (no WSL on hosted runners — real interop there too), Python `acme` driver for what no CLI does (key change, authz deactivation), Let's Encrypt staging, mutation sweep (`MUTATION.md`), JWS/JSON fuzzing of the PKI | as far as useful |
 
+### 7.1 Phase M: the design (2026-12-11, for review)
+
+**Where the server is today.** All of it in the PKI, 5,557 lines at PKI
+`4ebb33e`: `HTTPAPI/PKIHTTPAPI.ACME.cs` (2,117: the resources of ACME, and
+the operator's JSON API below `v1/pki/acme`), `Enrollment/ACMEState.cs`
+(1,009), `ACMEJWS.cs` (788), `ACMESettings.cs` (732), `ACMEValidator.cs`
+(701), `CommandLine/PkiACMECommand.cs` (210). Hermod has the client's side
+alone (`Hermod/ACME`, 5,034 lines).
+
+**How little of the PKI it uses.** `ACMEJWS`, `ACMEState` and
+`ACMEValidator` use nothing of the PKI (Newtonsoft, BouncyCastle, Hermod's
+`DNSClient` - all of them Hermod's already). The resources of ACME reach
+the PKI at eleven places, all of them the CA's side:
+
+| Where | What of the PKI |
+|---|---|
+| finalize | `ProblemOf(issuer)` (does the CA sign now?), `Store.TryIssueForNames(issuer, profile, CSR, CN, names, days, by)` → the certificate, or badCSR / serverInternal |
+| certificate | `Store.ChainPEM(id)`, `Store.AlternateChainsPEM(id)` |
+| revokeCert | `Store.Get(SHA-256 id)` (is it ours, is it a CA, revoked when), `Store.TryRevoke(id, reason, by)` |
+| renewalInfo | `Store.Find()` / `Store.Load(id)`: a certificate by its serial and the key identifier of its issuer |
+| directory | `WebInterfaceURL` (the `website` of `meta`) |
+| every URL | `ProxyHostOf`, `ReachedOverHTTPS`: the base URL behind a trusted proxy |
+
+and the settings name a CA (`ACMEProfile.IssuerId`) and a
+`CertificateProfile` - the PKI's words for what is signed below which CA.
+
+**The split.**
+
+- **Into Hermod**, as `org.GraphDefined.Vanaheimr.Hermod.ACME.Server`
+  (`Hermod/ACME/Server/`) - its own namespace, since the client's
+  `ACMEAccount`, `ACMEOrder`, `ACMEAuthorization`, `ACMEIdentifier` and
+  `ACMEProblem` are other things of the same names:
+  - `ACMEJWS`, `ACMEState` (with its file, `accounts.json`, at a path the
+    host gives - the PKI keeps passing its own, so no account is moved),
+    `ACMEValidator`, all three as they are;
+  - `ACMEServerSettings`: what of `ACMESettings` is ACME's - challenges,
+    their ports, `allowedNames`, `externalAccountRequired`,
+    `termsOfService`, `caaIdentities`, rate limits, and the profiles by
+    name, their description and days; what a profile signs below is the
+    issuer's to know, an opaque `IssuerProfile` it was given;
+  - `ACMEServer`: the resources of ACME, registered on a Hermod `HTTPAPI`
+    at a path the host gives, with a `BaseURL(Request)` and a log
+    callback of the host's;
+  - **`IACMEIssuer`**, what the eleven places above become - synchronous
+    and in the Try-pattern, as the `PKIStore` is that it wraps:
+
+    ```csharp
+    public interface IACMEIssuer
+    {
+        Boolean TryCheck(ACMEServerProfile Profile, String Where,          // a profile of the settings,
+                         out ACMEServerProfile? Checked, out String? Error); // in the issuer's own words
+        String? WhyNot  (ACMEServerProfile Profile);                        // null: it signs now
+        String  InWords (ACMEServerProfile Profile);                        // "server certificate"
+        String  NameOf  (ACMEServerProfile Profile);                        // the CA's name, for the log
+        Boolean TryIssue(ACMEServerProfile Profile, Byte[] CSR, String CommonName,
+                         IReadOnlyList<String> Names, String SignedFor,
+                         out ACMEIssuedCertificate? Certificate, out String? Error, out Boolean NotSaved);
+        ACMEIssuedCertificate? Get           (String SHA256Id);              // ours? a CA? revoked when?
+        ACMEIssuedCertificate? BySerialNumber(Byte[] Serial, Byte[] AuthorityKeyId); // ARI
+        String?                ChainPEM          (String SHA256Id);
+        IReadOnlyList<String>  AlternateChainsPEM(String SHA256Id);
+        Boolean TryRevoke(String SHA256Id, Int32 Reason, String RevokedBy,
+                          out ACMEIssuedCertificate? Revoked, out String? Error,
+                          out String? Warning, out Boolean NotSaved);
+    }
+    ```
+
+    `ACMEServerProfile(Issuer, Profile, ValidDays, Description)` carries
+    the issuer's words as strings, which `ACMEServerSettings.TryParse`
+    hands to `TryCheck`. `ACMEValidator` takes a `UserAgent` (Hermod's by
+    default, the PKI passes its own).
+- **Stays in the PKI**: the operator's JSON API (`v1/pki/acme`: settings,
+  accounts, keys of bindings - its permissions are WWCP_Node's, and it
+  reads and changes Hermod's `ACMEState`), `pkiACME`, the "acme" of the
+  configuration file in the format it has (parsed into Hermod's settings
+  and the PKI's map of profile → CA, `CertificateProfile`, days), and
+  `PKIACMEIssuer : IACMEIssuer` over the `PKIStore`.
+
+**In four steps, each green before the next.**
+
+1. **Hermod** (a pull request, as #447 to #474): `ACME/Server/` - the four
+   classes moved, `ACMEServerSettings`, `IACMEIssuer`, `ACMEServer` - and
+   HermodTests of their own for what is new (the issuer's seam).
+   Additive: nothing of Hermod changes, the PKI builds as it did. *✅
+   Hermod #481 (2026-12-11, merged as `8379c04a`):
+   `ACMEServer` (`AttachTo(HTTPServer)` / `RegisterAt(HTTPAPI)`, a `Root`
+   callback for the proxy's scheme and host, a `Website`, an
+   `ACMEServerLogger`), `ACMENames`, and `HermodTests/ACME/Server` - a
+   `TestACMEIssuer` of one ECDSA root and eight tests through Hermod's own
+   client: http-01 for an address, dns-01 for a wildcard as a named profile,
+   a profile the issuer refuses, an issuer that signs nothing now
+   (serverInternal), a CSR refused (badCSR) and one not kept
+   (serverInternal), revocation once (alreadyRevoked), renewal information
+   by serial number and key identifier, no settings → 404. Two mutants of
+   the seam (WhyNot ignored, badCSR/serverInternal swapped) are killed.
+   Hermod's 119 ACME tests green; the PKI and the suite build unchanged.*
+2. **The PKI**: its copies taken away, Hermod's `ACMEServer` hosted with
+   `PKIACMEIssuer`; the operator's API over Hermod's state. The gate is the
+   whole suite against the PKI, unchanged and green - 1,094 of 1,096 in
+   WSL, interop B, the Windows gate, the PKI's 305 - and the sweep's
+   `operator` block still killing its 34. The moved code is the same code,
+   so a test that goes red is a mistake of the move, not a finding.
+   *✅ PKI `6933ca9` over Hermod `cf5c4386` (2026-12-11): `PKIACMEIssuer` over the
+   `PKIStore` (the PKI's words for a profile: a CA's fingerprint, "server"
+   or "client"), `ACMESettings` a facade of Hermod's settings in those
+   words, `PKI.ACMEServer` hosted at `/acme` with the PKI's proxy root, web
+   interface and log; `PKIHTTPAPI.ACME.cs` 2,117 → ~360 lines, the
+   operator's API alone; `ACMEJWS`, `ACMEState`, `ACMEValidator` of the PKI
+   gone. One gap of Hermod's surface: the operator deactivates an account,
+   and `ACMEAccount.Status` is Hermod's to set - `ACMEState.TryDeactivate`
+   (Hermod #484, with a HermodTest). The PKITests and the codec tests take
+   Hermod's types by their aliases; three lines of `ACMETests` compare a
+   profile as text. The sweep's `operator` block points at Hermod's
+   `ACMEState.cs` and kills its 34 of 37, the 3 left equivalent as before;
+   its guard now asks Hermod's assembly to be rebuilt for a mutant of
+   Hermod's, since the PKI is not rebuilt for a change within a method of
+   Hermod. Green: the PKI's 305; in WSL codec 90, validation 61, diagonal
+   60, server 367 + 2 skipped, client 173, interop B 129, interop A 214 +
+   47 skipped. Found on the way, the bench's own: under WSL, killing
+   wsl.exe left named running (a hang-up is a reload to named), holding
+   its ports and its log - `Bind` now ends it by its configuration's path,
+   and `Peer.Read` reads a log its peer still writes.*
+3. **The suite**: `HermodACMEServer`, a second `IACMEServerUnderTest` -
+   Hermod's `ACMEServer` with an issuer of the bench's (`BenchCA`, as the
+   client tests have) - and `ServersUnderTest.All = [ PKI, Hermod ]`. The
+   server and validation suites run against both; what is the PKI's alone
+   (the CRL and OCSP addresses of `RevocationStatusTests`, the operator's
+   API) is said so per server, not skipped silently. What Hermod's server
+   does differently from the PKI's is a finding of Hermod's.
+4. **The rest**: the codec tests' aliases (`PKIJWS`, `PKIProblem`) at
+   Hermod's names, the mutation blocks at Hermod's files, T-S8 ✅.
+
+**Decided by the review** (my proposal first):
+
+- the namespace `Hermod.ACME.Server` (or the client's namespace, with
+  `Server` in every name);
+- `ACMEState` keeps its file itself, at the host's path (or an
+  `IACMEStateStore` the PKI implements);
+- the operator's API stays in the PKI (or a JSON API of Hermod's own);
+- the PKI's configuration file keeps its format (or Hermod's settings
+  written as they are).
+
 ---
 
 ## 8. Running the suite

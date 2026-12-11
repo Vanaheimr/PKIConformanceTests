@@ -55,9 +55,24 @@ public abstract class Peer : IDisposable
     public String PathOf(String Relative)
         => Path.Combine(Directory, Relative.Replace('/', Path.DirectorySeparatorChar));
 
-    /// <summary>A file below the peer's directory, or null.</summary>
+    /// <summary>
+    /// A file below the peer's directory, or null - read while the peer may
+    /// still be writing it, as named its log.
+    /// </summary>
     public String? Read(String Relative)
-        => File.Exists(PathOf(Relative)) ? File.ReadAllText(PathOf(Relative)) : null;
+    {
+
+        var path = PathOf(Relative);
+
+        if (!File.Exists(path))
+            return null;
+
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+
+        return reader.ReadToEnd();
+
+    }
 
     /// <summary>Write a file below the peer's directory.</summary>
     public String Write(String Relative, String Content)

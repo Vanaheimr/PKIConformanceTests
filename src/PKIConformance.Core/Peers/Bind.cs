@@ -173,6 +173,8 @@ public sealed class Bind : Peer
     private static UInt16 FreePort()
     {
 
+        var why = "";
+
         for (var attempt = 0; attempt < 20; attempt++)
         {
 
@@ -185,8 +187,10 @@ public sealed class Bind : Peer
                 using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, port));
                 return (UInt16) port;
             }
-            catch (SocketException)
-            { }
+            catch (SocketException e)
+            {
+                why = $"{port}: {e.SocketErrorCode}";
+            }
             finally
             {
                 tcp.Stop();
@@ -194,7 +198,7 @@ public sealed class Bind : Peer
 
         }
 
-        throw new InvalidOperationException("no port of 127.0.0.1 free for UDP and TCP");
+        throw new InvalidOperationException($"no port of 127.0.0.1 free for UDP and TCP - the last, {why}");
 
     }
 
@@ -235,6 +239,15 @@ public sealed class Bind : Peer
     /// <inheritdoc/>
     public override void Dispose()
     {
+
+        // Under WSL, killing wsl.exe leaves named running: the hang-up it then
+        // gets is, to named, the signal to reload its configuration. Left
+        // behind, it keeps its ports and its log open - the next named of the
+        // bench finds neither a free port nor a log it may read. So it is ended
+        // by its configuration's path, where it runs; "[n]amed" keeps pkill
+        // from matching the shell that runs it.
+        if (Wsl.UsesWslBridge)
+            Wsl.Run($"pkill -TERM -f {Quote("[n]amed -f -c " + WslPathOf("named.conf"))}", TimeSpan.FromSeconds(10));
 
         try
         {

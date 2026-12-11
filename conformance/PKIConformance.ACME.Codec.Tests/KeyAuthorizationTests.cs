@@ -7,8 +7,8 @@ using PKIConformance.Core.RawACME;
 using HermodAccountKey    = org.GraphDefined.Vanaheimr.Hermod.ACME.ACMEAccountKey;
 using HermodChallengeTask = org.GraphDefined.Vanaheimr.Hermod.ACME.ACMEChallengeTask;
 using HermodIdentifier    = org.GraphDefined.Vanaheimr.Hermod.ACME.ACMEIdentifier;
-using PKIIdentifier       = cloud.charging.open.PKI.Enrollment.ACMEIdentifier;
-using PKIValidator        = cloud.charging.open.PKI.Enrollment.ACMEValidator;
+using PKIIdentifier       = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEIdentifier;
+using PKIValidator        = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEValidator;
 
 namespace PKIConformance.ACME.Codec.Tests;
 
