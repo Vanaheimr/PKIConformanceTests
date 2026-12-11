@@ -23,19 +23,19 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-12-11, PKI `89c3df4`, Hermod `69c1c849`):** phases 0 to 7
-done, and the diagonal of §4.7. Natively in WSL 1079 ✅ · 0 ❌ · 2 skipped
-of 1081 (87 codec, 362 server, 61 validation, 173 client, 214 interop of six
+**State (2026-12-11, PKI `89c3df4`, Hermod `3b0bf437`):** phases 0 to 7
+done, and the diagonal of §4.7. Natively in WSL 1084 ✅ · 0 ❌ · 2 skipped
+of 1086 (87 codec, 362 server, 61 validation, 173 client, 214 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
-and 125 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
-step-ca 0.30.2, Boulder in Docker - and 59 of the diagonal, Hermod
+and 129 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
+step-ca 0.30.2, Boulder in Docker - and 60 of the diagonal, Hermod
 against the PKI in one process); natively on Windows 47 ✅ of 47,
 Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI, and the diagonal's
-59 ✅ of 59; and, opt-in, 4 ✅ of
+60 ✅ of 60; and, opt-in, 4 ✅ of
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
-445 ✅ of 445 interop tests, tls-alpn-01 among them both ways. **No finding is open, and no test is red**:
+450 ✅ of 450 interop tests, tls-alpn-01 among them both ways. **No finding is open, and no test is red**:
 the ToDos with trackers are all done.
 **All 38 findings are closed**, on 2026-12-05 and 2026-12-06
 ([FINDINGS.md](FINDINGS.md)):

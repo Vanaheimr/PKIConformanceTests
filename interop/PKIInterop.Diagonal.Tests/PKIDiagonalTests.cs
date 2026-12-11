@@ -5,8 +5,10 @@ using System.Text.Json.Nodes;
 
 using NUnit.Framework;
 
+using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.ACME;
 using org.GraphDefined.Vanaheimr.Hermod.HTTP;
+using org.GraphDefined.Vanaheimr.Hermod.WebSocket;
 
 using PKIConformance.Core;
 using PKIConformance.Core.RawACME;
@@ -396,6 +398,42 @@ public sealed class PKIDiagonalTests : DiagonalFixture
         {
             await https.DisposeAsync();
         }
+
+    }
+
+    /// <summary>
+    /// tls-alpn-01 answered on the port of one of Hermod's own WebSocket
+    /// servers (Hermod #474): a handshake of "acme-tls/1" goes to the
+    /// responder the server was given - the server's and its listener's.
+    /// </summary>
+    [Test, Property("RFC", "8737 §3"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodTlsAlpn01WebSocket)]
+    public async Task A_Name_By_tls_alpn_01_On_The_Port_Of_Hermods_WebSocket_Server()
+    {
+
+        using var       serverCertificate = SelfSignedServerCertificate.Create();
+        await using var responder         = TLSALPN01ChallengeResponder.WithoutListener();
+        await using var webSocket         = new WebSocketServer(IPAddress:                  IPv4Address.Localhost,
+                                                                HTTPPort:                   IPPort.Zero,
+                                                                RequireAuthentication:      false,
+                                                                ServerCertificateSelector:  (tcpServer, tcpClient) => serverCertificate,
+                                                                AutoStart:                  true) {
+                                                TLSALPN01Responder = responder
+                                            };
+
+        await StartPKIAsync(new ACMEServerOptions(Challenges: [ "tls-alpn-01" ], TLSALPN01Port: webSocket.IPPort.ToUInt16()));
+
+        var certificate = await (await ClientWithAccountAsync()).ObtainCertificateAsync([ BenchNames.WWW ], [ responder ]);
+
+        AssertIssued(certificate, [ BenchNames.WWW ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(responder.Answered,                         Is.GreaterThan(0),      "the PKI shook hands with the WebSocket server's responder");
+            Assert.That(webSocket.TCPListener.TLSALPN01Responder,   Is.SameAs(responder),   "the responder is its listener's");
+        }
+
+        AssertWire();
 
     }
 

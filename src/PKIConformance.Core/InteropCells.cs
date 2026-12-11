@@ -143,6 +143,7 @@ public static class InteropCells
     public const String HermodTlsAlpn01        = "tls-alpn-01 by Hermod's responder: a name / an address";
     /// <summary>RFC 8737 answered on the port of one of Hermod's own HTTPS servers.</summary>
     public const String HermodTlsAlpn01Server  = "tls-alpn-01 on the port of Hermod's HTTPS server";
+    public const String HermodTlsAlpn01WebSocket = "tls-alpn-01 on the port of Hermod's WebSocket server";
     /// <summary>Section 7.1.3.</summary>
     public const String HermodWildcard         = "Wildcard by dns-01, its base by http-01";
     /// <summary>RFC 8738.</summary>
@@ -189,7 +190,7 @@ public static class InteropCells
     /// <summary>The rows of interop B, in their order.</summary>
     public static readonly IReadOnlyList<String> ServerRows = [
         HermodDirectory, HermodAccount, HermodAccountFound, HermodAccountNone, HermodEABBound, HermodEABMissing, HermodEABWrongMAC, HermodEABOnce,
-        HermodHttp01, HermodHttp01Sixteen, HermodDns01, HermodTlsAlpn01, HermodTlsAlpn01Server, HermodWildcard, HermodIPv4, HermodIPv6, HermodCertificateKeys,
+        HermodHttp01, HermodHttp01Sixteen, HermodDns01, HermodTlsAlpn01, HermodTlsAlpn01Server, HermodTlsAlpn01WebSocket, HermodWildcard, HermodIPv4, HermodIPv6, HermodCertificateKeys,
         HermodNonceStorm, HermodChains, HermodAlternateRoots, HermodAuthzReuse, HermodRefusedName, HermodUnanswered,
         HermodProfileIssued, HermodProfileUnknown, HermodProfileUnadvertised, HermodProfileTheOne, HermodARIWindow, HermodARIReplaces, HermodReplacedOnce,
         HermodRevocation, HermodAlreadyRevoked, HermodRevokedByOther, ManagerFiles, ManagerRenewsByARI, ManagerRenewsByThird

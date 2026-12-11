@@ -957,7 +957,7 @@ more, all green. certbot has no tls-alpn-01, dehydrated no TLS server of
 its own. The tests of "tls-alpn-01 alone: no challenge for it" stay, against
 the PKI as it is by default.*
 
-### 4.6 Interop B (`PKIInterop.ACMEServers.Tests`) — Hermod → real servers ✅ 125
+### 4.6 Interop B (`PKIInterop.ACMEServers.Tests`) — Hermod → real servers ✅ 129
 
 *Phase 5, 2026-11-27, natively in WSL: 108 tests - 97 of the
 matrix, 4 of the reference run of certbot, 7 of the bench itself - 105
@@ -987,7 +987,7 @@ the retry after badNonce with the nonce of its answer, POST-as-GET.
 | http-01 by Hermod's responder: a name / 16 names | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ |
 | dns-01 by Hermod's responder, record taken away after | ✅ | ✅ | ✅ | ✅ |
 | tls-alpn-01 by Hermod's responder: a name / an address (RFC 8738, §6) | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ in "shortlived" (port 443 of the forwarder) |
-| tls-alpn-01 on the port of Hermod's own HTTPS server (Hermod #472) | ✅ | ✅ | ✅ | ✅ |
+| tls-alpn-01 on the port of Hermod's own HTTPS server (Hermod #472) / WebSocket server (#474) | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ |
 | Wildcard by dns-01 and its base by http-01 | ✅ | ✅ | ✅ | ✅ |
 | IP identifiers v4 / v6 (RFC 8738) | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ in "shortlived" (v6 on a net the suite adds) |
 | Certificate keys P-256, P-384, RSA 2048, 4096 | ✅ | ✅ | ✅ | ✅ |
@@ -1049,6 +1049,10 @@ HTTPS servers, whose `TLSALPN01Responder` takes the handshakes of
 "acme-tls/1" and leaves every other to the server's certificate. 12 tests
 more, 125, all green at the first run.*
 
+*2026-12-11, at Hermod `3b0bf437` (#474): the same on the port of one of
+Hermod's own WebSocket servers, whose `TLSALPN01Responder` is its
+listener's. 4 tests more, 129, all green at the first run.*
+
 *Phase 7, 2026-11-28: **Let's Encrypt's staging** itself, over the internet
 (`PKIInterop.PublicCAs.Tests`, category Online, opt-in, no CI): 4 tests, 4
 green, every exchange judged by RawACME as above. Hermod reads the
@@ -1060,7 +1064,7 @@ for it, with no contact. Orders are not built: they need a public name with
 a DNS API (§10), and a key change and a deactivated account need Hermod's
 client to have them first (T-C3, T-C2).*
 
-### 4.7 Baseline diagonal (`PKIInterop.Diagonal.Tests`) — Hermod ↔ PKI ✅ 59
+### 4.7 Baseline diagonal (`PKIInterop.Diagonal.Tests`) — Hermod ↔ PKI ✅ 60
 
 The existing scenarios of `PKITests/ACMETests` rerun here behind a recording
 proxy whose captures `RawACME` judges request by request. Neither side can then
@@ -1089,7 +1093,7 @@ sub-CA's key). The PKI is a column of matrix B, "PKI f5894b17":
 | Directory read, as RawACME reads it / account new + ToS + contact / found by its key / none for a new key | ✅ / ✅ / ✅ / ✅ |
 | EAB: bound / without one Hermod says so and sends nothing / a wrong MAC `unauthorized` / **a key opens one account, of eight at once** | ✅ / ✅ / ✅ / ✅ |
 | http-01: a name / 16 names | ✅ / ✅ |
-| tls-alpn-01 alone, the PKI told to offer it (T-S1): a name / an address / on the port of Hermod's HTTPS server | ✅ / ✅ / ✅ |
+| tls-alpn-01 alone, the PKI told to offer it (T-S1): a name / an address / on the port of Hermod's HTTPS server / WebSocket server | ✅ / ✅ / ✅ / ✅ |
 | dns-01, the record taken away after / wildcard **and its base by dns-01** | ✅ / ✅ |
 | IP identifiers v4 / v6; certificate keys P-256, P-384, RSA 2048, 4096 | ✅ / ✅; ✅ 4 |
 | A valid authorization reused; **refused: rejectedIdentifier; a challenge not answered: the order invalid** | ✅; ✅; ✅ |
@@ -1113,7 +1117,9 @@ on the port of Hermod's own HTTPS server (Hermod #472). They found a gap of
 T-S1 in the PKI: with tls-alpn-01 offered alone, newOrder refused a name
 ("cannot be proven here") and an address (only http-01 named as its
 proof) - the PKI's own tests had offered it beside http-01. Fixed in PKI
-`89c3df4` the same day; its test now offers tls-alpn-01 alone.*
+`89c3df4` the same day; its test now offers tls-alpn-01 alone.* *2026-12-11, at
+Hermod `3b0bf437` (#474): the same on the port of one of Hermod's own
+WebSocket servers - 60.*
 
 What the PKI's ACMETests test of the PKI alone stays there: the settings and
 the administrator's API, requests no client sends (a nonce never handed out,

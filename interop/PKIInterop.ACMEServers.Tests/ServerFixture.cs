@@ -5,6 +5,7 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.ACME;
 using org.GraphDefined.Vanaheimr.Hermod.HTTP;
+using org.GraphDefined.Vanaheimr.Hermod.WebSocket;
 
 using PKIConformance.Core;
 using PKIConformance.Core.Peers;
@@ -194,6 +195,38 @@ public abstract class ServerFixture
             await responder.DisposeAsync();
             serverCertificate.Dispose();
         }
+
+    }
+
+    /// <summary>
+    /// A certificate of the name by tls-alpn-01 alone, answered on the port of
+    /// one of Hermod's own WebSocket servers (Hermod #474): issued, its
+    /// responder asked - the server's and its listener's.
+    /// </summary>
+    protected async Task ObtainByTLSALPN01OnWebSocketServerAsync(String Name)
+    {
+
+        using var       serverCertificate = SelfSignedServerCertificate.Create();
+        await using var responder         = TLSALPN01ChallengeResponder.WithoutListener();
+        await using var webSocket         = new WebSocketServer(IPAddress:                  ResponderAddress,
+                                                                HTTPPort:                   IPPort.Parse(TLSALPN01Port),
+                                                                RequireAuthentication:      false,
+                                                                ServerCertificateSelector:  (tcpServer, tcpClient) => serverCertificate,
+                                                                AutoStart:                  true) {
+                                                TLSALPN01Responder = responder
+                                            };
+
+        var certificate = await (await ClientWithAccountAsync()).ObtainCertificateAsync([ Name ], [ responder ]);
+
+        await AssertIssuedAsync(certificate, [ Name ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(responder.Answered,                         Is.GreaterThan(0),      $"the server shook hands with the WebSocket server's responder: {Evidence}");
+            Assert.That(webSocket.TCPListener.TLSALPN01Responder,   Is.SameAs(responder),   "the responder is its listener's");
+        }
+
+        AssertWire();
 
     }
 

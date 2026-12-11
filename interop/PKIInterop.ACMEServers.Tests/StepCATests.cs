@@ -183,6 +183,22 @@ public sealed class StepCATests : ServerFixture
 
     }
 
+    /// <summary>
+    /// tls-alpn-01 answered on the port of one of Hermod's own WebSocket
+    /// servers (Hermod #474): a handshake of "acme-tls/1" goes to the
+    /// responder the server was given.
+    /// </summary>
+    [Test, Property("RFC", "8737 §3"), Property("Level", "MUST")]
+    [Cell(InteropCells.HermodTlsAlpn01WebSocket)]
+    public async Task A_Name_By_tls_alpn_01_On_The_Port_Of_Hermods_WebSocket_Server()
+    {
+
+        StartStepCA(new StepCAOptions { Challenges = [ "tls-alpn-01" ], TLSALPN01Port = TLSALPN01Port });
+
+        await ObtainByTLSALPN01OnWebSocketServerAsync(Name);
+
+    }
+
     [Test, Property("RFC", "8555 §7.4"), Property("Level", "MUST")]
     [Cell(InteropCells.HermodHttp01Sixteen)]
     public async Task Sixteen_Names_By_http01()
