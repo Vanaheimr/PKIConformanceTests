@@ -1431,6 +1431,21 @@ and the settings name a CA (`ACMEProfile.IssuerId`) and a
    (the CRL and OCSP addresses of `RevocationStatusTests`, the operator's
    API) is said so per server, not skipped silently. What Hermod's server
    does differently from the PKI's is a finding of Hermod's.
+   *✅ Hermod `b58ad647` (2026-12-11): `HermodACMEServer` - Hermod's `ACMEServer` on one of
+   Hermod's HTTPS servers with the bench's TLS, its state in a file of its
+   own, restarted on it at the same port - and `BenchACMEIssuer`, an
+   `IACMEIssuer` over `BenchCA` that signs "server" and "client" below the
+   issuer "bench", with the PKI's choice of keys, a second chain where asked,
+   and what it signed in memory across restarts. The options are the
+   settings' JSON of both servers (`ACMEServerOptions.SettingsJSON`).
+   `ServersUnderTest.All = [ PKI, Hermod ]`; the interop tests of real
+   clients stay with the PKI (`ServersUnderTest.OfInterop`) - Hermod's
+   server in their matrix is a step of its own. Against Hermod, of 369
+   server tests 363 green, `RevocationStatusTests` ignored as the PKI's
+   alone (a CRL and an OCSP responder are the issuer's), 2 skipped as
+   against the PKI, and one red: finding S-22, `"website": null` in the
+   directory's `meta` - fixed by Hermod #486, with a HermodTest, and green
+   at its merge. Of 58 validation tests 58 green.*
 4. **The rest**: the codec tests' aliases (`PKIJWS`, `PKIProblem`) at
    Hermod's names, the mutation blocks at Hermod's files, T-S8 ✅.
 

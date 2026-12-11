@@ -5,9 +5,11 @@ namespace PKIConformance.Core.Servers;
 /// <c>[TestFixtureSource]</c> hands each fixture.
 /// </summary>
 /// <remarks>
-/// Today the PKI's alone. Once the server has moved into Hermod (PLAN.md,
-/// section 0.2), Hermod's with a CA of the test joins it here, and every
-/// server test runs against both without being touched.
+/// The PKI's, and since the server moved into Hermod (PLAN.md, section 7.1)
+/// Hermod's with a CA of the bench: every server test runs against both
+/// without being touched. The interop tests of real clients run against the
+/// PKI alone (<see cref="OfInterop"/>) - Hermod's server in their matrix is
+/// a step of its own.
 /// </remarks>
 public static class ServersUnderTest
 {
@@ -18,9 +20,19 @@ public static class ServersUnderTest
     public const String PKI = "PKI";
 
     /// <summary>
+    /// Hermod's ACME server, signing with the bench's CA.
+    /// </summary>
+    public const String Hermod = "Hermod";
+
+    /// <summary>
     /// The names of every server under test.
     /// </summary>
-    public static readonly IReadOnlyList<String> All = [ PKI ];
+    public static readonly IReadOnlyList<String> All = [ PKI, Hermod ];
+
+    /// <summary>
+    /// The servers the interop tests of real clients run against.
+    /// </summary>
+    public static readonly IReadOnlyList<String> OfInterop = [ PKI ];
 
     /// <summary>
     /// Start the server of the given name.
@@ -29,7 +41,8 @@ public static class ServersUnderTest
                                                               ACMEServerOptions?  Options = null)
 
         => Name switch {
-               PKI  => await PKIACMEServer.StartAsync(Options),
+               PKI     => await PKIACMEServer.   StartAsync(Options),
+               Hermod  => await HermodACMEServer.StartAsync(Options),
                _    => throw new ArgumentException($"There is no ACME server under test called '{Name}'.", nameof(Name))
            };
 

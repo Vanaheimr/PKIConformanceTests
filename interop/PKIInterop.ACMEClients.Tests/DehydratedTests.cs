@@ -24,7 +24,7 @@ namespace PKIInterop.ACMEClients.Tests;
 /// leaves to a hook altogether: the hook here is the suite's, a few lines of
 /// nsupdate, as the example hook dehydrated ships proposes.
 /// </remarks>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 [Property("RFC", "8555 §7.4, §8")]
 public class DehydratedTests(String ServerName) : InteropFixture(ServerName)
 {

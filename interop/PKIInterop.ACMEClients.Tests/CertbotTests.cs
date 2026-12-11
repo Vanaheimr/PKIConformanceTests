@@ -460,7 +460,7 @@ public abstract class CertbotTests(String ServerName, CertbotBuild Build) : Inte
 
 
 /// <summary>Debian 13's certbot, 4.0.0.</summary>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 public sealed class CertbotDebianTests(String ServerName) : CertbotTests(ServerName, CertbotBuild.Debian);
 
 
@@ -469,7 +469,7 @@ public sealed class CertbotDebianTests(String ServerName) : CertbotTests(ServerN
 /// has beyond Debian's: certificates of addresses (RFC 8738), and a renewal
 /// of its own when the server's window of ARI is due (RFC 9773).
 /// </summary>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 public sealed class CertbotUpstreamTests(String ServerName) : CertbotTests(ServerName, CertbotBuild.Upstream)
 {
 

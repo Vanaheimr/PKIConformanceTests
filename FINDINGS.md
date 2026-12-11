@@ -45,6 +45,7 @@ those of the revision named in their round.
 | [S-13](#s-13) | SHOULD | not fixed, by design: a PKI of several profiles and no default asks every order to name its profile | - |
 | [S-20](#s-20) | SHOULD | `OpenChargingCloud/PKI` `435f4e6`: the order names the profile selected for it | PKI `435f4e6` |
 | [S-21](#s-21) | MUST | `OpenChargingCloud/PKI` `4cdc1d0`: a request of a key whose account another request opened meanwhile is answered 200 with it | PKI `4cdc1d08` |
+| [S-22](#s-22) | MUST | `Vanaheimr/Hermod` `a77622a5`, pull request 486: "website" of the directory's meta only where there is one | Hermod `b58ad647` |
 
 Hermod's fixes changed what its client does by default: it sends an
 Accept-Language of "en", waits up to 10 seconds for the server's validation
@@ -817,6 +818,41 @@ taken and the key has an account now, the server answers 200 with that
 account, as it does where it finds the account at first. The PKI's own
 `ACMETests.RequestsOfOneKeyAtOnceAreAnswered200ButTheFirst` sends the same
 requests at once, and is red without the fix.
+
+### Round 8, closed - Hermod's server, by the server suites (Phase M, step 3, 2026-12-11, Hermod `cf5c4386`)
+
+Seen when the server and validation suites first ran against Hermod's
+`ACMEServer` as well (`HermodACMEServer`, signing with the bench's CA): of
+369 server tests 363 green, 3 of the PKI alone (what a relying party sees of
+a revocation), 2 skipped as against the PKI, and this one. Of 58
+validation tests, 58 green. Paths below are relative to
+`libs/Hermod/Hermod/`.
+
+| ID | Level | In short |
+|---|---|---|
+| [S-22](#s-22) | MUST | the directory's `meta` has `"website": null` where the server has no website |
+
+#### S-22
+
+RFC 8555, section 7.1.1: *"website (optional, string): An HTTP or HTTPS
+URL locating a website providing more information about the ACME
+server."* - a field of the `meta` object is of its type, or not there.
+
+`ACMEDirectory` (`ACME/Server/ACMEServer.cs:331`) builds `meta` with
+`new JProperty("website", Website)` (`:342`). `Website` is optional
+(`:168`) and null by default, and the property is then a JSON null: of the
+directory, `"meta": { "website": null, ... }`. In the PKI the field was the
+PKI's web interface, never null; the move into Hermod made it optional and
+kept writing it. Fix: add `website` only where there is one.
+
+Tests: `DirectoryTests.The_Meta_Object_Has_Fields_Of_The_Types_The_RFC_Gives`
+of the fixture `"Hermod"`; in Hermod
+`ACMEServerTests.TheWebsiteOfTheMeta_IsAStringOrNotThere`, red without the
+fix.
+
+Closed 2026-12-11 by Hermod `a77622a5` (pull request 486, pinned at its
+merge `b58ad647`): `website` is added to `meta` where the server has one,
+and left out where not.
 
 ## Interpretations
 

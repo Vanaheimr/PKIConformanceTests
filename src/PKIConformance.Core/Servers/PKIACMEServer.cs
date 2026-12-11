@@ -175,7 +175,7 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
 
             }
 
-            if (!ACMESettings.TryParse(SettingsOf(Options, sub!.Id), out var acme, out error))
+            if (!ACMESettings.TryParse(Options.SettingsJSON(sub!.Id), out var acme, out error))
                 throw new InvalidOperationException($"The ACME settings of the test are not the PKI's: {error}");
 
             if (!pki.TrySetACME(acme!, out error))
@@ -205,59 +205,6 @@ public sealed class PKIACMEServer : IACMEServerUnderTest
                 await ownDNS.DisposeAsync();
             throw;
         }
-
-    }
-
-    #endregion
-
-    #region (private static) SettingsOf(Options, IssuerId)
-
-    /// <summary>
-    /// The options in the words of the "acme" section of the PKI.
-    /// </summary>
-    private static JObject SettingsOf(ACMEServerOptions  Options,
-                                      String             IssuerId)
-    {
-
-        var json = Options.DefaultProfile
-                       ? new JObject(new JProperty("issuer", IssuerId))
-                       : [];
-
-        if (Options.Profiles is not null)
-            json["profiles"] = new JObject(Options.Profiles.Select(profile => new JProperty(profile.Key, new JObject(
-                                                                                    new JProperty("issuer",       IssuerId),
-                                                                                    new JProperty("validDays",    profile.Value),
-                                                                                    new JProperty("description",  $"{profile.Value} days.")))));
-
-        if (Options.ExternalAccountRequired)
-            json["externalAccountRequired"] = true;
-
-        if (Options.AllowedNames is not null)
-            json["allowedNames"]   = new JArray(Options.AllowedNames);
-
-        if (Options.Challenges is not null)
-            json["challenges"]     = new JArray(Options.Challenges);
-
-        if (Options.HTTP01Port is UInt16 port)
-            json["http01Port"]     = port;
-
-        if (Options.TermsOfService is not null)
-            json["termsOfService"] = Options.TermsOfService;
-
-        if (Options.HTTP01HTTPSPort is UInt16 httpsPort)
-            json["http01HTTPSPort"] = httpsPort;
-
-        if (Options.TLSALPN01Port is UInt16 alpnPort)
-            json["tlsAlpn01Port"]   = alpnPort;
-
-        if (Options.CAAIdentities is not null)
-            json["caaIdentities"]   = new JArray(Options.CAAIdentities);
-
-        if (Options.NewOrdersPerAccount is RateLimit limit)
-            json["rateLimits"]      = new JObject(new JProperty("newOrdersPerAccount", new JObject(new JProperty("count",   limit.Count),
-                                                                                                    new JProperty("seconds", (Int32) limit.Window.TotalSeconds))));
-
-        return json;
 
     }
 

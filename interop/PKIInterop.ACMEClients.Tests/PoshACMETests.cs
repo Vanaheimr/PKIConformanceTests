@@ -29,7 +29,7 @@ namespace PKIInterop.ACMEClients.Tests;
 /// names resolve on no Windows left as it was); tls-alpn-01 (Posh-ACME has
 /// none).
 /// </remarks>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 [Property("RFC", "8555 §7.3, §7.4, §7.6, §8.3, 8738, 9773")]
 public sealed class PoshACMETests(String ServerName) : WindowsInteropFixture(ServerName)
 {

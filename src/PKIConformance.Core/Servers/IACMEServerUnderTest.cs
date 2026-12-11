@@ -8,10 +8,10 @@ namespace PKIConformance.Core.Servers;
 /// <remarks>
 /// <para>
 /// Every server test talks to this and not to a product directly, because the
-/// server is moving: today it is the PKI's (<see cref="PKIACMEServer"/>), and
-/// after it moved into Hermod it is Hermod's with a CA of the test as well -
-/// the PKI then being one issuer among others (PLAN.md, section 0.2). The
-/// same tests then run against both.
+/// server is Hermod's, hosted twice: by the PKI, which signs as its issuer
+/// (<see cref="PKIACMEServer"/>), and by the bench, with a CA of its own
+/// (<see cref="HermodACMEServer"/>) - the PKI one issuer among others
+/// (PLAN.md, sections 0.2 and 7.1). The same tests run against both.
 /// </para>
 /// <para>
 /// Nothing in here is how the tests judge the server: they speak to it over

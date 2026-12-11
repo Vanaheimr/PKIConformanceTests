@@ -463,7 +463,7 @@ public abstract class AcmeShTests(String ServerName, AcmeShBuild Build) : Intero
 
 
 /// <summary>Debian 13's acme.sh, 3.1.1.</summary>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 public sealed class AcmeShDebianTests(String ServerName) : AcmeShTests(ServerName, AcmeShBuild.Debian);
 
 
@@ -472,7 +472,7 @@ public sealed class AcmeShDebianTests(String ServerName) : AcmeShTests(ServerNam
 /// has beyond Debian's: profiles, a renewal that says what it replaces, and
 /// a renewal of its own when the server's window of ARI is due.
 /// </summary>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 public sealed class AcmeShUpstreamTests(String ServerName) : AcmeShTests(ServerName, AcmeShBuild.Upstream)
 {
 

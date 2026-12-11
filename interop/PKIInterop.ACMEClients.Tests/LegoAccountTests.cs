@@ -27,7 +27,7 @@ namespace PKIInterop.ACMEClients.Tests;
 /// 400 (Bad Request) and type badSignatureAlgorithm"</i> (section 6.2).
 /// </para>
 /// </remarks>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 [Category(TestCategories.Wsl)]
 [Property("RFC", "8555 §7.3")]
 public class LegoAccountTests(String ServerName)

@@ -24,7 +24,7 @@ namespace PKIInterop.ACMEClients.Tests;
 /// Grey for uacme 1.7.6: profiles, and "replaces" - it reads ARI and says
 /// nothing of what a renewal replaces.
 /// </remarks>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 [Property("RFC", "8555 §7.4, §8")]
 public class UacmeTests(String ServerName) : InteropFixture(ServerName)
 {

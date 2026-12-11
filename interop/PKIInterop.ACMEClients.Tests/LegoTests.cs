@@ -20,7 +20,7 @@ namespace PKIInterop.ACMEClients.Tests;
 /// lego is the peer with the most of the extensions the PKI has, and with
 /// tls-alpn-01, which the PKI has not (T-S1) - PLAN.md, section 4.5.
 /// </remarks>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 [Property("RFC", "8555 §7.4, §8")]
 public class LegoTests(String ServerName) : InteropFixture(ServerName)
 {

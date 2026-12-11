@@ -28,7 +28,7 @@ namespace PKIInterop.ACMEClients.Tests;
 /// certificate by http-01, which every other starts with.
 /// </para>
 /// </remarks>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 [Property("RFC", "8555")]
 public sealed class PythonACMETests(String ServerName) : InteropFixture(ServerName)
 {

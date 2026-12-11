@@ -34,7 +34,7 @@ namespace PKIInterop.ACMEClients.Tests;
 /// certificate's key, names beyond one, and dns-01.
 /// </para>
 /// </remarks>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfInterop))]
 [Property("RFC", "8555 §7.3, §7.4, §7.6, §8.3, 8738, 9773")]
 public sealed class WinAcmeTests(String ServerName) : WindowsInteropFixture(ServerName)
 {

@@ -1,3 +1,5 @@
+using Newtonsoft.Json.Linq;
+
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
 namespace PKIConformance.Core.Servers;
@@ -36,7 +38,64 @@ public sealed record ACMEServerOptions(Boolean                               Rea
                                        IReadOnlyList<String>?                CAAIdentities            = null,
                                        RateLimit?                            NewOrdersPerAccount      = null,
                                        Boolean                               AlternateChain           = false,
-                                       Boolean                               RevocationAddresses      = false);
+                                       Boolean                               RevocationAddresses      = false)
+{
+
+    #region SettingsJSON(Issuer)
+
+    /// <summary>
+    /// The options in the words of the settings of an ACME server - the
+    /// "acme" section of the PKI and Hermod's ACMEServerSettings alike - with
+    /// every profile signed below the given issuer, as the issuer names it.
+    /// </summary>
+    public JObject SettingsJSON(String Issuer)
+    {
+
+        var json = DefaultProfile
+                       ? new JObject(new JProperty("issuer", Issuer))
+                       : [];
+
+        if (Profiles is not null)
+            json["profiles"] = new JObject(Profiles.Select(profile => new JProperty(profile.Key, new JObject(
+                                                                          new JProperty("issuer",       Issuer),
+                                                                          new JProperty("validDays",    profile.Value),
+                                                                          new JProperty("description",  $"{profile.Value} days.")))));
+
+        if (ExternalAccountRequired)
+            json["externalAccountRequired"] = true;
+
+        if (AllowedNames is not null)
+            json["allowedNames"]    = new JArray(AllowedNames);
+
+        if (Challenges is not null)
+            json["challenges"]      = new JArray(Challenges);
+
+        if (HTTP01Port is UInt16 port)
+            json["http01Port"]      = port;
+
+        if (TermsOfService is not null)
+            json["termsOfService"]  = TermsOfService;
+
+        if (HTTP01HTTPSPort is UInt16 httpsPort)
+            json["http01HTTPSPort"] = httpsPort;
+
+        if (TLSALPN01Port is UInt16 alpnPort)
+            json["tlsAlpn01Port"]   = alpnPort;
+
+        if (CAAIdentities is not null)
+            json["caaIdentities"]   = new JArray(CAAIdentities);
+
+        if (NewOrdersPerAccount is RateLimit limit)
+            json["rateLimits"]      = new JObject(new JProperty("newOrdersPerAccount", new JObject(new JProperty("count",   limit.Count),
+                                                                                                    new JProperty("seconds", (Int32) limit.Window.TotalSeconds))));
+
+        return json;
+
+    }
+
+    #endregion
+
+}
 
 /// <summary>
 /// A rate limit: so many requests within a window.
