@@ -78,12 +78,26 @@ public class TLSALPN01ValidationTests(String ServerName) : ValidationFixture(Ser
     /// before - and is no proof: it was the certificate that was refused, not
     /// the connection.
     /// </summary>
-    private void AssertSeenAndRefused(Validation Validation, Int32 HandshakesBefore)
+    private async Task AssertSeenAndRefusedAsync(Validation Validation, Int32 HandshakesBefore)
     {
+        await HandshakeRecordedAsync(HandshakesBefore);
         Assert.Multiple(() => {
             Assert.That(Host.ALPNHandshakes.Count, Is.GreaterThan(HandshakesBefore), $"the host shook hands; handshakes that failed: {String.Join(" | ", Host.FailedHandshakes)}");
             Assert.That(Validation.Status,         Is.EqualTo("invalid"),            Validation.ToString());
         });
+    }
+
+    /// <summary>
+    /// Until the host has recorded a handshake of "acme-tls/1" more than
+    /// before, for at most 5 seconds. The PKI's client is done with a
+    /// handshake of TLS 1.3 once it has sent its Finished; the host's side of
+    /// it may still be running when the validation is answered.
+    /// </summary>
+    private async Task HandshakeRecordedAsync(Int32 HandshakesBefore)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (Host.ALPNHandshakes.Count <= HandshakesBefore && DateTime.UtcNow < deadline)
+            await Task.Delay(20);
     }
 
     /// <summary>A name of the bench's zone, of the loopback, of its own.</summary>
@@ -105,7 +119,11 @@ public class TLSALPN01ValidationTests(String ServerName) : ValidationFixture(Ser
     public async Task A_Certificate_Of_The_Key_Authorization_Is_Taken()
     {
 
+        var before     = Host.ALPNHandshakes.Count;
         var validation = await ValidateAddressAsync(keyAuthorization => ALPNCertificate(names => names.AddIpAddress(IPAddress.Loopback), keyAuthorization));
+
+        await HandshakeRecordedAsync(before);
+
         var handshakes = Host.ALPNHandshakes.ToArray();
 
         Assert.Multiple(() => {
@@ -127,8 +145,11 @@ public class TLSALPN01ValidationTests(String ServerName) : ValidationFixture(Ser
     {
 
         var name       = NewName();
+        var before     = Host.ALPNHandshakes.Count;
         var validation = await ValidateAsync(("dns", name), "tls-alpn-01", (_, keyAuthorization) =>
                              Host.ProvisionALPN(name, ALPNCertificate(names => names.AddDnsName(name), keyAuthorization)));
+
+        await HandshakeRecordedAsync(before);
 
         Assert.Multiple(() => {
             Assert.That(validation.Status,                                                  Is.EqualTo("valid"),   $"{validation}; handshakes that failed: {String.Join(" | ", Host.FailedHandshakes)}");
@@ -149,7 +170,7 @@ public class TLSALPN01ValidationTests(String ServerName) : ValidationFixture(Ser
         var before     = Host.ALPNHandshakes.Count;
         var validation = await ValidateAddressAsync(keyAuthorization => ALPNCertificate(names => names.AddIpAddress(IPAddress.Loopback), keyAuthorization + "x"));
 
-        AssertSeenAndRefused(validation, before);
+        await AssertSeenAndRefusedAsync(validation, before);
 
     }
 
@@ -167,7 +188,7 @@ public class TLSALPN01ValidationTests(String ServerName) : ValidationFixture(Ser
         var before     = Host.ALPNHandshakes.Count;
         var validation = await ValidateAddressAsync(keyAuthorization => ALPNCertificate(names => names.AddIpAddress(IPAddress.Loopback), keyAuthorization, Critical: false));
 
-        AssertSeenAndRefused(validation, before);
+        await AssertSeenAndRefusedAsync(validation, before);
 
     }
 
@@ -188,7 +209,7 @@ public class TLSALPN01ValidationTests(String ServerName) : ValidationFixture(Ser
                                                                                             names.AddDnsName("other.acme.test");
                                                                                         }, keyAuthorization));
 
-        AssertSeenAndRefused(validation, before);
+        await AssertSeenAndRefusedAsync(validation, before);
 
     }
 
