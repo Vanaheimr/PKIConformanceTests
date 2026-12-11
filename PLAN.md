@@ -425,7 +425,7 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-S6 | server | http-01 redirect policy: http/https on ports 80/443 only, as Let's Encrypt (an interpretation, RFC 8555 does not settle it) - ✅ PKI `8a0298b` | §8.3, §10.2 |
 | T-S7 | server | `subproblems` for errors of several identifiers - ✅ PKI `8a0298b` | §6.7.1 |
 | T-S8 | server | Move into Hermod | §0.2 |
-| T-S9 | server | EdDSA (Ed25519) account keys - *"SHOULD implement"*; trackers in `EdDSATests`, the suite signing by BouncyCastle (§4.1) | §6.2 |
+| T-S9 | server | EdDSA (Ed25519) account keys - *"SHOULD implement"* - ✅ PKI `eb99742` (`EdDSATests`, the suite signing by BouncyCastle, §4.1) | §6.2, RFC 8037 |
 
 ---
 
@@ -498,7 +498,7 @@ verified (A.5). 90 natively in WSL; on Windows 89 and the one skip.*
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 364
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 367
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -636,6 +636,21 @@ badSignatureAlgorithm, with its "algorithms" - so the three trackers are
 red, and nothing else. `Every_Algorithm_It_Names_Opens_An_Account` tries
 EdDSA too, once the server names it. 369: 364 green, the 3 red ones the
 trackers, 2 skipped.*
+
+*2026-12-11: T-S9 done in PKI `eb99742`: "EdDSA" among its algorithms, a
+"jwk" of the type "OKP" and the curve "Ed25519" - Ed448 and X25519, an "x"
+of other than 32 bytes or of no point of the curve badPublicKey - verified
+as PureEdDSA by BouncyCastle (RFC 8037, section 3.1), its thumbprint of
+"crv", "kty" and "x"; the key of a CSR of Ed25519 told from the
+account's (§11.1), by the PKI's own tests. The trackers are tests now, and `Every_Algorithm_It_Names_Opens_An_Account`
+opens an account of EdDSA too: 369, 367 green and 2 skipped. No tracker of
+a ToDo is left but T-S8, the move into Hermod, which has none. The whole
+run green against it: natively in WSL 1094 of 1096 and 2 skipped, interop B
+129 of 129 - Boulder's 27 at the third run of them, as its vitess did not
+start twice before, of the bench and not of the PKI; on Windows the gate, with interop A's 47 and the
+diagonal's 60; the PKI's own tests 300 of 300, and again
+once rebased onto `ee1c5d7` (npm packages of its frontend, the test SDK). The matrix stays at its run
+against PKI `89c3df48`: no cell of it signs with EdDSA.*
 
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 

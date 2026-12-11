@@ -12,11 +12,11 @@ namespace PKIConformance.ACME.Server.Tests;
 /// algorithm using the "Ed25519" variant (indicated by "crv") [RFC8037]."</i>
 /// </summary>
 /// <remarks>
-/// The trackers of ToDo T-S9, of account keys of Ed25519 - a JWK of the type
+/// ToDo T-S9, done: account keys of Ed25519 - a JWK of the type
 /// "OKP" (RFC 8037, section 2), signed by the suite's own
-/// <see cref="RawEd25519Key"/>, as .NET has no Ed25519. And, not a tracker,
-/// what holds whether the server implements it or not: a signature of
-/// Ed25519 that does not hold opens no account.
+/// <see cref="RawEd25519Key"/>, as .NET has no Ed25519 - their trackers
+/// tests now. And what holds whether a server implements it or not: a
+/// signature of Ed25519 that does not hold opens no account.
 /// </remarks>
 [TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
 [Property("RFC", "8555 §6.2")]
@@ -29,12 +29,11 @@ public class EdDSATests(String ServerName) : ACMEServerFixture(ServerName)
         => Client.Resource("newAccount");
 
     /// <summary>
-    /// ToDo T-S9: "EdDSA" is among the algorithms the server names in a
+    /// T-S9: "EdDSA" is among the algorithms the server names in a
     /// refusal of badSignatureAlgorithm.
     /// </summary>
     [Test]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.ToDo)]
     [Property("ToDo", "T-S9")]
     public async Task EdDSA_Is_Among_The_Algorithms_It_Names()
     {
@@ -47,11 +46,10 @@ public class EdDSATests(String ServerName) : ACMEServerFixture(ServerName)
     }
 
     /// <summary>
-    /// ToDo T-S9: a key of Ed25519, by its "jwk", opens an account.
+    /// T-S9: a key of Ed25519, by its "jwk", opens an account.
     /// </summary>
     [Test]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.ToDo)]
     [Property("ToDo", "T-S9")]
     public async Task An_Ed25519_Key_Opens_An_Account()
     {
@@ -65,12 +63,11 @@ public class EdDSATests(String ServerName) : ACMEServerFixture(ServerName)
     }
 
     /// <summary>
-    /// ToDo T-S9: the account of a key of Ed25519, by its "kid", places an
+    /// T-S9: the account of a key of Ed25519, by its "kid", places an
     /// order - the key is the account's, not only taken once.
     /// </summary>
     [Test]
     [Property("Level", "SHOULD")]
-    [Category(TestCategories.ToDo)]
     [Property("ToDo", "T-S9")]
     public async Task The_Account_Of_An_Ed25519_Key_Places_An_Order()
     {
