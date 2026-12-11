@@ -12,6 +12,8 @@ MUTATION.md has what the sweeps found.
     python build/mutation/sweep.py api 40          stop after 40 mutants
     python build/mutation/sweep.py jws --survivors pass 2: the survivors of pass 1
                                                    again, against the tests since
+    python build/mutation/sweep.py operator        the PKI's operator API, judged
+                                                   by the PKI's own tests
 
 Pass 2 is how a gap is closed: a test written for a survivor, and the
 survivor planted again - killed now, or still a gap.
@@ -54,6 +56,16 @@ BLOCKS = {
     "api":       dict(files=[r"libs\PKI\PKI\HTTPAPI\PKIHTTPAPI.ACME.cs"],  judge="Server"),
     "state":     dict(files=[r"libs\PKI\PKI\Enrollment\ACMEState.cs"],     judge="Server"),
     "validator": dict(files=[r"libs\PKI\PKI\Enrollment\ACMEValidator.cs"], judge="Validation"),
+
+    # What no ACME client reaches: the operator's JSON API beside ACME, and the
+    # key of a binding it takes away. Only the lines between each file's two
+    # markers are planted, and the judge is the PKI's own tests of ACME - the
+    # suite configures the PKI in-process, and never speaks this API.
+    "operator":  dict(files=[r"libs\PKI\PKI\HTTPAPI\PKIHTTPAPI.ACME.cs", r"libs\PKI\PKI\Enrollment\ACMEState.cs"],
+                      spans={ "PKIHTTPAPI.ACME.cs": ("#region (private) The JSON API: GetACME(Request)", "#region (private) ACMEDirectory("),
+                              "ACMEState.cs":       ("public Boolean TryRemoveExternalAccountKey(",      "#region Issued certificates") },
+                      judge="PKI",
+                      filter="FullyQualifiedName~.ACMETests."),
 }
 
 SKIPPED_DIRECTORIES = { ".git", "bin", "obj", "artifacts", "node_modules", "TestResults", ".vs" }
@@ -99,7 +111,10 @@ def sync_mirror():
             source      = os.path.join(directory, name)
             destination = os.path.join(target, name)
             if not os.path.exists(destination) or not filecmp.cmp(source, destination, shallow=False):
-                shutil.copy2(source, destination)
+                # Not copy2: a file copied keeps no time of its own, or one
+                # edited before the mirror's last build would look older
+                # than its outputs, and MSBuild would build nothing anew.
+                shutil.copy(source, destination)
                 copied += 1
 
     for directory, subdirectories, files in os.walk(TREE):
@@ -140,23 +155,32 @@ def run(command, timeout=1800):
         return subprocess.CompletedProcess(command, TIMED_OUT, out, err)
 
 
+def tests(judge):
+    """The judge's project directory: a test project of the suite's, or "PKI", the PKI's own."""
+    if judge == "PKI":
+        return os.path.join(TREE, "libs", "PKI", "PKITests")
+    return os.path.join(TREE, "conformance", "PKIConformance.ACME.%s.Tests" % judge)
+
+
 def project(judge):
-    return os.path.join(TREE, "conformance", "PKIConformance.ACME.%s.Tests" % judge, "PKIConformance.ACME.%s.Tests.csproj" % judge)
+    return os.path.join(tests(judge), os.path.basename(tests(judge)) + ".csproj")
 
 
 def guard(judge):
     """The PKI the judge loads - which a mutant's build has to have rewritten."""
-    return os.path.join(TREE, "conformance", "PKIConformance.ACME.%s.Tests" % judge, "bin", "Debug", "net11.0", "PKI.dll")
+    return os.path.join(tests(judge), "bin", "Debug", "net11.0", "PKI.dll")
 
 
 def build(judge):
     return run([ "dotnet", "build", project(judge) ] + BUILD_FLAGS)
 
 
-def test(judge, timeout=1800):
+def test(judge, timeout=1800, only=None):
     """(failed, total, the first failed tests) - TIMEOUT, or None where there is no summary."""
 
-    result = run([ "dotnet", "test", project(judge), "--no-build", "--nologo", "--logger", "console;verbosity=normal" ] + TEST_FILTER,
+    selected = TEST_FILTER if only is None else [ TEST_FILTER[0], "%s&(%s)" % (TEST_FILTER[1], only) ]
+
+    result = run([ "dotnet", "test", project(judge), "--no-build", "--nologo", "--logger", "console;verbosity=normal" ] + selected,
                  timeout=timeout)
 
     if result.returncode == TIMED_OUT:
@@ -191,8 +215,18 @@ def pki_commit():
 
 
 def pki_is_clean():
-    return subprocess.run([ "git", "-C", os.path.join(REPO, "libs", "PKI"), "status", "--porcelain" ],
+    """Whether the PKI's code is its commit's. Its own tests may differ: where
+    they are the judge, a pass after the first is the tests written since."""
+    return subprocess.run([ "git", "-C", os.path.join(REPO, "libs", "PKI"), "status", "--porcelain", "--", "PKI" ],
                           capture_output=True, text=True).stdout.strip() == ""
+
+
+def span_of(path, markers):
+    """The numbers of the lines between the two markers, the first one's line included."""
+    lines = read(path)[0].replace("\r\n", "\n").split("\n")
+    start = next(n for n, line in enumerate(lines, start=1) if markers[0] in line)
+    end   = next(n for n, line in enumerate(lines, start=1) if n > start and markers[1] in line)
+    return range(start, end)
 
 
 def main():
@@ -206,6 +240,7 @@ def main():
     limit   = int(numbers[0]) if numbers else 0
     block   = BLOCKS[name]
     judge   = block["judge"]
+    only    = block.get("filter")
 
     if not pki_is_clean():
         sys.exit("libs/PKI has changes of its own: a sweep measures a commit, and this is none.")
@@ -227,7 +262,7 @@ def main():
 
     print("block   %s (%s)" % (name, ", ".join(block["files"])))
     print("PKI     %s" % commit)
-    print("judge   PKIConformance.ACME.%s.Tests" % judge)
+    print("judge   %s%s" % (os.path.basename(tests(judge)), "" if only is None else " (%s)" % only))
     print("mirror  %s - %d files synced" % (TREE, sync_mirror()))
     print(flush=True)
 
@@ -236,7 +271,7 @@ def main():
         sys.exit("the baseline does not build:\n" + ((built.stdout or "") + (built.stderr or ""))[-3000:])
 
     started  = time.time()
-    baseline = test(judge)
+    baseline = test(judge, only=only)
     seconds  = time.time() - started
 
     if baseline is TIMEOUT or baseline is None:
@@ -250,8 +285,12 @@ def main():
     print("baseline: %d tests, none failed, in %.0f s - a mutant gets %d s" % (baseline[1], seconds, timeout), flush=True)
 
     mutants = []
+    spans   = {}
     for file in block["files"]:
         mutants.extend(genmut.mutants_for(os.path.join(TREE, file), file.replace("\\", "/")))
+        markers = block.get("spans", {}).get(os.path.basename(file))
+        if markers:
+            spans[file.replace("\\", "/")] = span_of(os.path.join(TREE, file), markers)
 
     done = set()
     if os.path.exists(results):
@@ -260,7 +299,9 @@ def main():
             if len(fields) >= 6:
                 done.add((fields[0], fields[1], fields[2], fields[5]))
 
-    print("%d mutants, %d recorded already\n" % (len(mutants), len(done)), flush=True)
+    print("%d mutants%s, %d recorded already\n" % (len(mutants),
+                                                    "" if not spans else ", %d of them within the spans" % sum(1 for m in mutants if m[0] not in spans or m[1] in spans[m[0]]),
+                                                    len(done)), flush=True)
 
     occurrences, counts, ran = {}, {}, 0
 
@@ -275,6 +316,8 @@ def main():
         nth              = occurrences.get(key, 0)
         occurrences[key] = nth + 1
 
+        if rel in spans and number not in spans[rel]:
+            continue
         if key + (str(nth),) in done:
             continue
         if again and key + (str(nth),) not in survivors:
@@ -310,7 +353,7 @@ def main():
                 record(rel, number, op, nth, "STALE-BINARY", "the PKI the judge loads was not rebuilt", original, mutated)
                 continue
 
-            verdict = test(judge, timeout)
+            verdict = test(judge, timeout, only)
 
             if verdict is TIMEOUT:
                 record(rel, number, op, nth, "TIMED-OUT", "the judge still ran after %d s" % timeout, original, mutated)

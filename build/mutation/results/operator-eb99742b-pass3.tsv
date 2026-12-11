@@ -1,0 +1,4 @@
+libs/PKI/PKI/HTTPAPI/PKIHTTPAPI.ACME.cs	326	is-not-null-to-is-null	SURVIVED		0	Where (one => one.Profile is not null).	Where (one => one.Profile is null).
+libs/PKI/PKI/HTTPAPI/PKIHTTPAPI.ACME.cs	328	equality-to-inequality	SURVIVED		0	(Settings.AllowedNames.Count == 0 ? ", for every name proven" : $", for {String.Join(", ", Settings.AllowedNames)}") +	(Settings.AllowedNames.Count != 0 ? ", for every name proven" : $", for {String.Join(", ", Settings.AllowedNames)}") +
+libs/PKI/PKI/Enrollment/ACMEState.cs	724	false-to-true	SURVIVED		0	[NotNullWhen(false)] out String?  Error)	[NotNullWhen(true)] out String?  Error)
+libs/PKI/PKI/Enrollment/ACMEState.cs	742	false-to-true	KILLED	1 failed: WhatTheOperatorChangesOfACME_IsWritten_OrNotDone	0	return false;	return true;

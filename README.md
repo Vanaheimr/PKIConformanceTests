@@ -23,7 +23,7 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the PKI's ACME code, survivor by survivor
 
-**State (2026-12-11, PKI `eb99742`, Hermod `3b0bf437`):** phases 0 to 7
+**State (2026-12-11, PKI `4ebb33e`, Hermod `3b0bf437`):** phases 0 to 7
 done, and the diagonal of §4.7. Natively in WSL 1094 ✅ · 0 ❌ · 2 skipped
 of 1096 (90 codec, 369 server, 61 validation, 173 client, 214 interop of six
 real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
@@ -71,7 +71,12 @@ certificate of no names. A clock the bench moves killed five mutants of
 when orders, authorizations and nonces expire; a restart of the server
 and a disk that fails, five of what it keeps; requests sent at once,
 three of the races, and finding S-21; a challenge host that answers over
-TLS, the certificate of HTTPS behind a redirect. S-3 and S-19 differed by platform, and their tests are one per leg:
+TLS, the certificate of HTTPS behind a redirect. The operator's API beside
+ACME, which no ACME client reaches, is the PKI's own tests' since PKI
+`4ebb33e`: judged by them, 34 of its 37 mutants are killed, and the 3 left
+change nothing.
+
+S-3 and S-19 differed by platform, and their tests are one per leg:
 the two skips natively in WSL are their tests of Windows, green on Windows,
 where the tests of Linux skip; so do the interop tests of Linux (the
 Windows firewall keeps WSL out), the test of a certificate dated 0001, which

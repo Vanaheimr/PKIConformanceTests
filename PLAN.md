@@ -311,7 +311,10 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
   survivor, and each is a test now.
 - **The operator's API survives whole**: every one of its 33 mutants, the
   authorization checks among them, because the bench configures the PKI
-  in-process. That is the PKI's own tests' to cover, not an ACME suite's.
+  in-process. That is the PKI's own tests' to cover, not an ACME suite's -
+  and they do since PKI `4ebb33e` (2026-12-11): the block `operator` of the
+  sweep, judged by them, has 34 of its 37 mutants killed, the 3 left
+  equivalent ([MUTATION.md](MUTATION.md)).
 
 ---
 
@@ -1311,7 +1314,7 @@ dotnet test PKIConformanceTests.slnx --filter "TestCategory=KnownIssue|TestCateg
 dotnet test PKIConformanceTests.slnx --filter "TestCategory=Windows&TestCategory!=KnownIssue&TestCategory!=ToDo"
 PKICONFORMANCE_ONLINE=1 dotnet test interop/PKIInterop.PublicCAs.Tests --filter "TestCategory=Online"
 dotnet run --project InteropReport -- <the TRX files of one run, or their directory>
-python build/mutation/sweep.py <jws|state|api|validator> [--survivors]
+python build/mutation/sweep.py <jws|state|api|validator|operator> [--survivors]
 ```
 
 `build/peers/setup-windows.ps1 -Check` lists what the Windows leg is missing.

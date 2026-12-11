@@ -63,10 +63,17 @@ are in `build/mutation/results/<block>-<pki commit>.tsv` (pass 1) and
 - **Pass 2** (`--survivors`) plants only the survivors of pass 1 again,
   against the tests written since. A gap counts as closed when the test
   written for it kills its mutant.
+- **The block `operator`** is the one whose judge is not the suite's: the
+  operator's JSON API beside ACME and the key of a binding it takes away,
+  planted between two markers of each file, judged by the PKI's own
+  `ACMETests` ([The operator's side](#the-operators-side-at-eb99742b)). There
+  a sweep asks only of the PKI's code, `libs/PKI/PKI`, to be its commit's:
+  its tests are the judge, and may be newer.
 
 ```
 python build\mutation\sweep.py jws
 python build\mutation\sweep.py jws --survivors
+python build\mutation\sweep.py operator
 ```
 
 ## Results
@@ -472,6 +479,64 @@ Of the 377 mutants the compiler took at `f5894b17`, 281 are killed now and
 PKI `4cdc1d08`, where S-21 is fixed, L596 of `state` is killed as well, by
 hand (pass 4 of `state`).
 
+## The operator's side, at `eb99742b`
+
+What no ACME client reaches, and the suite therefore never could: below
+`v1/pki/acme` of the PKI's JSON API, the settings of ACME, its accounts and
+the keys of external account bindings. At `ba8324a9` all of it survived, 33
+mutants of `api` and the 3 of `state` behind `DELETE .../eab/{kid}`, the
+checks of who may among them - no gap of this suite, but of the PKI's own
+tests ([The blocks](#the-blocks)). The block `operator`, 2026-12-11, PKI
+`eb99742b`, plants the lines of `api` from `GetACME` to `ACMEDirectory`
+(L237-L483) and `TryRemoveExternalAccountKey` of `state` (L722-L749), 37
+mutants, and its judge is the PKI's own `ACMETests`
+(`operator-eb99742b*.tsv`):
+
+| Pass | The judge | Planted | Killed | Survive |
+|---|---|---|---|---|
+| 1 | the PKI's tests as they were, 21 | 37 | 10 | 27 |
+| 2 | with 4 tests written for the survivors, 25 | 27 | 23 | 4 |
+| 3 | with a fifth, 26 | 4 | 1 | 3 |
+
+The tests, in the region "The operator's JSON API of ACME" of the PKI's
+`ACMETests`, PKI `4ebb33e`:
+
+- `NobodySignedIn_SeesOrChangesNothingOfACME`: each of the seven routes 401
+  to nobody signed in, and nothing changed. Kills each negation of a check
+  of who may (L246, L342, L373, L466).
+- `AChangeOfACMEFromAnotherSite_IsRefused_ARead_IsNot`: with
+  `Sec-Fetch-Site: cross-site`, the four changes 403 and nothing changed,
+  the three reads 200, credentials of the administrator either way. Kills
+  each `true` and `false` of "state-changing" (L246, L266, L342, L373, L404,
+  L425, L466).
+- `AnAccountOfACME_IsListed_AndDeactivatedByTheAdministrator`: valid
+  accounts counted and a deactivated one not (L313), an account of no such
+  id 404 (L378), one deactivated already 409 (L381), the deactivation done
+  (L384); the operator and a registrar refused, and the account's key signs
+  nothing any more.
+- `AKeyOfABinding_IsMadeListedAndTakenAway_ByWhoMaySign`: a key made without
+  a body (L430), a description that is no text 400 (L439), one that is
+  kept (L442), the keys not bound counted (L314); taken away 204, a kid of
+  no key 404, and taken away once (L469, L730, L735, L739), and no account
+  opened with it afterwards.
+- `WhatTheOperatorChangesOfACME_IsWritten_OrNotDone`: a state file that can
+  not be written - the directory `accounts.json.tmp`, as the suite's
+  `WritesFail` - and each change 500 with nothing changed, done once it can
+  be written again. Kills L742.
+
+The three left are equivalent: L326 and L328, the text of a log line of
+`DescribeACME` alone, and L724, `[NotNullWhen(false)]` as
+`[NotNullWhen(true)]`, which the compiler's analysis of null reads and
+nothing that runs. No finding: every refusal the tests ask for, the PKI
+gives.
+
+The sweep had a flaw of its own, found here: the mirror copied with the
+time of the file copied, so a test edited before the mirror's last build
+looked older than its outputs, and was not compiled anew. The first run of
+pass 2 ran 21 tests in its baseline and 25 for the mutants of `state`, and
+was thrown away; the mirror copies with the time of the copy now. Pass 1
+was not touched by it: it ran 21 tests throughout.
+
 ## The blocks
 
 ### `jws` - `Enrollment/ACMEJWS.cs`
@@ -571,7 +636,8 @@ survivors:
   the PKI's own API, not ACME. The bench configures the PKI in-process.
   Every one of these 33 mutants survived, including the ones that take away
   an authorization check (L222, L325, L377, L418). That is no finding of
-  this suite. It is a ToDo for the PKI's own tests.
+  this suite. It was a ToDo for the PKI's own tests, done in PKI `4ebb33e`
+  ([The operator's side](#the-operators-side-at-eb99742b)).
 - **Equivalent (9)**:
   - L186: `IdOfACME`'s `> 0` as `>= 0`. Every route that calls it has an
     `{id}`.
@@ -665,6 +731,7 @@ survivors:
   `validator`); L91 is killed.
 - **A certificate signed outside ACME**: built at `f5894b17` (pass 5);
   L1377 of `api` (L1481 there) is killed.
-- **The PKI's own tests** of its operator API: 33 survivors, the
-  authorization checks among them. They belong in `OpenChargingCloud/PKI`,
-  not here.
+- **The PKI's own tests** of its operator API: written in PKI `4ebb33e`
+  ([The operator's side](#the-operators-side-at-eb99742b)). Of the 37
+  mutants of those lines at `eb99742b`, the checks of who may among them,
+  34 are killed; the other 3 are equivalent.
