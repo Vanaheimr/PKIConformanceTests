@@ -1,0 +1,2 @@
+libs/Hermod/Hermod/ACME/Server/ACMEJWS.cs	76	is-not-null-to-is-null	KILLED	22 failed: EdDSA_Is_Among_The_Algorithms_It_Names, EdDSA_Is_Among_The_Algorithms_It_Names, Of_Several_Identifiers_Refused_Each_Has_A_Subproblem	0	if (More is not null)	if (More is null)
+libs/Hermod/Hermod/ACME/Server/ACMEJWS.cs	151	equality-to-inequality	KILLED	4 failed: A_POST_as_GET_Of_newNonce_Is_Answered_With_A_Nonce, A_POST_as_GET_Of_The_Directory_Is_Answered_With_The_Directory, A_POST_as_GET_Of_newNonce_Is_Answered_With_A_Nonce	0	=> PayloadText.Length == 0;	=> PayloadText.Length != 0;

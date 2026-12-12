@@ -1,7 +1,12 @@
 # -*- coding: utf-8 -*-
-"""The mutation sweep of the PKI's ACME server: what the suite would notice.
+"""The mutation sweep of the ACME server: what the suite would notice.
 
-One mutant at a time (genmut.py) is planted into a file of the PKI, the block's
+The server is Hermod's since Phase M (PLAN.md, section 7.1) - the PKI hosts it
+as its issuer - and its blocks are Hermod's files; the operator's JSON API of
+ACME is the PKI's still. A block's results are named by the commit of the
+repository of its first file.
+
+One mutant at a time (genmut.py) is planted into a file of the server, the block's
 judge - the cheapest test project that exercises it - is built and run, and the
 verdict recorded: KILLED where a test failed, SURVIVED where none did. A
 survivor is a line nothing in the suite is watching - or a mutation that
@@ -26,7 +31,7 @@ as they come and a rerun skips what is recorded. One thing is new: the sweep
 runs in a mirror of the repository (PKICONFORMANCE_MUTATION_TREE, by default
 in the temporary directory), synced before it starts, so that the checkout
 stays usable for the hours a block takes and no mutant is ever left in
-libs/PKI.
+libs/PKI or libs/Hermod.
 
 The judge's fuzzer runs 20 requests per case instead of 200
 (PKICONFORMANCE_FUZZ_ITERATIONS): seeded as ever, cheaper per mutant.
@@ -50,12 +55,16 @@ import genmut
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 TREE = os.environ.get("PKICONFORMANCE_MUTATION_TREE") or os.path.join(tempfile.gettempdir(), "pkiconformance-mutation-tree")
 
-# Every block of the PKI's ACME code, and its judge.
+# Every block of the ACME server's code, and its judge. Up to PKI `6933ca99`
+# the first four were the PKI's files of the same names - Enrollment/ACMEJWS.cs,
+# Enrollment/ACMEState.cs, Enrollment/ACMEValidator.cs, and the resources of
+# ACME in HTTPAPI/PKIHTTPAPI.ACME.cs - moved into Hermod as they were.
 BLOCKS = {
-    "jws":       dict(files=[r"libs\PKI\PKI\Enrollment\ACMEJWS.cs"],       judge="Server"),
-    "api":       dict(files=[r"libs\PKI\PKI\HTTPAPI\PKIHTTPAPI.ACME.cs"],  judge="Server"),
-    "state":     dict(files=[r"libs\PKI\PKI\Enrollment\ACMEState.cs"],     judge="Server"),
-    "validator": dict(files=[r"libs\PKI\PKI\Enrollment\ACMEValidator.cs"], judge="Validation"),
+    "jws":       dict(files=[r"libs\Hermod\Hermod\ACME\Server\ACMEJWS.cs"],       judge="Server"),
+    "api":       dict(files=[r"libs\Hermod\Hermod\ACME\Server\ACMEServer.cs",
+                             r"libs\Hermod\Hermod\ACME\Server\ACMENames.cs"],     judge="Server"),
+    "state":     dict(files=[r"libs\Hermod\Hermod\ACME\Server\ACMEState.cs"],     judge="Server"),
+    "validator": dict(files=[r"libs\Hermod\Hermod\ACME\Server\ACMEValidator.cs"], judge="Validation"),
 
     # What no ACME client reaches: the operator's JSON API beside ACME, and the
     # key of a binding it takes away. Only the lines between each file's two
@@ -212,15 +221,21 @@ def write(path, text, newline, bom):
 #endregion
 
 
-def pki_commit():
-    return subprocess.run([ "git", "-C", os.path.join(REPO, "libs", "PKI"), "rev-parse", "--short=8", "HEAD" ],
+def repo_of(file):
+    """The repository below libs/ a file of a block is of: "PKI" or "Hermod"."""
+    return file.replace("/", "\\").split("\\")[1]
+
+
+def commit_of(repo):
+    return subprocess.run([ "git", "-C", os.path.join(REPO, "libs", repo), "rev-parse", "--short=8", "HEAD" ],
                           capture_output=True, text=True).stdout.strip()
 
 
-def pki_is_clean():
-    """Whether the PKI's code is its commit's. Its own tests may differ: where
-    they are the judge, a pass after the first is the tests written since."""
-    return subprocess.run([ "git", "-C", os.path.join(REPO, "libs", "PKI"), "status", "--porcelain", "--", "PKI" ],
+def is_clean(repo):
+    """Whether the repository's code - libs/PKI/PKI, libs/Hermod/Hermod - is its
+    commit's. Its own tests may differ: where they are the judge, a pass after
+    the first is the tests written since."""
+    return subprocess.run([ "git", "-C", os.path.join(REPO, "libs", repo), "status", "--porcelain", "--", repo ],
                           capture_output=True, text=True).stdout.strip() == ""
 
 
@@ -247,10 +262,13 @@ def main():
     judge   = block["judge"]
     only    = block.get("filter")
 
-    if not pki_is_clean():
-        sys.exit("libs/PKI has changes of its own: a sweep measures a commit, and this is none.")
+    repos   = list(dict.fromkeys(repo_of(file) for file in block["files"]))
 
-    commit  = pki_commit()
+    for repo in repos:
+        if not is_clean(repo):
+            sys.exit("libs/%s has changes of its own: a sweep measures a commit, and this is none." % repo)
+
+    commit  = commit_of(repos[0])
     first   = os.path.join(HERE, "results", "%s-%s.tsv" % (name, commit))
     results = first[:-len(".tsv")] + "-pass2.tsv" if again else first
     os.makedirs(os.path.dirname(results), exist_ok=True)
@@ -266,7 +284,8 @@ def main():
                 survivors.add((fields[0], fields[1], fields[2], fields[5]))
 
     print("block   %s (%s)" % (name, ", ".join(block["files"])))
-    print("PKI     %s" % commit)
+    for repo in repos:
+        print("%-7s %s" % (repo, commit_of(repo)))
     print("judge   %s%s" % (os.path.basename(tests(judge)), "" if only is None else " (%s)" % only))
     print("mirror  %s - %d files synced" % (TREE, sync_mirror()))
     print(flush=True)

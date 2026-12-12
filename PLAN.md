@@ -427,7 +427,7 @@ Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
 | T-S5 | server | http-01 resolved through Hermod's `DNSClient` - ✅ PKI `8a0298b` | §0.3 |
 | T-S6 | server | http-01 redirect policy: http/https on ports 80/443 only, as Let's Encrypt (an interpretation, RFC 8555 does not settle it) - ✅ PKI `8a0298b` | §8.3, §10.2 |
 | T-S7 | server | `subproblems` for errors of several identifiers - ✅ PKI `8a0298b` | §6.7.1 |
-| T-S8 | server | Move into Hermod | §0.2 |
+| T-S8 | server | Move into Hermod - ✅ Hermod #481, #484, #486, PKI `6933ca9` (Phase M, §7.1: the server suites run against the PKI and against Hermod with the bench's CA) | §0.2 |
 | T-S9 | server | EdDSA (Ed25519) account keys - *"SHOULD implement"* - ✅ PKI `eb99742` (`EdDSATests`, the suite signing by BouncyCastle, §4.1) | §6.2, RFC 8037 |
 
 ---
@@ -1448,6 +1448,17 @@ and the settings name a CA (`ACMEProfile.IssuerId`) and a
    at its merge. Of 58 validation tests 58 green.*
 4. **The rest**: the codec tests' aliases (`PKIJWS`, `PKIProblem`) at
    Hermod's names, the mutation blocks at Hermod's files, T-S8 ✅.
+   *Done (2026-12-12): the codec tests name the server's types `ServerJWS`,
+   `ServerProblem`, `ServerIdentifier` and `ServerValidator`, beside the
+   client's `Hermod...`, and their tests of it `Server_...`; 89 green and
+   the one skip. The blocks `jws`, `state`, `validator` and `api` (with
+   `ACMENames.cs`) plant Hermod's files, their results named by Hermod's
+   commit, `operator` by the PKI's; a sweep checks every repository of its
+   block clean. Two mutants each of `validator` and `jws` at Hermod
+   `b58ad647`: 3 killed, `UseProxy = true` survives, as no proxy is there.
+   A whole sweep - 64 mutants of `validator`, 66 of `jws`, and `state` and
+   `api` - against the server suite of both servers, 193 s a clean run, is
+   a day. T-S8 ✅.*
 
 **Decided by the review** (my proposal first):
 

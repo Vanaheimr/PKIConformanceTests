@@ -1,0 +1,2 @@
+libs/Hermod/Hermod/ACME/Server/ACMEValidator.cs	133	false-to-true	KILLED	4 failed: A_Redirect_To_Another_Port_Is_Not_Followed, Redirects_In_A_Loop_Are_No_Proof, A_Redirect_To_Another_Port_Is_Not_Followed	0	AllowAutoRedirect          = false,	AllowAutoRedirect          = true,
+libs/Hermod/Hermod/ACME/Server/ACMEValidator.cs	134	false-to-true	SURVIVED		0	UseProxy                   = false,	UseProxy                   = true,

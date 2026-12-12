@@ -8,7 +8,7 @@ using NUnit.Framework;
 using PKIConformance.Core.RawACME;
 
 using HermodAccountKey = org.GraphDefined.Vanaheimr.Hermod.ACME.ACMEAccountKey;
-using PKIJWS           = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEJWS;
+using ServerJWS        = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEJWS;
 
 namespace PKIConformance.ACME.Codec.Tests;
 
@@ -172,20 +172,20 @@ public class JWKThumbprintTests
 
     #endregion
 
-    #region The PKI
+    #region The server
 
     /// <summary>
-    /// The PKI's thumbprint of the example of RFC 7638 - as printed there,
+    /// The server's thumbprint of the example of RFC 7638 - as printed there,
     /// with "alg" and "kid", which do not count.
     /// </summary>
     [Test]
     [Property("RFC",   "7638 §3.1")]
     [Property("Level", "MUST")]
-    public void PKI_Computes_The_Thumbprint_Of_RFC_7638_Section_3_1()
-        => Assert.That(PKIJWS.Thumbprint(JObject.Parse(RFCVectors.RFC7638_JWK)), Is.EqualTo(RFCVectors.RFC7638_Thumbprint));
+    public void Server_Computes_The_Thumbprint_Of_RFC_7638_Section_3_1()
+        => Assert.That(ServerJWS.Thumbprint(JObject.Parse(RFCVectors.RFC7638_JWK)), Is.EqualTo(RFCVectors.RFC7638_Thumbprint));
 
     /// <summary>
-    /// The PKI's thumbprint of keys of every kind it takes, as the reference
+    /// The server's thumbprint of keys of every kind it takes, as the reference
     /// computes it - from the JWK as a client sends it, members in any order.
     /// </summary>
     [TestCase("ES256")]
@@ -193,7 +193,7 @@ public class JWKThumbprintTests
     [TestCase("ES512")]
     [TestCase("RS256")]
     [Property("Level", "MUST")]
-    public void PKI_Computes_The_Thumbprint_As_RFC_7638_Has_It(String Algorithm)
+    public void Server_Computes_The_Thumbprint_As_RFC_7638_Has_It(String Algorithm)
     {
 
         Assert.Multiple(() => {
@@ -207,7 +207,7 @@ public class JWKThumbprintTests
                 var sent      = new JObject(JObject.Parse(key.JWK.ToJSON()).Properties().Reverse());
                 sent.AddFirst(new JProperty("use", "sig"));
 
-                Assert.That(PKIJWS.Thumbprint(sent), Is.EqualTo(key.JWK.Thumbprint), sent.ToString());
+                Assert.That(ServerJWS.Thumbprint(sent), Is.EqualTo(key.JWK.Thumbprint), sent.ToString());
 
             }
 
@@ -216,7 +216,7 @@ public class JWKThumbprintTests
     }
 
     /// <summary>
-    /// The PKI's JWK of a certificate's key - what it holds the key of a CSR
+    /// The server's JWK of a certificate's key - what it holds the key of a CSR
     /// against the account's with (RFC 8555, section 11.1) - is the JWK of
     /// RFC 7518: coordinates at full size, on P-521 too, where every other
     /// key has a leading zero octet.
@@ -227,7 +227,7 @@ public class JWKThumbprintTests
     [TestCase("RS256")]
     [Property("RFC",   "7518 §6.2.1.2")]
     [Property("Level", "MUST")]
-    public void PKI_Writes_The_JWK_Of_A_Public_Key_As_RFC_7518_Has_It(String Algorithm)
+    public void Server_Writes_The_JWK_Of_A_Public_Key_As_RFC_7518_Has_It(String Algorithm)
     {
 
         Assert.Multiple(() => {
@@ -242,9 +242,9 @@ public class JWKThumbprintTests
                                       _        => throw new InvalidOperationException()
                                   };
 
-                var jwk         = PKIJWS.JWKOf(publicKey);
+                var jwk         = ServerJWS.JWKOf(publicKey);
 
-                Assert.That(jwk, Is.Not.Null, $"the PKI makes no JWK of a key of {Algorithm}");
+                Assert.That(jwk, Is.Not.Null, $"Hermod's server makes no JWK of a key of {Algorithm}");
                 Assert.That(RawJWK.Parse(jwk!.ToString()).Canonical, Is.EqualTo(key.JWK.Canonical));
 
             }

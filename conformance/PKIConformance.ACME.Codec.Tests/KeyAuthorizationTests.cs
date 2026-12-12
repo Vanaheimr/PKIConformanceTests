@@ -7,8 +7,8 @@ using PKIConformance.Core.RawACME;
 using HermodAccountKey    = org.GraphDefined.Vanaheimr.Hermod.ACME.ACMEAccountKey;
 using HermodChallengeTask = org.GraphDefined.Vanaheimr.Hermod.ACME.ACMEChallengeTask;
 using HermodIdentifier    = org.GraphDefined.Vanaheimr.Hermod.ACME.ACMEIdentifier;
-using PKIIdentifier       = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEIdentifier;
-using PKIValidator        = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEValidator;
+using ServerIdentifier    = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEIdentifier;
+using ServerValidator     = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEValidator;
 
 namespace PKIConformance.ACME.Codec.Tests;
 
@@ -97,10 +97,10 @@ public class KeyAuthorizationTests
 
     #endregion
 
-    #region The PKI
+    #region The server
 
     /// <summary>
-    /// The PKI's dns-01: it asks for the TXT records of the name of section
+    /// Hermod's server's dns-01: it asks for the TXT records of the name of section
     /// 8.4, and takes the value the reference computes - for a name and for a
     /// wildcard, which is proven at its base name.
     /// </summary>
@@ -108,7 +108,7 @@ public class KeyAuthorizationTests
     [TestCase("*.example.org",   "_acme-challenge.example.org")]
     [Property("RFC",   "8555 §8.4")]
     [Property("Level", "MUST")]
-    public async Task PKI_Looks_For_The_dns01_Value_Of_Section_8_4(String Identifier, String Name)
+    public async Task Server_Looks_For_The_dns01_Value_Of_Section_8_4(String Identifier, String Name)
     {
 
         using var key            = RawKey.Generate("ES256");
@@ -120,7 +120,7 @@ public class KeyAuthorizationTests
                                                  return Task.FromResult<IReadOnlyList<String>>([ "something else", RawChallenge.DNS01Value(authorization) ]);
                                              });
 
-        var problem              = await validator.ValidateAsync("dns-01", new PKIIdentifier("dns", Identifier), Token, authorization, 80);
+        var problem              = await validator.ValidateAsync("dns-01", new ServerIdentifier("dns", Identifier), Token, authorization, 80);
 
         Assert.Multiple(() => {
             Assert.That(problem?.Message, Is.Null,                        "the value of section 8.4 was not taken");
@@ -136,7 +136,7 @@ public class KeyAuthorizationTests
     [Test]
     [Property("RFC",   "8555 §8.4")]
     [Property("Level", "MUST")]
-    public async Task PKI_Refuses_The_Key_Authorization_Undigested_In_dns01()
+    public async Task Server_Refuses_The_Key_Authorization_Undigested_In_dns01()
     {
 
         using var key            = RawKey.Generate("ES256");
@@ -144,16 +144,16 @@ public class KeyAuthorizationTests
 
         using var validator      = Validator((_, _) => Task.FromResult<IReadOnlyList<String>>([ authorization ]));
 
-        var problem              = await validator.ValidateAsync("dns-01", new PKIIdentifier("dns", "www.example.org"), Token, authorization, 80);
+        var problem              = await validator.ValidateAsync("dns-01", new ServerIdentifier("dns", "www.example.org"), Token, authorization, 80);
 
         Assert.That(problem?.Type, Is.EqualTo("incorrectResponse"));
 
     }
 
     /// <summary>
-    /// A validator of the PKI that asks the given zone instead of a name server.
+    /// A validator of Hermod's server that asks the given zone instead of a name server.
     /// </summary>
-    private static PKIValidator Validator(Func<String, CancellationToken, Task<IReadOnlyList<String>>> Zone)
+    private static ServerValidator Validator(Func<String, CancellationToken, Task<IReadOnlyList<String>>> Zone)
 
         => new (new DNSClient(SearchForIPv4DNSServers: false, SearchForIPv6DNSServers: false)) {
                LookupTXT = Zone

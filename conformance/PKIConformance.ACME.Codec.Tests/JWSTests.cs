@@ -7,15 +7,15 @@ using NUnit.Framework;
 using PKIConformance.Core.RawACME;
 
 using HermodAccountKey = org.GraphDefined.Vanaheimr.Hermod.ACME.ACMEAccountKey;
-using PKIJWS           = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEJWS;
-using PKIProblem       = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEProblem;
+using ServerJWS        = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEJWS;
+using ServerProblem    = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEProblem;
 
 namespace PKIConformance.ACME.Codec.Tests;
 
 /// <summary>
 /// RFC 7515 and RFC 7518, section 3: the signature of a JWS - of the raw
 /// reference against the examples of RFC 7515, of Hermod's account key, and
-/// as the PKI checks it (RFC 8555, section 6.2).
+/// as Hermod's server checks it (RFC 8555, section 6.2).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -174,11 +174,11 @@ public class JWSTests
 
     #endregion
 
-    #region The PKI
+    #region The server
 
     /// <summary>
-    /// A request signed by the reference, with every algorithm the PKI takes,
-    /// holds in the PKI - read from the body as a client sends it.
+    /// A request signed by the reference, with every algorithm Hermod's server
+    /// takes, holds in it - read from the body as a client sends it.
     /// </summary>
     [TestCase("ES256", 0)]
     [TestCase("ES384", 0)]
@@ -189,37 +189,37 @@ public class JWSTests
     [TestCase("PS256", 2048)]
     [Property("RFC",   "8555 §6.2")]
     [Property("Level", "MUST")]
-    public void PKI_Verifies_A_Request_Signed_By_The_Reference(String Algorithm, Int32 RSABits)
+    public void Server_Verifies_A_Request_Signed_By_The_Reference(String Algorithm, Int32 RSABits)
     {
 
         using var key = RawKey.Generate(Algorithm, RSABits == 0 ? 2048 : RSABits);
         var       jws = RawJWS.ACME(key, URL, Nonce, KeyId: null, PayloadJSON: """{"termsOfServiceAgreed":true}""");
-        var       pki = PKIJWS.Parse(jws.ToFlattenedJSON());
+        var       srv = ServerJWS.Parse(jws.ToFlattenedJSON());
 
         Assert.Multiple(() => {
-            Assert.That(pki.Algorithm,                                    Is.EqualTo(Algorithm));
-            Assert.That(pki.Nonce,                                        Is.EqualTo(Nonce));
-            Assert.That(pki.URL,                                          Is.EqualTo(URL));
-            Assert.That(pki.SignedBy(pki.JWK!),                           Is.True, jws.ProtectedJSON);
-            Assert.That(PKIJWS.Thumbprint(pki.JWK!),                      Is.EqualTo(key.JWK.Thumbprint));
+            Assert.That(srv.Algorithm,                                    Is.EqualTo(Algorithm));
+            Assert.That(srv.Nonce,                                        Is.EqualTo(Nonce));
+            Assert.That(srv.URL,                                          Is.EqualTo(URL));
+            Assert.That(srv.SignedBy(srv.JWK!),                           Is.True, jws.ProtectedJSON);
+            Assert.That(ServerJWS.Thumbprint(srv.JWK!),                   Is.EqualTo(key.JWK.Thumbprint));
         });
 
     }
 
     /// <summary>
     /// The key of RFC 7515, Appendix A.2 in a request of ACME - a signature
-    /// the PKI cannot have made itself, because nobody chose it but the RFC.
+    /// the server cannot have made itself, because nobody chose it but the RFC.
     /// </summary>
     [Test]
     [Property("RFC",   "7515 App. A.2")]
     [Property("Level", "MUST")]
-    public void PKI_Verifies_A_Request_Signed_By_The_Key_Of_RFC_7515_Appendix_A_2()
+    public void Server_Verifies_A_Request_Signed_By_The_Key_Of_RFC_7515_Appendix_A_2()
     {
 
         using var key = RFCVectors.A2_Key();
-        var       pki = PKIJWS.Parse(RawJWS.ACME(key, URL, Nonce, KeyId: null, PayloadJSON: "{}").ToFlattenedJSON());
+        var       srv = ServerJWS.Parse(RawJWS.ACME(key, URL, Nonce, KeyId: null, PayloadJSON: "{}").ToFlattenedJSON());
 
-        Assert.That(pki.SignedBy(JObject.Parse(RawJWK.RSA(RFCVectors.A2_N, RFCVectors.A2_E).ToJSON())), Is.True);
+        Assert.That(srv.SignedBy(JObject.Parse(RawJWK.RSA(RFCVectors.A2_N, RFCVectors.A2_E).ToJSON())), Is.True);
 
     }
 
@@ -232,21 +232,21 @@ public class JWSTests
     [TestCase("PS256")]
     [Property("RFC",   "8555 §6.2")]
     [Property("Level", "MUST")]
-    public void PKI_Refuses_A_Signature_Over_Another_Payload(String Algorithm)
+    public void Server_Refuses_A_Signature_Over_Another_Payload(String Algorithm)
     {
 
         using var key     = RawKey.Generate(Algorithm);
         var       signed  = RawJWS.ACME(key, URL, Nonce, KeyId: null, PayloadJSON: """{"contact":["mailto:a@acme.test"]}""");
         var       changed = new RawJWS(signed.Protected, RawBase64Url.Encode("""{"contact":["mailto:b@acme.test"]}"""), signed.Signature);
-        var       pki     = PKIJWS.Parse(changed.ToFlattenedJSON());
+        var       srv     = ServerJWS.Parse(changed.ToFlattenedJSON());
 
-        Assert.That(pki.SignedBy(pki.JWK!), Is.False);
+        Assert.That(srv.SignedBy(srv.JWK!), Is.False);
 
     }
 
     /// <summary>
     /// ECDSA in DER, as a crypto library hands it out and a careless JWS
-    /// library passes it on: RFC 7518, section 3.4, has R || S - and the PKI
+    /// library passes it on: RFC 7518, section 3.4, has R || S - and the server
     /// takes nothing else.
     /// </summary>
     [TestCase("ES256")]
@@ -254,7 +254,7 @@ public class JWSTests
     [TestCase("ES512")]
     [Property("RFC",   "7518 §3.4")]
     [Property("Level", "MUST")]
-    public void PKI_Refuses_An_ECDSA_Signature_In_DER(String Algorithm)
+    public void Server_Refuses_An_ECDSA_Signature_In_DER(String Algorithm)
     {
 
         using var key  = RawKey.Generate(Algorithm);
@@ -264,9 +264,9 @@ public class JWSTests
                                                     ("nonce", RawJson.Quote(Nonce)),
                                                     ("url",   RawJson.Quote(URL))),
                                      "{}");
-        var       pki  = PKIJWS.Parse(jws.ToFlattenedJSON());
+        var       srv  = ServerJWS.Parse(jws.ToFlattenedJSON());
 
-        Assert.That(pki.SignedBy(pki.JWK!), Is.False);
+        Assert.That(srv.SignedBy(srv.JWK!), Is.False);
 
     }
 
@@ -278,7 +278,7 @@ public class JWSTests
     [TestCase("PS256", "RS256")]
     [Property("RFC",   "7518 §3.3, §3.5")]
     [Property("Level", "MUST")]
-    public void PKI_Refuses_An_RSA_Signature_Of_The_Other_Padding(String Said, String SignedWith)
+    public void Server_Refuses_An_RSA_Signature_Of_The_Other_Padding(String Said, String SignedWith)
     {
 
         using var key  = RawKey.Generate(SignedWith);
@@ -288,9 +288,9 @@ public class JWSTests
                                                     ("nonce", RawJson.Quote(Nonce)),
                                                     ("url",   RawJson.Quote(URL))),
                                      "{}");
-        var       pki  = PKIJWS.Parse(jws.ToFlattenedJSON());
+        var       srv  = ServerJWS.Parse(jws.ToFlattenedJSON());
 
-        Assert.That(pki.SignedBy(pki.JWK!), Is.False);
+        Assert.That(srv.SignedBy(srv.JWK!), Is.False);
 
     }
 
@@ -304,7 +304,7 @@ public class JWSTests
     [TestCase("ES512", "ES256")]
     [Property("RFC",   "7518 §3.4")]
     [Property("Level", "MUST")]
-    public void PKI_Refuses_An_ECDSA_Algorithm_Of_Another_Curve(String Said, String KeyOf)
+    public void Server_Refuses_An_ECDSA_Algorithm_Of_Another_Curve(String Said, String KeyOf)
     {
 
         using var key   = RawKey.Generate(KeyOf);
@@ -315,15 +315,15 @@ public class JWSTests
                                                      ("nonce", RawJson.Quote(Nonce)),
                                                      ("url",   RawJson.Quote(URL))),
                                       "{}");
-        var       pki   = PKIJWS.Parse(jws.ToFlattenedJSON());
+        var       srv   = ServerJWS.Parse(jws.ToFlattenedJSON());
 
         Boolean holds;
 
         try
         {
-            holds = pki.SignedBy(pki.JWK!);
+            holds = srv.SignedBy(srv.JWK!);
         }
-        catch (PKIProblem problem)
+        catch (ServerProblem problem)
         {
             Assert.That(problem.Type, Is.EqualTo("badSignatureAlgorithm").Or.EqualTo("badPublicKey"), problem.Message);
             return;

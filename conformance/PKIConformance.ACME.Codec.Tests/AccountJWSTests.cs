@@ -6,8 +6,8 @@ using NUnit.Framework;
 
 using PKIConformance.Core.RawACME;
 
-using PKIJWS     = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEJWS;
-using PKIProblem = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEProblem;
+using ServerJWS     = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEJWS;
+using ServerProblem = org.GraphDefined.Vanaheimr.Hermod.ACME.Server.ACMEProblem;
 
 namespace PKIConformance.ACME.Codec.Tests;
 
@@ -76,30 +76,30 @@ public class AccountJWSTests
 
     #endregion
 
-    #region The PKI
+    #region The server
 
     /// <summary>
-    /// A binding of the reference holds in the PKI by its MAC key, for every
-    /// MAC of RFC 7518 - and by no other key.
+    /// A binding of the reference holds in Hermod's server by its MAC key, for
+    /// every MAC of RFC 7518 - and by no other key.
     /// </summary>
     [TestCase("HS256")]
     [TestCase("HS384")]
     [TestCase("HS512")]
     [Property("Level", "MUST")]
-    public void PKI_Checks_The_MAC_Of_A_Binding(String Algorithm)
+    public void Server_Checks_The_MAC_Of_A_Binding(String Algorithm)
     {
 
         using var key     = RawKey.Generate("ES256");
         var       macKey  = RandomNumberGenerator.GetBytes(32);
         var       eab     = RawAccountJWS.ExternalAccountBinding("kid-1", macKey, key.JWK, NewAccount, Algorithm);
-        var       pki     = PKIJWS.Parse(eab.ToFlattenedJSON(), MACAllowed: true);
+        var       srv     = ServerJWS.Parse(eab.ToFlattenedJSON(), MACAllowed: true);
 
         Assert.Multiple(() => {
-            Assert.That(pki.Algorithm,                                  Is.EqualTo(Algorithm));
-            Assert.That(pki.KeyId,                                      Is.EqualTo("kid-1"));
-            Assert.That(pki.URL,                                        Is.EqualTo(NewAccount));
-            Assert.That(pki.MACHolds(macKey),                           Is.True);
-            Assert.That(pki.MACHolds(RandomNumberGenerator.GetBytes(32)), Is.False);
+            Assert.That(srv.Algorithm,                                  Is.EqualTo(Algorithm));
+            Assert.That(srv.KeyId,                                      Is.EqualTo("kid-1"));
+            Assert.That(srv.URL,                                        Is.EqualTo(NewAccount));
+            Assert.That(srv.MACHolds(macKey),                           Is.True);
+            Assert.That(srv.MACHolds(RandomNumberGenerator.GetBytes(32)), Is.False);
         });
 
     }
@@ -110,7 +110,7 @@ public class AccountJWSTests
     /// </summary>
     [Test]
     [Property("Level", "MUST")]
-    public void PKI_Refuses_A_Binding_That_Is_Not_A_MAC()
+    public void Server_Refuses_A_Binding_That_Is_Not_A_MAC()
     {
 
         using var key  = RawKey.Generate("ES256");
@@ -118,7 +118,7 @@ public class AccountJWSTests
                                      RawJson.Object(("alg", RawJson.Quote("ES256")), ("kid", RawJson.Quote("kid-1")), ("url", RawJson.Quote(NewAccount))),
                                      key.JWK.ToJSON());
 
-        Assert.That(() => PKIJWS.Parse(eab.ToFlattenedJSON(), MACAllowed: true), Throws.InstanceOf<PKIProblem>());
+        Assert.That(() => ServerJWS.Parse(eab.ToFlattenedJSON(), MACAllowed: true), Throws.InstanceOf<ServerProblem>());
 
     }
 
