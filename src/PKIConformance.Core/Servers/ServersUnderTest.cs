@@ -35,6 +35,15 @@ public static class ServersUnderTest
     public static readonly IReadOnlyList<String> OfInterop = [ PKI ];
 
     /// <summary>
+    /// The servers that name a CRL and an OCSP responder in what they sign:
+    /// what a relying party sees of a revocation is the PKI's alone. Hermod's
+    /// server leaves both to its issuer, and the bench's CA of its fixture is
+    /// no PKI (PLAN.md, section 7.1) - its fixture would be skipped, which the
+    /// nightly's lanes of WSL count as red.
+    /// </summary>
+    public static readonly IReadOnlyList<String> OfRevocationStatus = [ PKI ];
+
+    /// <summary>
     /// Start the server of the given name.
     /// </summary>
     public static async Task<IACMEServerUnderTest> StartAsync(String              Name,

@@ -24,8 +24,9 @@ namespace PKIConformance.ACME.Server.Tests;
 /// address in what it signs (<see cref="ACMEServerOptions.RevocationAddresses"/>);
 /// the CRL is read by the suite alone, by <see cref="RawCRL"/>, and on the
 /// WSL leg judged by openssl, as is the OCSP response.
+/// Against the PKI alone (<see cref="ServersUnderTest.OfRevocationStatus"/>).
 /// </remarks>
-[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.All))]
+[TestFixtureSource(typeof(ServersUnderTest), nameof(ServersUnderTest.OfRevocationStatus))]
 [Property("RFC", "8555 §7.6")]
 public class RevocationStatusTests(String ServerName) : ACMEServerFixture(ServerName)
 {
