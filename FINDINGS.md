@@ -23,50 +23,7 @@ keeps the `Finding` property. Each entry: the RFC sentence, the mechanism with
 
 ## Open
 
-### Round 9, open - Hermod's server, after a restart on the 13th (Phase M, 2026-12-13, Hermod `b58ad647`)
-
-Seen when the mutation sweep's baseline of the server tests turned red at
-midnight into the 13th of December, on Windows in a German culture:
-`RestartTests.An_Account_Is_Known_After_A_Restart` and
-`The_Account_Of_A_Certificate_Revokes_It_After_A_Restart`, against both
-servers, red on the 13th to the 31st and green under
-`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`. Paths below are relative to
-`libs/Hermod/Hermod/`.
-
-| ID | Level | In short |
-|---|---|---|
-| [S-23](#s-23) | MUST | what the server kept, written from the 13th to the 31st of a month, is gone after a restart where the process's culture names the day first |
-
-#### S-23
-
-RFC 8555, section 7.3.1: *"If the server already has an account registered
-with the provided account key, then it MUST return a response with status
-code 200 (OK) and provide the URL of that account in the Location header
-field."*
-
-`ACMEState` writes the dates of what it keeps as ISO 8601
-(`ACME/Server/ACMEState.cs:90`, `:167`, `:228`, `ToString("o")`), and reads
-the file with `JObject.Parse` (`:486`). Json.NET reads a string of ISO 8601
-as a `DateTime` by default; `Value<String>("createdAt")` turns it back into
-text by the invariant culture, `12/13/2026 12:00:00`, without its offset; and
-`DateTimeOffset.Parse(..., null, ...)` (`:106`, `:193`, `:239`) reads that
-by the culture of the process. In a culture of the day first (de-DE, en-GB,
-fr-FR ...) the 13th is no month: `Parse` throws, `TryParse` answers null,
-and the account, the key of an external account binding or the record of a
-certificate is left out without a word. The next change the server writes
-writes the file without them: they are gone for good. On the 1st to the 12th
-day and month are swapped. After a restart the key of such an account opens
-no account (`accountDoesNotExist`), and the account that a certificate was
-issued to no longer revokes it (section 7.6). Fix: read the file with
-`DateParseHandling.None`, and the dates with
-`CultureInfo.InvariantCulture`.
-
-Tests: `RestartDateTests.An_Account_Of_The_13th_Is_Known_After_A_Restart_In_A_Culture_Of_The_Day_First`,
-of both fixtures, for de-DE and en-GB, with the server's clock at the 13th:
-red on every day where .NET has the cultures of ICU, ignored where it
-runs without them. The tests of `RestartTests` see it only on the 13th to
-the 31st in such a culture; CI runs in Linux's invariant culture, where they
-stay green.
+None.
 
 ## Closed
 
@@ -89,6 +46,7 @@ those of the revision named in their round.
 | [S-20](#s-20) | SHOULD | `OpenChargingCloud/PKI` `435f4e6`: the order names the profile selected for it | PKI `435f4e6` |
 | [S-21](#s-21) | MUST | `OpenChargingCloud/PKI` `4cdc1d0`: a request of a key whose account another request opened meanwhile is answered 200 with it | PKI `4cdc1d08` |
 | [S-22](#s-22) | MUST | `Vanaheimr/Hermod` `a77622a5`, pull request 486: "website" of the directory's meta only where there is one | Hermod `b58ad647` |
+| [S-23](#s-23) | MUST | `Vanaheimr/Hermod` `a5f627f2` (its test: pull request 499): the state file's dates read without a culture | Hermod `3f6a9176` |
 
 Hermod's fixes changed what its client does by default: it sends an
 Accept-Language of "en", waits up to 10 seconds for the server's validation
@@ -896,6 +854,59 @@ fix.
 Closed 2026-12-11 by Hermod `a77622a5` (pull request 486, pinned at its
 merge `b58ad647`): `website` is added to `meta` where the server has one,
 and left out where not.
+
+### Round 9, closed - Hermod's server, after a restart on the 13th (Phase M, 2026-12-13, Hermod `b58ad647`)
+
+Seen when the mutation sweep's baseline of the server tests turned red at
+midnight into the 13th of December, on Windows in a German culture:
+`RestartTests.An_Account_Is_Known_After_A_Restart` and
+`The_Account_Of_A_Certificate_Revokes_It_After_A_Restart`, against both
+servers, red on the 13th to the 31st and green under
+`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`. Paths below are relative to
+`libs/Hermod/Hermod/`.
+
+| ID | Level | In short |
+|---|---|---|
+| [S-23](#s-23) | MUST | what the server kept, written from the 13th to the 31st of a month, is gone after a restart where the process's culture names the day first |
+
+#### S-23
+
+RFC 8555, section 7.3.1: *"If the server already has an account registered
+with the provided account key, then it MUST return a response with status
+code 200 (OK) and provide the URL of that account in the Location header
+field."*
+
+`ACMEState` writes the dates of what it keeps as ISO 8601
+(`ACME/Server/ACMEState.cs:90`, `:167`, `:228`, `ToString("o")`), and reads
+the file with `JObject.Parse` (`:486`). Json.NET reads a string of ISO 8601
+as a `DateTime` by default; `Value<String>("createdAt")` turns it back into
+text by the invariant culture, `12/13/2026 12:00:00`, without its offset; and
+`DateTimeOffset.Parse(..., null, ...)` (`:106`, `:193`, `:239`) reads that
+by the culture of the process. In a culture of the day first (de-DE, en-GB,
+fr-FR ...) the 13th is no month: `Parse` throws, `TryParse` answers null,
+and the account, the key of an external account binding or the record of a
+certificate is left out without a word. The next change the server writes
+writes the file without them: they are gone for good. On the 1st to the 12th
+day and month are swapped. After a restart the key of such an account opens
+no account (`accountDoesNotExist`), and the account that a certificate was
+issued to no longer revokes it (section 7.6). Fix: read the file with
+`DateParseHandling.None`, and the dates with
+`CultureInfo.InvariantCulture`.
+
+Tests: `RestartDateTests.An_Account_Of_The_13th_Is_Known_After_A_Restart_In_A_Culture_Of_The_Day_First`,
+of both fixtures, for de-DE and en-GB, with the server's clock at the 13th:
+red on every day where .NET has the cultures of ICU, ignored where it
+runs without them. The tests of `RestartTests` see it only on the 13th to
+the 31st in such a culture; CI runs in Linux's invariant culture, where they
+stay green.
+
+Closed 2026-12-13 by Hermod `a5f627f2`, pinned at the merge `3f6a9176` of
+pull request 499: `ACMEState` reads its file with `DateParseHandling.None`,
+and its dates by `CultureInfo.InvariantCulture`. In Hermod
+`ACMEServerTests.WhatIsKept_IsReadAgain_InACultureOfTheDayFirst` (pull
+request 499), for de-DE and en-GB, reads an account, the key of an external
+account binding and the record of a certificate of the 13th again, and is
+red without the fix.
 
 ## Interpretations
 

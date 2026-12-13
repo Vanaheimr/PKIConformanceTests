@@ -54,7 +54,6 @@ public class RestartDateTests(String ServerName) : ACMEServerFixture(ServerName)
     [TestCase("en-GB")]
     [Property("Level", "MUST")]
     [Property("Finding", "S-23")]
-    [Category(TestCategories.KnownIssue)]
     public async Task An_Account_Of_The_13th_Is_Known_After_A_Restart_In_A_Culture_Of_The_Day_First(String Culture)
     {
 

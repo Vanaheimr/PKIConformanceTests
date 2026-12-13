@@ -1293,7 +1293,7 @@ enrolment protocols (EST, RFC 7030) later, without renaming anything.
 | Phase | Content | Done when |
 |---|---|---|
 | 0 ✅ | *Done 2026-11-26, locally on Windows and natively in WSL; CI not run yet.* Submodules Norn, Urdr, WWCP_Node, WWCP_Core; slnx; build on Windows and in WSL with `SkipFrontendBuild`; Core skeleton (`Wsl`, categories, `IACMEServerUnderTest`, PKI fixture); CI skeleton; **spikes**: PKI over HTTPS, PKI in-process reachable from WSL | `dotnet build` green on both legs, one trivial interop test (lego registers an account) green in WSL |
-| M ✅ | *Done 2026-12-13: Hermod #481, #484, #486, PKI `6933ca9`; the server and validation suites against both servers, the mutation blocks at Hermod's files; finding S-22 closed, S-23 open.* *In Hermod and the PKI, not here:* the ACME server moves into Hermod with an issuer interface; the PKI plugs in its CA; T-S5 on the way. Here: `HermodACMEServer` as a second `IACMEServerUnderTest`, the pins advanced | the server suites green against both implementations |
+| M ✅ | *Done 2026-12-13: Hermod #481, #484, #486, PKI `6933ca9`; the server and validation suites against both servers, the mutation blocks at Hermod's files; findings S-22 and S-23 closed.* *In Hermod and the PKI, not here:* the ACME server moves into Hermod with an issuer interface; the PKI plugs in its CA; T-S5 on the way. Here: `HermodACMEServer` as a second `IACMEServerUnderTest`, the pins advanced | the server suites green against both implementations |
 | 1 ✅ | *Done 2026-11-26: 87 tests, no finding.* `RawACME` (`src/PKIConformance.Core/RawACME`: base64url, JWK, thumbprint, JWS, key authorization, EAB, key change, ARI id) + Codec tests | all RFC vectors green; Hermod ↔ RawACME ↔ PKI sign/verify in every direction |
 | 2 ✅ | *Done 2026-11-26: 224 server and 40 validation tests, round 1 of the findings: S-1 to S-13 and V-1, 14 in all.* `RawACMEClient`, `ScriptedChallengeHost`, `ScriptedDNSServer`, `RawCSR`; Server + Validation conformance | ~150 tests; first findings round for the PKI |
 | 3 ✅ | *Done 2026-11-26: 166 client tests, round 2 of the findings: C-1 to C-11 and M-1 to M-3, 14 in all; a tracker for every client ToDo.* `ScriptedACMEServer`, `BenchCA`, `BenchClock`; Client conformance | ~80 tests; first findings round for Hermod |
@@ -1471,8 +1471,9 @@ and the settings name a CA (`ACMEProfile.IssuerId`) and a
    as well: 36 of 44 killed. 98 survive, read one by one, no gap open.
    Found on the way: finding S-23, the state file's dates read by the
    culture of the process - after a restart, what was kept from the 13th to
-   the 31st of a month is gone where the culture names the day first; open,
-   with `RestartDateTests` tagged KnownIssue.*
+   the 31st of a month is gone where the culture names the day first;
+   closed at Hermod `3f6a9176` (pull request 499, the fix `a5f627f2`),
+   `RestartDateTests` without KnownIssue.*
 
 **Decided by the review** (my proposal first):
 
