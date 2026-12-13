@@ -21,26 +21,27 @@ suite's own, RFC vectors, openssl, and the peers.
 - [PLAN.md](PLAN.md) - what is tested, how, in which order, and the ToDos
 - [FINDINGS.md](FINDINGS.md) - where the implementations deviate from the RFCs
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
-  sweep of the PKI's ACME code, survivor by survivor
+  sweep of the ACME server's code, survivor by survivor
 
-**State (2026-12-11, PKI `4ebb33e`, Hermod `3b0bf437`):** phases 0 to 7
-done, and the diagonal of §4.7. Natively in WSL 1094 ✅ · 0 ❌ · 2 skipped
-of 1096 (90 codec, 369 server, 61 validation, 173 client, 214 interop of six
-real clients against the PKI - certbot 4.0.0 and 5.10.0, Python's acme
-5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7, dehydrated 0.7.2, uacme 1.7.6 -
-and 129 of Hermod against four real servers - Pebble 2.6.0 and 2.10.3,
-step-ca 0.30.2, Boulder in Docker - and 60 of the diagonal, Hermod
-against the PKI in one process); natively on Windows 47 ✅ of 47,
-Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI, and the diagonal's
-60 ✅ of 60; and, opt-in, 4 ✅ of
-Hermod against Let's Encrypt's staging. Cell by cell in
-[docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
-706 ✅ of 706 interop tests, tls-alpn-01 among them both ways - since
-2026-12-13 (Hermod `3f6a9176`) the ten real clients against Hermod's ACME
-server as well, 256 ✅ of 256, its table the PKI's cell for cell. **No finding is open, and no test is red**:
-the ToDos with trackers are all done, T-S9 (EdDSA account keys) the last.
-**All 38 findings are closed**, on 2026-12-05 and 2026-12-06
-([FINDINGS.md](FINDINGS.md)):
+**State (2026-12-13, PKI `6933ca99`, Hermod `3f6a9176`):** phases 0 to 7
+and M done, and the diagonal of §4.7. Since Phase M the ACME server is
+Hermod's and the PKI hosts it with its CA; the server and validation suites,
+and the real clients, run against both servers - the PKI, and Hermod's
+server with the bench's CA. In CI and the nightly, on Debian 13, 1743 ✅ ·
+0 ❌ · nothing skipped: 90 codec, 743 server, 125 validation, 173 client;
+423 interop of six real clients against both servers - certbot 4.0.0 and
+5.10.0, Python's acme 5.10.0, lego 5.8.1, acme.sh 3.1.1 and 3.1.7,
+dehydrated 0.7.2, uacme 1.7.6 -, 129 of Hermod against four real servers -
+Pebble 2.6.0 and 2.10.3, step-ca 0.30.2, Boulder in Docker -, and 60 of the
+diagonal, Hermod against the PKI in one process. On Windows, the same
+suites, and Posh-ACME 4.35.0 and win-acme 2.4.1 against both servers, 94 ✅
+of 94. Opt-in, 4 ✅ of Hermod against Let's Encrypt's staging. Cell by cell
+in [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
+706 ✅ of 706 interop tests, tls-alpn-01 among them both ways; the ten real
+clients against Hermod's server, 256 ✅ of 256, its table the PKI's cell for
+cell. **No finding is open, and no test is red**: the ToDos with trackers
+are all done, and T-S8 as well, the move of the server into Hermod.
+**All 40 findings are closed** ([FINDINGS.md](FINDINGS.md)):
 - V-1, dns-01 that never validated, by PKI `e18938d`. It is now green for
   seven real clients, wildcards too.
 - The 15 of Hermod's client and certificate manager, C-1 to C-11 and M-1
@@ -53,18 +54,26 @@ the ToDos with trackers are all done, T-S9 (EdDSA account keys) the last.
   one profile now names the profile it gets.
 - S-21, seen when the bench first sent requests at once, by PKI
   `4cdc1d0`: of requests of one key at once, every one after the first is
-  answered 200 with the account's URL, not 401. Of this pin, the server
-  tests ran in WSL and on Windows; the fix touches nothing the other
-  suites reach.
+  answered 200 with the account's URL, not 401.
+- S-22, seen when the server suites first ran against Hermod's server, by
+  Hermod `a77622a5`: the directory's `meta` names a `"website"` only where
+  there is one, not `null`.
+- S-23, seen by the mutation sweep at Hermod's server, by Hermod
+  `a5f627f2`: what the server kept, written from the 13th of a month on,
+  was gone after a restart where the process's culture names the day first.
 
 The real clients of Linux found nothing new in the PKI, Python's acme
-neither; the real servers found one thing in Hermod, M-4 (privkey.pem
-without the final newline of certbot's), and saw C-7 again.
-The mutation sweep of the PKI's ACME code ([MUTATION.md](MUTATION.md)) has
-the suite kill 281 of 377 mutants at PKI `f5894b17`, after the fixes (230
-of 348 at `ba8324a9`, before them); of the 96 that survive, none is a gap
+neither, and nothing in Hermod's server either; the real servers found one
+thing in Hermod's client, M-4 (privkey.pem without the final newline of
+certbot's), and saw C-7 again.
+The mutation sweep ([MUTATION.md](MUTATION.md)) plants Hermod's server code
+since Phase M, judged against both servers: at Hermod `b58ad647` the suite
+kills 347 of the 445 mutants the compiler takes, and of the 98 that survive
+none is a gap - five gaps were closed by new tests, and the sweep found
+S-23. Before the move, at PKI `f5894b17`, it killed 281 of 377 (230 of 348
+at `ba8324a9`, before the fixes); of the 96 that survived, none was a gap
 of the suite: they change nothing, are not stated by the RFCs, or lie
-outside an ACME suite's reach. The sweep again found three
+outside an ACME suite's reach. That sweep found three
 gaps, all closed: a 405 without its `Allow`, `"reason": 0`, and a
 commonName of more than 64 characters, which needed names the bench can
 prove by dns-01. A server offering one challenge type alone killed four
@@ -74,15 +83,14 @@ when orders, authorizations and nonces expire; a restart of the server
 and a disk that fails, five of what it keeps; requests sent at once,
 three of the races, and finding S-21; a challenge host that answers over
 TLS, the certificate of HTTPS behind a redirect. The operator's API beside
-ACME, which no ACME client reaches, is the PKI's own tests' since PKI
-`4ebb33e`: judged by them, 34 of its 37 mutants are killed, and the 3 left
-change nothing.
+ACME, which no ACME client reaches and the PKI keeps, is the PKI's own
+tests': at PKI `6933ca99` they kill 36 of its 44 mutants.
 
-S-3 and S-19 differed by platform, and their tests are one per leg:
-the two skips natively in WSL are their tests of Windows, green on Windows,
-where the tests of Linux skip; so do the interop tests of Linux (the
-Windows firewall keeps WSL out), the test of a certificate dated 0001, which
-Windows cannot load, and the one of a key file's POSIX mode.
+S-3 and S-19 differed by platform, and their tests are one per leg, against
+each server: the nightly runs the 4 tests of Windows on Windows, where the
+4 of Linux skip; so do the interop tests of Linux, the test of a
+certificate dated 0001, which Windows cannot load, and the one of a key
+file's POSIX mode.
 ## Running
 
 ```
