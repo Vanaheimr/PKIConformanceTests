@@ -90,7 +90,7 @@ public abstract class PeerFixture(String ServerName)
     /// <summary>The test's cell of the interop matrix, into its output (InteropCells).</summary>
     [SetUp]
     public void DeclareCell()
-        => InteropMatrix.Declare(InteropCells.Clients, PeerName, ServerName == ServersUnderTest.PKI ? Revisions.PKI : ServerName);
+        => InteropMatrix.Declare(InteropCells.Clients, PeerName, ServersUnderTest.Revision(ServerName));
 
     [TearDown]
     public async Task StopBench()
@@ -243,7 +243,9 @@ public abstract class PeerFixture(String ServerName)
 
     /// <summary>
     /// A certificate a peer revoked: the server holds it revoked, for the
-    /// reason given, and its CRL - judged by openssl - lists it.
+    /// reason given, and its CRL - judged by openssl - lists it, where the
+    /// server is one of a CRL (<see cref="ServersUnderTest.OfRevocationStatus"/>):
+    /// Hermod's leaves it to its issuer, and the bench's CA writes none.
     /// </summary>
     protected void AssertRevoked(X509Certificate2  Leaf,
                                  String            ChainPEM,
@@ -252,7 +254,8 @@ public abstract class PeerFixture(String ServerName)
     {
 
         var issued  = Server.Issued().FirstOrDefault(candidate => candidate.DER.AsSpan().SequenceEqual(Leaf.RawData));
-        var crl     = Server.CRL();
+        var ofCRL   = ServersUnderTest.OfRevocationStatus.Contains(ServerName);
+        var crl     = ofCRL ? Server.CRL() : null;
         var checked_ = crl is null ? null
                      : InWsl       ? OpenSSL.Verify      (Server.IssuingRootPEM, ChainPEM, crl)
                      :               OpenSSL.VerifyNative(Server.IssuingRootPEM, ChainPEM, crl);
@@ -263,8 +266,11 @@ public abstract class PeerFixture(String ServerName)
             Assert.That(issued?.Revoked,  Is.True,                                         $"{Server.Name} holds it revoked: {Evidence}");
             if (Reason is not null)
                 Assert.That(issued?.Reason, Is.EqualTo(Reason),                            $"the reason: {Evidence}");
-            Assert.That(crl,              Is.Not.Null,                                     $"{Server.Name} has a CRL");
-            Assert.That(checked_?.StdOut, Does.Contain("certificate revoked"),            $"{openssl} finds it in the CRL: {checked_}");
+            if (ofCRL)
+            {
+                Assert.That(crl,              Is.Not.Null,                                 $"{Server.Name} has a CRL");
+                Assert.That(checked_?.StdOut, Does.Contain("certificate revoked"),        $"{openssl} finds it in the CRL: {checked_}");
+            }
         }
 
     }

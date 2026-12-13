@@ -5,10 +5,10 @@ using PKIConformance.Core;
 namespace PKIConformance.InteropReport;
 
 /// <summary>
-/// The interop results as <c>docs/INTEROP-MATRIX.md</c>: a table per matrix,
-/// its rows the cells of <see cref="InteropCells"/> in their order, its
-/// columns the peers with their versions; then every red test and what keeps
-/// it red.
+/// The interop results as <c>docs/INTEROP-MATRIX.md</c>: a table per matrix -
+/// the one of real clients a table per server they ran against - its rows
+/// the cells of <see cref="InteropCells"/> in their order, its columns the
+/// peers with their versions; then every red test and what keeps it red.
 /// </summary>
 /// <remarks>
 /// A red cell is a finding or a ToDo until shown otherwise: a red test
@@ -19,10 +19,10 @@ namespace PKIConformance.InteropReport;
 public static class MatrixRenderer
 {
 
-    private sealed record Matrix(String Id, String Title, String Columns, IReadOnlyList<String> Rows);
+    private sealed record Matrix(String Id, String Title, String Columns, IReadOnlyList<String> Rows, Boolean PerServer = false, String? Note = null);
 
     private static readonly Matrix[] matrices = [
-        new (InteropCells.Clients,   "Real clients against the PKI",            "PLAN.md, section 4.5", InteropCells.ClientRows),
+        new (InteropCells.Clients,   "Real clients against",                    "PLAN.md, section 4.5", InteropCells.ClientRows, PerServer: true),
         new (InteropCells.Servers,   "Hermod against real servers",             "PLAN.md, section 4.6", InteropCells.ServerRows),
         new (InteropCells.Reference, "The reference run: certbot's own files",  "PLAN.md, section 4.6", InteropCells.ReferenceRows)
     ];
@@ -75,7 +75,20 @@ public static class MatrixRenderer
         report.AppendLine();
 
         foreach (var matrix in matrices)
-            AppendMatrix(report, matrix, Results.Where(result => result.Matrix == matrix.Id).ToArray());
+        {
+
+            var of = Results.Where(result => result.Matrix == matrix.Id).ToArray();
+
+            if (!matrix.PerServer)
+                AppendMatrix(report, matrix, of);
+
+            else
+                foreach (var server in of.GroupBy  (result => result.Against).
+                                          OrderBy  (group  => group.Key.StartsWith("PKI ", StringComparison.Ordinal) ? 0 : 1).
+                                          ThenBy   (group  => group.Key, StringComparer.Ordinal))
+                    AppendMatrix(report, matrix with { Title = $"{matrix.Title} {ServerOf(server.Key)}", Note = NoteOf(server.Key) }, [ .. server ]);
+
+        }
 
         AppendBench (report, Results.Where(result => result.Matrix == InteropCells.Bench).ToArray());
         AppendOthers(report, Results.Where(result => result.Matrix is null || !matrices.Any(matrix => matrix.Id == result.Matrix) && result.Matrix != InteropCells.Bench).ToArray());
@@ -85,6 +98,20 @@ public static class MatrixRenderer
         return report.ToString();
 
     }
+
+    /// <summary>The server of a revision as a title names it: "the PKI (PKI 6933ca99)", "Hermod's server (Hermod 3f6a9176)".</summary>
+    private static String ServerOf(String Against)
+
+        => Against.StartsWith("PKI ",    StringComparison.Ordinal) ? $"the PKI ({Against})"
+         : Against.StartsWith("Hermod ", StringComparison.Ordinal) ? $"Hermod's server ({Against})"
+         :                                                           Against;
+
+    /// <summary>What a table of the server reads otherwise than its rows say, or null.</summary>
+    private static String? NoteOf(String Against)
+
+        => Against.StartsWith("Hermod ", StringComparison.Ordinal)
+               ? $"\"{InteropCells.RevokedByAccount}\": as Hermod's server holds it alone: a CRL is its issuer's, and the bench's CA writes none (PLAN.md, section 7.1)."
+               : null;
 
     /// <summary>The red tests that have neither a finding nor a ToDo.</summary>
     public static IReadOnlyList<Result> Unexplained(IReadOnlyList<Result> Results)
@@ -114,6 +141,12 @@ public static class MatrixRenderer
         }
 
         Report.AppendLine();
+
+        if (Matrix.Note is not null)
+        {
+            Report.AppendLine($"*{Matrix.Note}*");
+            Report.AppendLine();
+        }
 
     }
 

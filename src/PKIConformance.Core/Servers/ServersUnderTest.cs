@@ -7,9 +7,9 @@ namespace PKIConformance.Core.Servers;
 /// <remarks>
 /// The PKI's, and since the server moved into Hermod (PLAN.md, section 7.1)
 /// Hermod's with a CA of the bench: every server test runs against both
-/// without being touched. The interop tests of real clients run against the
-/// PKI alone (<see cref="OfInterop"/>) - Hermod's server in their matrix is
-/// a step of its own.
+/// without being touched. The interop tests of real clients run against
+/// both as well (<see cref="OfInterop"/>), each a table of its own in the
+/// interop matrix.
 /// </remarks>
 public static class ServersUnderTest
 {
@@ -32,7 +32,7 @@ public static class ServersUnderTest
     /// <summary>
     /// The servers the interop tests of real clients run against.
     /// </summary>
-    public static readonly IReadOnlyList<String> OfInterop = [ PKI ];
+    public static readonly IReadOnlyList<String> OfInterop = [ PKI, Hermod ];
 
     /// <summary>
     /// The servers that name a CRL and an OCSP responder in what they sign:
@@ -42,6 +42,18 @@ public static class ServersUnderTest
     /// nightly's lanes of WSL count as red.
     /// </summary>
     public static readonly IReadOnlyList<String> OfRevocationStatus = [ PKI ];
+
+    /// <summary>
+    /// The server of the given name and its commit, as the interop matrix
+    /// names it - known before the server is started.
+    /// </summary>
+    public static String Revision(String Name)
+
+        => Name switch {
+               PKI     => Revisions.PKI,
+               Hermod  => Revisions.Hermod,
+               _       => Name
+           };
 
     /// <summary>
     /// Start the server of the given name.

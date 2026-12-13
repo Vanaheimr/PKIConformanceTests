@@ -41,7 +41,7 @@ public static class Revisions
     public static String PKI
         => $"PKI {CommitOf(typeof(PKINode).Assembly)}";
 
-    /// <summary>"Hermod 0a93a6fb": Hermod, as the client of interop B.</summary>
+    /// <summary>"Hermod 0a93a6fb": Hermod, as the client of interop B and the server of interop A.</summary>
     public static String Hermod
         => $"Hermod {CommitOf(typeof(ACMEClient).Assembly)}";
 

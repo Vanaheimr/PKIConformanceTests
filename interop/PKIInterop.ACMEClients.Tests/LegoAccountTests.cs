@@ -60,7 +60,7 @@ public class LegoAccountTests(String ServerName)
     /// <summary>The test's cell of the interop matrix, into its output (InteropCells).</summary>
     [SetUp]
     public void DeclareCell()
-        => InteropMatrix.Declare(InteropCells.Clients, Lego.Name, ServerName == ServersUnderTest.PKI ? Revisions.PKI : ServerName);
+        => InteropMatrix.Declare(InteropCells.Clients, Lego.Name, ServersUnderTest.Revision(ServerName));
 
 
     /// <summary>

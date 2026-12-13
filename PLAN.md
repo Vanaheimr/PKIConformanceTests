@@ -850,7 +850,7 @@ owner-only test POSIX alone). Every client ToDo, T-C1 to T-C12, is done.*
 | EAB | kid and MAC as given, padding tolerated |
 | Manager | file layout and modes compared with what **certbot itself** writes (`live/`, `archive/`, `cert.pem`, `chain.pem`, `fullchain.pem`, `privkey.pem`) — the reference comes from a real certbot run against Pebble (§4.6) and is kept as a fixture |
 
-### 4.5 Interop A (`PKIInterop.ACMEClients.Tests`) — real clients → PKI ✅ 261
+### 4.5 Interop A (`PKIInterop.ACMEClients.Tests`) — real clients → PKI and Hermod's server ✅ 517
 
 *Phase 4, 2026-11-27, natively in WSL: 122 tests - 111 of the matrix, the 6
 account tests of lego of phase 0, 5 of the bench itself - 116 green, 6 red,
@@ -870,7 +870,15 @@ window is due. No new finding. What the run gave cell by cell, generated:
 account every other test opens on its way is "–" for all but lego, whose
 account tests are the only ones of that cell.*
 
-The PKI runs in-process, a server per test, its `http01Port` the port of the
+*2026-12-13, after Phase M: against Hermod's server as well
+(`ServersUnderTest.OfInterop`, Hermod `3f6a9176`, signing with the bench's
+CA) - every fixture of the ten clients twice, 517 tests with the bench's 5,
+the 256 of each server green at the first run, on both legs. Hermod's table
+of the matrix is the PKI's cell for cell. "Revocation by the account, in the
+CRL" there asks the server alone: Hermod's server has no CRL, as
+`RevocationStatusTests` do not run against it (§7.1). No new finding.*
+
+The server - the PKI or Hermod's - runs in-process, one per test, its `http01Port` the port of the
 client's own web server or of the bench's web server of a webroot, its
 `DNSClient` pointed at a BIND of the test. The clients run as native Linux
 programs, natively in WSL (`build/test-in-wsl.sh`) or on Debian (the

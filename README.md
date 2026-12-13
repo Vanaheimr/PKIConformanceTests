@@ -35,7 +35,9 @@ Posh-ACME 4.35.0 and win-acme 2.4.1 against the PKI, and the diagonal's
 60 ✅ of 60; and, opt-in, 4 ✅ of
 Hermod against Let's Encrypt's staging. Cell by cell in
 [docs/INTEROP-MATRIX.md](docs/INTEROP-MATRIX.md), generated from the runs:
-450 ✅ of 450 interop tests, tls-alpn-01 among them both ways. **No finding is open, and no test is red**:
+706 ✅ of 706 interop tests, tls-alpn-01 among them both ways - since
+2026-12-13 (Hermod `3f6a9176`) the ten real clients against Hermod's ACME
+server as well, 256 ✅ of 256, its table the PKI's cell for cell. **No finding is open, and no test is red**:
 the ToDos with trackers are all done, T-S9 (EdDSA account keys) the last.
 **All 38 findings are closed**, on 2026-12-05 and 2026-12-06
 ([FINDINGS.md](FINDINGS.md)):
