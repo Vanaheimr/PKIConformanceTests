@@ -193,6 +193,38 @@ public class CAAValidationTests(String ServerName) : ValidationFixture(ServerNam
     }
 
     /// <summary>
+    /// The control of <see cref="A_Critical_Property_Unknown_Forbids_The_Certificate"/>:
+    /// section 4.1 forbids the certificate for a property that is critical
+    /// and unknown, both - the same unknown property, not critical, beside an
+    /// "issue" of this CA, and an "issue" of this CA that is critical itself,
+    /// a property every CA knows, allow it. A server that refuses either does
+    /// not read the flag, or not the tag.
+    /// </summary>
+    [TestCase("unknown, not critical")]
+    [TestCase("known, critical")]
+    [Property("RFC", "8659 §4.1")]
+    [Property("Level", "—")]
+    public async Task A_Property_Not_Both_Critical_And_Unknown_Allows_The_Certificate(String Property)
+    {
+
+        var name = $"www.{NewZone()}";
+
+        if (Property == "known, critical")
+            DNS.AddCAA(name, 128, "issue", CAAIdentity);
+
+        else
+        {
+            DNS.AddCAA(name, 0, "x-unknown", "whatever");
+            DNS.AddCAA(name, 0, "issue",     CAAIdentity);
+        }
+
+        var outcome = await AskAsync(name);
+
+        Assert.That(outcome.Issued, Is.Not.Null, outcome.Said);
+
+    }
+
+    /// <summary>
     /// Section 4.3: where the Relevant RRset has an "issuewild", it alone
     /// counts for a wildcard - one of another CA forbids the wildcard of the
     /// name, though "issue" names this CA - and it <i>"MUST be ignored"</i>

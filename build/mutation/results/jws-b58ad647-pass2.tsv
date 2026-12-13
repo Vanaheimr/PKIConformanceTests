@@ -1,0 +1,7 @@
+libs/Hermod/Hermod/ACME/Server/ACMEJWS.cs	180	false-to-true	SURVIVED		0	#region (static) Parse(Body, MACAllowed = false)	#region (static) Parse(Body, MACAllowed = true)
+libs/Hermod/Hermod/ACME/Server/ACMEJWS.cs	346	false-to-true	KILLED	4 failed: An_Ed25519_Signature_Not_Of_64_Octets_Opens_No_Account("cut short"), An_Ed25519_Signature_Not_Of_64_Octets_Opens_No_Account("one octet more"), An_Ed25519_Signature_Not_Of_64_Octets_Opens_No_Account("cut short")	0	return false;	return true;
+libs/Hermod/Hermod/ACME/Server/ACMEJWS.cs	357	false-to-true	SURVIVED		0	return false;	return true;
+libs/Hermod/Hermod/ACME/Server/ACMEJWS.cs	486	false-to-true	SURVIVED		0	return false;	return true;
+libs/Hermod/Hermod/ACME/Server/ACMEJWS.cs	495	false-to-true	SURVIVED		0	return false;	return true;
+libs/Hermod/Hermod/ACME/Server/ACMEJWS.cs	519	equality-to-inequality	SURVIVED		0	return x.Length == Ed25519PublicKeyParameters.KeySize	return x.Length != Ed25519PublicKeyParameters.KeySize
+libs/Hermod/Hermod/ACME/Server/ACMEJWS.cs	725	logical-or-to-and	SURVIVED		0	if (x.Length != length || y.Length != length)	if (x.Length != length && y.Length != length)

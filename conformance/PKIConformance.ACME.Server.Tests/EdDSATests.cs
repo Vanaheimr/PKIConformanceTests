@@ -104,4 +104,33 @@ public class EdDSATests(String ServerName) : ACMEServerFixture(ServerName)
 
     }
 
+    /// <summary>
+    /// A signature of Ed25519 is 64 octets (RFC 8032, section 5.1.6), and one
+    /// of another length does not hold (section 5.1.7): not the key's own
+    /// signature cut short by an octet, nor the key's own with an octet after
+    /// it - which a verifier that reads the first 64 alone would take.
+    /// Whether the server implements EdDSA or refuses it, no account is opened.
+    /// </summary>
+    [TestCase("cut short")]
+    [TestCase("one octet more")]
+    [Property("RFC", "8037 §3.1, 8032 §5.1.7")]
+    [Property("Level", "MUST")]
+    public async Task An_Ed25519_Signature_Not_Of_64_Octets_Opens_No_Account(String Signature)
+    {
+
+        using var key   = RawKey.Generate("EdDSA");
+
+        var answer      = await Client.PostAsync(key, null, NewAccountURL, Agreed,
+                                                 Body: jws => {
+                                                     var    signature = RawBase64Url.Decode(jws.Signature);
+                                                     Byte[] spoiled   = Signature == "cut short" ? signature[..^1] : [ .. signature, 0x00 ];
+                                                     return RawJson.Object(("protected", RawJson.Quote(jws.Protected)),
+                                                                           ("payload",   RawJson.Quote(jws.Payload)),
+                                                                           ("signature", RawJson.Quote(RawBase64Url.Encode(spoiled))));
+                                                 });
+
+        AssertRefused(answer);
+
+    }
+
 }

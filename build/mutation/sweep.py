@@ -7,8 +7,9 @@ ACME is the PKI's still. A block's results are named by the commit of the
 repository of its first file.
 
 One mutant at a time (genmut.py) is planted into a file of the server, the block's
-judge - the cheapest test project that exercises it - is built and run, and the
-verdict recorded: KILLED where a test failed, SURVIVED where none did. A
+judge - the cheapest test project that exercises it, or two, where one does not
+see it all - is built and run, and the verdict recorded: KILLED where a test
+failed, SURVIVED where none did. A
 survivor is a line nothing in the suite is watching - or a mutation that
 changes nothing (an equivalent mutant), which only reading it tells apart.
 MUTATION.md has what the sweeps found.
@@ -61,18 +62,22 @@ TREE = os.environ.get("PKICONFORMANCE_MUTATION_TREE") or os.path.join(tempfile.g
 # ACME in HTTPAPI/PKIHTTPAPI.ACME.cs - moved into Hermod as they were.
 BLOCKS = {
     "jws":       dict(files=[r"libs\Hermod\Hermod\ACME\Server\ACMEJWS.cs"],       judge="Server"),
+    # The checks of CAA at the finalization and the challenges a server offers
+    # beside http-01 and dns-01 are seen by the validation tests alone: a
+    # mutant of the API is killed by either judge.
     "api":       dict(files=[r"libs\Hermod\Hermod\ACME\Server\ACMEServer.cs",
-                             r"libs\Hermod\Hermod\ACME\Server\ACMENames.cs"],     judge="Server"),
+                             r"libs\Hermod\Hermod\ACME\Server\ACMENames.cs"],     judge=[ "Server", "Validation" ]),
     "state":     dict(files=[r"libs\Hermod\Hermod\ACME\Server\ACMEState.cs"],     judge="Server"),
     "validator": dict(files=[r"libs\Hermod\Hermod\ACME\Server\ACMEValidator.cs"], judge="Validation"),
 
-    # What no ACME client reaches: the operator's JSON API beside ACME, and the
-    # key of a binding it takes away. Only the lines between each file's two
+    # What no ACME client reaches: the operator's JSON API beside ACME, and
+    # what of the state it alone calls - an account deactivated, the key of a
+    # binding made or taken away. Only the lines between each file's two
     # markers are planted, and the judge is the PKI's own tests of ACME - the
     # suite configures the PKI in-process, and never speaks this API.
     "operator":  dict(files=[r"libs\PKI\PKI\HTTPAPI\PKIHTTPAPI.ACME.cs", r"libs\Hermod\Hermod\ACME\Server\ACMEState.cs"],
                       spans={ "PKIHTTPAPI.ACME.cs": ("#region (private) The JSON API: GetACME(Request)", None),
-                              "ACMEState.cs":       ("public Boolean TryRemoveExternalAccountKey(",      "#region Issued certificates") },
+                              "ACMEState.cs":       ("public Boolean TryDeactivate(",                    "#region Issued certificates") },
                       judge="PKI",
                       filter="FullyQualifiedName~.ACMETests."),
 }
@@ -249,6 +254,41 @@ def span_of(path, markers):
     return range(start, end)
 
 
+def judge_mutant(rel, number, judges, baselines, timeouts, only):
+    """The verdict of the mutant planted: (verdict, detail) of the first judge
+    that kills it, or SURVIVED of them all - None where the compiler refuses
+    it. Of two judges, the detail names which."""
+
+    named = (lambda judge, text: "%s: %s" % (judge, text)) if len(judges) > 1 else (lambda judge, text: text)
+
+    for judge in judges:
+
+        before = os.path.getmtime(guard(judge, rel))
+        built  = build(judge)
+
+        if built.returncode != 0:
+            if COMPILER_ERROR.search((built.stdout or "") + (built.stderr or "")) is None:
+                sys.exit("a build failed without a compiler error: the machine, not the mutant. Stopped at %s:%d.\n%s"
+                         % (rel, number, ((built.stdout or "") + (built.stderr or ""))[-3000:]))
+            return None
+
+        if os.path.getmtime(guard(judge, rel)) <= before:
+            return ("STALE-BINARY", named(judge, "the assembly the judge loads was not rebuilt"))
+
+        verdict, baseline = test(judge, timeouts[judge], only), baselines[judge]
+
+        if verdict is TIMEOUT:
+            return ("TIMED-OUT", named(judge, "the judge still ran after %d s" % timeouts[judge]))
+        if verdict is None:
+            return ("NO-SUMMARY", named(judge, "the judge said nothing countable"))
+        if verdict[1] != baseline[1]:
+            return ("KILLED", named(judge, "%d of %d tests ran - the judge broke" % (verdict[1], baseline[1])))
+        if verdict[0] > 0:
+            return ("KILLED", named(judge, "%d failed: %s" % (verdict[0], ", ".join(verdict[2]))))
+
+    return ("SURVIVED", "")
+
+
 def main():
 
     if len(sys.argv) < 2 or sys.argv[1] not in BLOCKS:
@@ -259,7 +299,7 @@ def main():
     numbers = [ argument for argument in sys.argv[2:] if argument.isdigit() ]
     limit   = int(numbers[0]) if numbers else 0
     block   = BLOCKS[name]
-    judge   = block["judge"]
+    judges  = block["judge"] if isinstance(block["judge"], list) else [ block["judge"] ]
     only    = block.get("filter")
 
     repos   = list(dict.fromkeys(repo_of(file) for file in block["files"]))
@@ -286,27 +326,32 @@ def main():
     print("block   %s (%s)" % (name, ", ".join(block["files"])))
     for repo in repos:
         print("%-7s %s" % (repo, commit_of(repo)))
-    print("judge   %s%s" % (os.path.basename(tests(judge)), "" if only is None else " (%s)" % only))
+    print("judge   %s%s" % (", ".join(os.path.basename(tests(judge)) for judge in judges), "" if only is None else " (%s)" % only))
     print("mirror  %s - %d files synced" % (TREE, sync_mirror()))
     print(flush=True)
 
-    built = build(judge)
-    if built.returncode != 0:
-        sys.exit("the baseline does not build:\n" + ((built.stdout or "") + (built.stderr or ""))[-3000:])
+    baselines, timeouts = {}, {}
 
-    started  = time.time()
-    baseline = test(judge, only=only)
-    seconds  = time.time() - started
+    for judge in judges:
 
-    if baseline is TIMEOUT or baseline is None:
-        sys.exit("the baseline's judge gave no summary")
-    if baseline[0] != 0:
-        sys.exit("the baseline is not clean: %d of %d failed (%s)" % (baseline[0], baseline[1], ", ".join(baseline[2])))
+        built = build(judge)
+        if built.returncode != 0:
+            sys.exit("the baseline does not build:\n" + ((built.stdout or "") + (built.stderr or ""))[-3000:])
 
-    # A mutant that hangs costs ten times the clean run, not half an hour.
-    timeout = max(180, int(seconds * 10))
+        started  = time.time()
+        baseline = test(judge, only=only)
+        seconds  = time.time() - started
 
-    print("baseline: %d tests, none failed, in %.0f s - a mutant gets %d s" % (baseline[1], seconds, timeout), flush=True)
+        if baseline is TIMEOUT or baseline is None:
+            sys.exit("the baseline's judge %s gave no summary" % judge)
+        if baseline[0] != 0:
+            sys.exit("the baseline of %s is not clean: %d of %d failed (%s)" % (judge, baseline[0], baseline[1], ", ".join(baseline[2])))
+
+        # A mutant that hangs costs ten times the clean run, not half an hour.
+        baselines[judge] = baseline
+        timeouts[judge]  = max(180, int(seconds * 10))
+
+        print("baseline: %s, %d tests, none failed, in %.0f s - a mutant gets %d s" % (judge, baseline[1], seconds, timeouts[judge]), flush=True)
 
     mutants = []
     spans   = {}
@@ -363,32 +408,12 @@ def main():
             lines[number - 1] = mutated + "  /*MUTANT*/"
             write(path, "\n".join(lines), newline, bom)
 
-            before = os.path.getmtime(guard(judge, rel))
-            built  = build(judge)
+            outcome = judge_mutant(rel, number, judges, baselines, timeouts, only)
 
-            if built.returncode != 0:
-                if COMPILER_ERROR.search((built.stdout or "") + (built.stderr or "")) is None:
-                    sys.exit("a build failed without a compiler error: the machine, not the mutant. Stopped at %s:%d.\n%s"
-                             % (rel, number, ((built.stdout or "") + (built.stderr or ""))[-3000:]))
+            if outcome is None:
                 record(rel, number, op, nth, "NOT-VIABLE", "the compiler refuses it", original, mutated)
-                continue
-
-            if os.path.getmtime(guard(judge, rel)) <= before:
-                record(rel, number, op, nth, "STALE-BINARY", "the assembly the judge loads was not rebuilt", original, mutated)
-                continue
-
-            verdict = test(judge, timeout, only)
-
-            if verdict is TIMEOUT:
-                record(rel, number, op, nth, "TIMED-OUT", "the judge still ran after %d s" % timeout, original, mutated)
-            elif verdict is None:
-                record(rel, number, op, nth, "NO-SUMMARY", "the judge said nothing countable", original, mutated)
-            elif verdict[1] != baseline[1]:
-                record(rel, number, op, nth, "KILLED", "%d of %d tests ran - the judge broke" % (verdict[1], baseline[1]), original, mutated)
-            elif verdict[0] > 0:
-                record(rel, number, op, nth, "KILLED", "%d failed: %s" % (verdict[0], ", ".join(verdict[2])), original, mutated)
             else:
-                record(rel, number, op, nth, "SURVIVED", "", original, mutated)
+                record(rel, number, op, nth, outcome[0], outcome[1], original, mutated)
 
         finally:
             write(path, text, newline, bom)
@@ -397,7 +422,8 @@ def main():
                                            ", ".join("%s %d" % kv for kv in sorted(counts.items()))), flush=True)
 
     # The mirror rebuilt as it is, so that the next block's baseline is the PKI's.
-    build(judge)
+    for judge in judges:
+        build(judge)
 
     print("\ndone: " + ", ".join("%s %d" % kv for kv in sorted(counts.items())))
 

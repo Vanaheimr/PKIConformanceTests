@@ -8,12 +8,16 @@ line, or the change makes no difference (an *equivalent* mutant), and only
 reading the line tells the two apart. This file is that reading, at PKI
 `ba8324a9`, and the sweep again at `f5894b17`, after the fixes of the
 findings: what changed, the gaps it found, and what the bench reaches since
-([Again at `f5894b17`](#again-at-f5894b17)). Line numbers in
+([Again at `f5894b17`](#again-at-f5894b17)). Since Phase M the server is
+Hermod's, and the PKI hosts it: the sweep again at Hermod `b58ad647`
+([Again at Hermod `b58ad647`](#again-at-hermod-b58ad647)). Line numbers in
 [The blocks](#the-blocks) are those of `ba8324a9`.
 
-Paths below are relative to `libs/PKI/PKI/`. Results, one line per mutant,
-are in `build/mutation/results/<block>-<pki commit>.tsv` (pass 1) and
-`...-pass2.tsv` to `...-pass6.tsv` (the passes after it).
+Paths below are relative to `libs/PKI/PKI/`, up to the section on Hermod,
+which names its own. Results, one line per mutant, are in
+`build/mutation/results/<block>-<commit>.tsv` (pass 1), named by the PKI's
+commit and since Phase M by Hermod's, and `...-pass2.tsv` to
+`...-pass6.tsv` (the passes after it).
 
 ## Method
 
@@ -536,6 +540,190 @@ looked older than its outputs, and was not compiled anew. The first run of
 pass 2 ran 21 tests in its baseline and 25 for the mutants of `state`, and
 was thrown away; the mirror copies with the time of the copy now. Pass 1
 was not touched by it: it ran 21 tests throughout.
+
+## Again at Hermod `b58ad647`
+
+Phase M moved the server into Hermod (PLAN.md, §7.1): the files below are
+`libs/Hermod/Hermod/ACME/Server/`, and the PKI hosts them with its CA
+(`PKIACMEIssuer`), keeping the operator's JSON API
+(`HTTPAPI/PKIHTTPAPI.ACME.cs`) alone. The blocks plant Hermod's files now,
+their results named by Hermod's commit (`<block>-b58ad647*.tsv`):
+
+| Block | Files | Judge |
+|---|---|---|
+| `jws` | `ACMEJWS.cs` | `PKIConformance.ACME.Server.Tests` |
+| `state` | `ACMEState.cs` | `PKIConformance.ACME.Server.Tests` |
+| `api` | `ACMEServer.cs`, `ACMENames.cs` | `PKIConformance.ACME.Server.Tests`, then `PKIConformance.ACME.Validation.Tests` |
+| `validator` | `ACMEValidator.cs` | `PKIConformance.ACME.Validation.Tests` |
+| `operator` | the PKI's `PKIHTTPAPI.ACME.cs`, and of `ACMEState.cs` what the operator's API alone calls | the PKI's `ACMETests` |
+
+Each judge runs its tests against both servers, the PKI's and Hermod's
+own with the bench's CA (`ServersUnderTest.All`): a mutant of Hermod's is
+planted in both at once.
+
+Pass 1, 2026-12-12, Windows 11, Hermod `b58ad647`:
+
+| Block | Mutants | Killed | Timed out | Not viable | Survived | At `f5894b17`, last pass |
+|---|---|---|---|---|---|---|
+| `jws` | 66 | 59 | 0 | 0 | 7 | 5 of 58 |
+| `validator` | 64 | 48 | 0 | 3 | 13 | 4 of 15 |
+| `state` | 90 | 51 | 1 | 1 | 37 | 40 of 77 |
+| `api` | 246 | 175 | 5 | 17 | 49 | 62 of 242 |
+| **all** | **466** | **333** | **6** | **21** | **106** | |
+
+`validator` has four times the mutants of before: the HTTP client of
+http-01, its redirects and its TLS, and the lookups of CAA are Hermod's
+code within the file now, where the PKI called Hermod's before. The
+survivors, read one by one:
+
+| Kind | `jws` | `validator` | `state` | `api` | All |
+|---|---|---|---|---|---|
+| Equivalent: no behaviour changes, or only a log line, the text of a problem, an annotation | 6 | 7 | 14 | 26 | 53 |
+| Not stated by the RFCs, or a limit of the server's own | | 4 | 10 | 13 | 27 |
+| The operator's side, persistence, a race | | | 12 | | 12 |
+| Seen by the validation tests alone, which were no judge of `api` | | | | 9 | 9 |
+| **Gap, closed by a test** | **1** | **2** | **1** | **1** | **5** |
+| **Survived** | **7** | **13** | **37** | **49** | **106** |
+
+- **`jws`**:
+  - **Equivalent (6)**: L180, a region name; L357 and L486, defaults no
+    caller reaches; L495, a catch no input reaches; L725 (L619 before);
+    L519, `JWKOf` of an Ed25519 key, `==` as `!=`: neither CA of the bench
+    signs an Ed25519 key (.NET has none), so a CSR of one is badCSR either
+    way.
+  - **Gap, closed**: L346, the length of an EdDSA signature (RFC 8037
+    §3.1, RFC 8032 §5.1.7: 64 octets); `return false` as `return true`
+    took a signature of any other length for a good one, and no test had
+    sent one. Test: `An_Ed25519_Signature_Not_Of_64_Octets_Opens_No_Account`,
+    a signature one octet short and one octet long.
+- **`validator`**:
+  - **Equivalent (7)**: L134 `UseProxy` and L135 `UseCookies` (no proxy
+    and no cookie on the bench), L219 `NoDelay`, L326 the read loop, L585
+    `leaveInnerStreamOpen`; L466 ×2, the filter of a catch for a time-out
+    of its own: the bench's DNSClient gives up after 2 s, long before the
+    validator's 15 s, and with a TimeoutException, which the filter does
+    not take either way.
+  - **Not stated (3)**: L157 and L168, `ForceUpdate` of the lookups of TXT
+    and CAA (L105 at `f5894b17`); L382, a Location on an answer that is no
+    redirect, `||` as `&&`.
+  - **A limit of its own (1)**: L377, `MaxHTTP01Redirects` by one.
+  - **Gaps, closed (2)**:
+    - L392, a redirect to HTTPS on another port than 443: refused for
+      HTTP, never tried for HTTPS (RFC 8555 §8.3, §10.2). Test:
+      `A_Redirect_To_HTTPS_On_Another_Port_Is_Not_Followed`.
+    - L479, the issuer-critical flag, `&&` as `||`: a property critical
+      and known, or unknown and not critical, then forbade the
+      certificate, and no test had either (RFC 8659 §4.1). Test:
+      `A_Property_Not_Both_Critical_And_Unknown_Allows_The_Certificate`.
+- **`state`**:
+  - **Equivalent (14)**: eight `[NotNullWhen]` (L587, L647, L674, L714,
+    L715, L749, L813, L982); the pruning of nonces, L525 and L526's `||`;
+    a failed record of a certificate, only logged (L822, L825); the
+    pruning of the rate limit's memory, L942 ×2.
+  - **Not stated (7)**: a nonce of exactly an hour (L526's second `>`,
+    L548); the cleanup of what expired a day ago (L880, L896, L901 ×3).
+  - **Limits of its own (3)**: L526's first `>`, 100,000 nonces; L970 ×2,
+    300 pending orders.
+  - **Persistence (1)**: L107, `agreedToTerms` of an account read, which
+    nothing asks of after a restart. **A race (1)**: L593, `Taken = false`,
+    as at `f5894b17`.
+  - **The operator's side (10)**: L609 and L611, a binding's key taken
+    away meanwhile; L680 and L683, `TryDeactivate`; L737,
+    `TryNewExternalAccountKey`; L755, L760, L764, L767,
+    `TryRemoveExternalAccountKey`; L786, `IssuedFor`, which the server
+    calls no more. Planted again by `operator`, below.
+  - **Gap, closed**: L948, `>=` as `>`: a new order at the second its
+    Retry-After names was refused again, with a Retry-After of nothing.
+    Test: `A_New_Order_At_Its_Retry_After_Is_Taken`, the first order a
+    second before the others - with all of them at one second, L942
+    forgets the account first, and L948 is never asked.
+- **`api`**:
+  - **Equivalent (26)**: L269, the route has both parameters always; L317
+    `IdOfACME`; L797 (L861 before); L955, the first term's negation; the
+    text of a log line or a problem, L579, L747, L1174, L1269, L1364,
+    L1530, L1808, L1989; L1433, an empty element of the list of Links,
+    which RFC 9110 §5.6.1 has recipients accept; L1514, `<= Int32.MaxValue`
+    as before. Of `ACMENames.cs`, 12: L46, L52, L57, L59, L64 ×5, L65, L67,
+    no caller's name reaches them (addresses, `@` and `://` are refused
+    before, by the callers and by the settings); L107, `Format(true)`, as
+    the split takes `\n` and `,` alike.
+  - **Not stated (10)**: L357, `"profiles": {}`; L798, the type that sums
+    up subproblems; L1168, an authorization's lifetime; the commonName,
+    L1350, L1352 ×2, L1353; L1414 ×2, a guessed `alternate/{n}` answered
+    500 rather than 404; `ACMENames.cs` L70, a name of exactly 253
+    characters.
+  - **Limits of its own (3)**: L551 (ten contacts), L763 (100
+    identifiers), L843 (300 pending orders).
+  - **Seen by the validation tests alone (9)**: L881, tls-alpn-01 offered
+    for a wildcard; L1206 ×2, L1215, L1218, L1220, L1230 ×3, the CAA check
+    at the finalization. The judge of `api` was the server tests alone,
+    which neither offer tls-alpn-01 nor publish CAA: so `api` has two
+    judges now, the server tests first, and the validation tests for a
+    mutant they let live.
+  - **Gap, closed**: L1420, `!=` as `==`: an alternate chain named itself
+    among the alternates (RFC 8555 §7.4.2). Test:
+    `An_Alternate_Chain_Names_Not_Itself_As_Alternate`.
+
+Pass 2, 2026-12-12 and 13, the same commit, against the tests written for
+the gaps:
+
+| Block | Survivors of pass 1 | Killed now | Survive |
+|---|---|---|---|
+| `jws` | 7 | 1 | 6 |
+| `validator` | 13 | 2 | 11 |
+| `state` | 37 | 1 | 36 |
+| `api` | 49 | 4 | 45 |
+| **all** | **106** | **8** | **98** |
+
+The 5 gaps are closed: each new test kills the mutant it was written for,
+and no other survivor fell to them. The other 3 killed are of the 9 that
+the validation tests alone see, now that they judge `api` as well: L881
+(tls-alpn-01 for a wildcard), L1206's `==` and L1215 (the CAA check at the
+finalization). The other 6 of them, read:
+
+- **Equivalent (1)**: L1230's `||`, as the order was ready a moment before,
+  and a ready order has no certificate yet.
+- **Not stated (5)**: L1206's `||`, which of two refusals a finalization of
+  an order not ready gets where CAA forbids its names, orderNotReady or
+  caa; L1218 and L1220, the problem that sums up several, as L798; L1230's
+  `!=` and `is not null`, whether a refusal by CAA at the finalization is
+  kept as the order's `error`, which RFC 8555 §7.1.3 makes optional.
+
+Of the 445 mutants the compiler took at `b58ad647`, 347 are killed and 98
+survive; no gap is open, and the reading explains every one of the 98.
+
+Two runs of pass 2 went wrong, and were run again. At midnight into the
+13th the server tests turned red against both servers, on the clean code
+as well: finding S-23 (FINDINGS.md), dates of the state file read by the
+culture of the process. The two mutants of `state` planted after midnight
+(L970's `!=`, L982) were "killed" by it, and `api` refused to start, its
+baseline red. And the test of L948 had all its orders at one second, where
+L942 forgets the account before L948 is asked, so L948 survived it. These
+three of `state`, with the test of L948 corrected, and `api` ran again under
+`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`, in which the baselines are the
+same 746 and 125 tests, 7 and none skipped, and all green: L948 is killed,
+L970 and L982 survive.
+
+### `operator` at PKI `6933ca99`
+
+The block's span of `ACMEState.cs` now begins at `TryDeactivate`, the
+seam Hermod #484 made for the operator, and so takes `TryDeactivate` and
+`TryNewExternalAccountKey` as well (`operator-6933ca99.tsv`). Of 44
+mutants, 36 killed and 8 survive: the 3 of `eb99742b`, at their new lines
+(L209 and L211 of `PKIHTTPAPI.ACME.cs`, the log line of `DescribeACME`;
+L749, `[NotNullWhen]`), three more `[NotNullWhen]` (L674, L714, L715), and:
+
+- L683, `TryDeactivate` of an account deactivated already, `false` as
+  `true`: the API asks the account's status first and answers 409
+  (`PKIHTTPAPI.ACME.cs:264`); only two deactivations at once reach it.
+- L737, `TryNewExternalAccountKey` when the file cannot be written, `false`
+  as `true` with no key: the API then fails on the key, which is 500 as
+  well, and nothing is kept either way.
+
+Of the 10 of the operator's side among `state`'s survivors, the PKI's tests
+kill 5 (L680; L755, L760, L764, L767, in the span since `eb99742b`); L683
+and L737 are the two above; L609, L611 and L786 lie outside the span, read
+above.
 
 ## The blocks
 

@@ -167,6 +167,37 @@ public partial class FinalizeTests
 
     }
 
+    /// <summary>
+    /// Section 7.4.2: each link of the relation "alternate" <i>"SHOULD express
+    /// an alternative certificate chain"</i> - and of an alternate chain, the
+    /// chain itself is none: the links of an alternate name other chains,
+    /// not the alternate fetched.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8555 §7.4.2")]
+    [Property("Level", "SHOULD")]
+    public async Task An_Alternate_Chain_Names_Not_Itself_As_Alternate()
+    {
+
+        var account     = await NewAccountAsync();
+        var issued      = await Client.IssueAsync(account, Host, Loopback4);
+        var answer      = await Client.PostAsGetAsync(account, issued.CertificateURL);
+        var alternates  = answer.LinksOf("alternate");
+
+        Assert.That(alternates, Is.Not.Empty, $"an alternate chain, to the second root: {answer}");
+
+        foreach (var url in alternates)
+        {
+
+            var alternate = await Client.PostAsGetAsync(account, url);
+
+            AssertStatus(alternate, 200);
+            Assert.That(alternate.LinksOf("alternate"), Does.Not.Contain(url), $"the alternate {url} names itself as an alternative: {alternate}");
+
+        }
+
+    }
+
     #endregion
 
     #region (private) RawPEM(Text) / Contains(Body, Octets)

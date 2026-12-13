@@ -35,3 +35,10 @@ libs/Hermod/Hermod/ACME/Server/ACMEState.cs	755	negation-removed	KILLED	2 failed
 libs/Hermod/Hermod/ACME/Server/ACMEState.cs	760	false-to-true	KILLED	1 failed: AKeyOfABinding_IsMadeListedAndTakenAway_ByWhoMaySign	0	return false;	return true;
 libs/Hermod/Hermod/ACME/Server/ACMEState.cs	764	true-to-false	KILLED	2 failed: AKeyOfABinding_IsMadeListedAndTakenAway_ByWhoMaySign, WhatTheOperatorChangesOfACME_IsWritten_OrNotDone	0	return true;	return false;
 libs/Hermod/Hermod/ACME/Server/ACMEState.cs	767	false-to-true	KILLED	1 failed: WhatTheOperatorChangesOfACME_IsWritten_OrNotDone	0	return false;	return true;
+libs/Hermod/Hermod/ACME/Server/ACMEState.cs	674	false-to-true	SURVIVED		0	[NotNullWhen(false)] out String?  Error)	[NotNullWhen(true)] out String?  Error)
+libs/Hermod/Hermod/ACME/Server/ACMEState.cs	680	inequality-to-equality	KILLED	1 failed: AnAccountOfACME_IsListed_AndDeactivatedByTheAdministrator	0	if (Account.Status != "valid")	if (Account.Status == "valid")
+libs/Hermod/Hermod/ACME/Server/ACMEState.cs	683	false-to-true	SURVIVED		0	return false;	return true;
+libs/Hermod/Hermod/ACME/Server/ACMEState.cs	714	true-to-false	SURVIVED		0	[NotNullWhen(true)]  out ACMEExternalAccountKey? Key,	[NotNullWhen(false)]  out ACMEExternalAccountKey? Key,
+libs/Hermod/Hermod/ACME/Server/ACMEState.cs	715	false-to-true	SURVIVED		0	[NotNullWhen(false)] out String?                 Error)	[NotNullWhen(true)] out String?                 Error)
+libs/Hermod/Hermod/ACME/Server/ACMEState.cs	733	true-to-false	KILLED	6 failed: AChangeOfACMEFromAnotherSite_IsRefused_ARead_IsNot, AKeyOfABinding_IsMadeListedAndTakenAway_ByWhoMaySign, AnExternalAccountBinding_IsAKeyOfThePKI_UsedOnce	0	return true;	return false;
+libs/Hermod/Hermod/ACME/Server/ACMEState.cs	737	false-to-true	SURVIVED		0	return false;	return true;

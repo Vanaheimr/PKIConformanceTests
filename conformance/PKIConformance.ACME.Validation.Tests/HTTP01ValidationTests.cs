@@ -430,6 +430,42 @@ public class HTTP01ValidationTests(String ServerName) : ValidationFixture(Server
 
     }
 
+    /// <summary>
+    /// The same of HTTPS: a redirect to HTTPS on another port than the one
+    /// of HTTPS the server was told of is not followed, as a redirect to HTTP
+    /// on another port than http-01's is not
+    /// (<see cref="A_Redirect_To_Another_Port_Is_Not_Followed"/>).
+    /// </summary>
+    /// <remarks>
+    /// An interpretation, as there. The other port is one the host serves the
+    /// same key authorization on over TLS, with a certificate of the test's
+    /// own: what was refused is the port, not the answer.
+    /// </remarks>
+    [Test]
+    [Property("RFC", "8555 §8.3, §10.2")]
+    [Property("Level", "—")]
+    public async Task A_Redirect_To_HTTPS_On_Another_Port_Is_Not_Followed()
+    {
+
+        var now               = DateTimeOffset.UtcNow;
+        using var certificate = Untrusted("127.0.0.1", now.AddDays(-1), now.AddDays(30));
+        var other             = Host.ServeTLS(certificate);
+
+        var validation        = await ValidateAsync(Loopback4, "http-01", (token, keyAuthorization) => {
+                                    Host.AnswerChallenge(token, request => request.TLS
+                                                                               ? HostAnswer.Text(keyAuthorization)
+                                                                               : HostAnswer.Redirect($"https://127.0.0.1:{other}{ScriptedChallengeHost.ChallengePath(token)}"));
+                                });
+
+        var overTLS           = Host.RequestsOf(ScriptedChallengeHost.ChallengePath(validation.Token)).Where(request => request.TLS).ToArray();
+
+        Assert.Multiple(() => {
+            Assert.That(overTLS,           Is.Empty,              $"the redirect to HTTPS on port {other} was followed");
+            Assert.That(validation.Status, Is.EqualTo("invalid"), validation.ToString());
+        });
+
+    }
+
     #endregion
 
     #region Names
