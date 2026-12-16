@@ -23,7 +23,7 @@ suite's own, RFC vectors, openssl, and the peers.
 - [MUTATION.md](MUTATION.md) - what the suite would notice: the mutation
   sweep of the ACME server's code, survivor by survivor
 
-**State (2026-12-13, PKI `6933ca99`, Hermod `3f6a9176`):** phases 0 to 7
+**State (2026-12-15, PKI `b4169738`, Hermod `4ea216f6`):** phases 0 to 7
 and M done, and the diagonal of §4.7. Since Phase M the ACME server is
 Hermod's and the PKI hosts it with its CA; the server and validation suites,
 and the real clients, run against both servers - the PKI, and Hermod's
