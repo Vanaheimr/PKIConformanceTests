@@ -10,3 +10,18 @@
 # Not a Directory.Build.props: the PKI, Norn, Urdr and WWCP_* do not import
 # one from above, and Hermod and Styx would take everything else it said too.
 -p:SkipFrontendBuild=true
+
+# One MetrologicalCBOR for the whole build. Styx takes MetrologicalCBOR.NET
+# from beside itself; COSE.NET carries one as a submodule of its own and
+# references that copy unless told otherwise. Two paths are two projects of
+# one assembly name, at two revisions, and a CBORValue of the one is none to
+# the other. The path is relative to the project that reads it, and Styx/Styx
+# and COSE.NET/COSE both lie two directories below libs/. A global property
+# again, for the reason above.
+#
+# Said twice: the restore within a "dotnet build" has properties of its own
+# (-restoreProperty), and with those MSBuild gives it none of the -p ones. The
+# restore would then write the copy of COSE.NET into the project graph, and
+# whatever references COSE.NET would build and take that one.
+-p:MetrologicalCBORProject=../../MetrologicalCBOR.NET/MetrologicalCBOR/MetrologicalCBOR.csproj
+-restoreProperty:MetrologicalCBORProject=../../MetrologicalCBOR.NET/MetrologicalCBOR/MetrologicalCBOR.csproj

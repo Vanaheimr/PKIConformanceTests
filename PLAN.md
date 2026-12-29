@@ -402,6 +402,15 @@ property reaches every project alike, whereas `AdditionalProperties` on one
 ProjectReference would build Hermod and the rest twice, once with and once
 without it.
 
+*2026-12-29: three more, as `PKICLI` has them, which the masters need and the
+pins do not yet: MetrologicalCBOR.NET (Styx since 2026-12-16), COSE.NET
+(`WWCP_CoreData`) and TOTP.NET (Hermod). Without them the nightly's lane
+`against-submodule-masters` did not build from 2026-12-17 on. COSE.NET carries
+a MetrologicalCBOR.NET of its own, so `MetrologicalCBORProject` in
+`Directory.Build.rsp` points every project at the one in `libs/` - as `-p` for
+the build and as `-restoreProperty` for the restore within it, which sees no
+`-p` of that file.*
+
 ### 2.4 ToDos (§0.4)
 
 Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
@@ -1247,7 +1256,7 @@ interop/
 InteropReport/                      .trx → docs/INTEROP-MATRIX.md, by the cells the tests wrote (InteropCells.cs linked)
 docs/INTEROP-MATRIX.md              the matrices of the last run, generated
 fixtures/                           certbot/live-layout.json: what certbot writes into live/
-libs/  Styx  Hermod  Norn  Urdr  PKI  WWCP_Node  WWCP_Core
+libs/  Styx  Hermod  Norn  Urdr  PKI  WWCP_Node  WWCP_Core  MetrologicalCBOR.NET  COSE.NET  TOTP.NET
 ```
 
 No root `Directory.Build.props` (it would leak into the submodules), only

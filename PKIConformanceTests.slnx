@@ -15,8 +15,14 @@
     <Project Path="interop/PKIInterop.PublicCAs.Tests/PKIInterop.PublicCAs.Tests.csproj" />
   </Folder>
   <Folder Name="/libs/" />
+  <Folder Name="/libs/COSE.NET/">
+    <Project Path="libs/COSE.NET/COSE/COSE.csproj" />
+  </Folder>
   <Folder Name="/libs/Hermod/">
     <Project Path="libs/Hermod/Hermod/Hermod.csproj" />
+  </Folder>
+  <Folder Name="/libs/MetrologicalCBOR.NET/">
+    <Project Path="libs/MetrologicalCBOR.NET/MetrologicalCBOR/MetrologicalCBOR.csproj" />
   </Folder>
   <Folder Name="/libs/Norn/">
     <Project Path="libs/Norn/Norn/Norn.csproj" />
@@ -26,6 +32,9 @@
   </Folder>
   <Folder Name="/libs/Styx/">
     <Project Path="libs/Styx/Styx/Styx.csproj" />
+  </Folder>
+  <Folder Name="/libs/TOTP.NET/">
+    <Project Path="libs/TOTP.NET/TOTP/TOTP.csproj" />
   </Folder>
   <Folder Name="/libs/Urdr/">
     <Project Path="libs/Urdr/Urdr/Urdr.csproj" />

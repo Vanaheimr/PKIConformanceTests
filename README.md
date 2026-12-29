@@ -12,11 +12,12 @@ step-ca, Boulder and Let's Encrypt's staging as servers for the client; and
 the diagonal, Hermod's client against the PKI's server, every request and
 every answer judged by the suite.
 
-Hermod, the PKI and what they need (Styx, Norn, Urdr, WWCP_Node, WWCP_Core)
-are consumed as git submodules under `libs/`, so the suite can act as an
-unbiased referee and be run against any revision of them. Every assertion is
-checked against something that is neither Hermod nor the PKI: codecs of the
-suite's own, RFC vectors, openssl, and the peers.
+Hermod, the PKI and what they need (Styx, Norn, Urdr, WWCP_Node, WWCP_Core,
+MetrologicalCBOR.NET, COSE.NET, TOTP.NET) are consumed as git submodules
+under `libs/`, so the suite can act as an unbiased referee and be run against
+any revision of them. Every assertion is checked against something that is
+neither Hermod nor the PKI: codecs of the suite's own, RFC vectors, openssl,
+and the peers.
 
 - [PLAN.md](PLAN.md) - what is tested, how, in which order, and the ToDos
 - [FINDINGS.md](FINDINGS.md) - where the implementations deviate from the RFCs
