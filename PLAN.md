@@ -373,7 +373,7 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
 
 What the code does not have yet is listed as ToDos in §2.4.
 
-### 2.2 PKI — ACME server (moving to Hermod, §0.2)
+### 2.2 PKI — ACME server (in Hermod since phase M, §7.1)
 
 | Area | Present | RFC |
 |---|---|---|
@@ -501,7 +501,7 @@ verified (A.5). 90 natively in WSL; on Windows 89 and the one skip.*
 | 9773 §4.1 | ARI certificate ID | AKI.serial, serial with leading zero octet, vectors from the RFC |
 | 2986, 5280 | CSR | SAN set, CN length, key/signature algorithm, extensions; parsed with .NET's `CertificateRequest`, not Hermod |
 
-### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI ✅ 367
+### 4.2 Server (`PKIConformance.ACME.Server.Tests`) — `RawACMEClient` → PKI and Hermod's server ✅ 743
 
 *Phase 2, 2026-11-26: 224 tests besides phase 0's 15 directory and nonce
 tests; 29 red on Windows, 28 natively in WSL, all of them findings S-1 to
@@ -655,6 +655,11 @@ diagonal's 60; the PKI's own tests 300 of 300, and again
 once rebased onto `ee1c5d7` (npm packages of its frontend, the test SDK). The matrix stays at its run
 against PKI `89c3df48`: no cell of it signs with EdDSA.*
 
+*Since phase M (§7.1) every test here runs against both servers, but
+`RevocationStatusTests`, which is the PKI's alone. With the tests that closed
+the gaps of the sweep, and those of S-23: 743 of 743 on Debian 13, 742 in CI
+and the one of OCSP in the nightly (pins of 2026-12-15).*
+
 Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 
 | § | Cluster | Examples |
@@ -680,7 +685,7 @@ Grouped by RFC 8555 section; each line is a test cluster of 3–10 tests.
 | profiles draft | Profiles | `meta.profiles`, unknown → `invalidProfile`, order echoes profile, certificate fits it |
 | — | Persistence | accounts survive a restart, orders do not, and a client that re-orders afterwards succeeds |
 
-### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI → `ScriptedChallengeHost` ✅ 61
+### 4.3 Validation (`PKIConformance.ACME.Validation.Tests`) — PKI and Hermod's server → `ScriptedChallengeHost` ✅ 125
 
 *Phase 2, 2026-11-26: 40 tests - http-01 green throughout (the request,
 whitespace, wrong bodies and statuses, redirects and their loops, a host that
@@ -751,6 +756,10 @@ servers need not be, and one that does not is free to (section 5.2). The
 trackers are tests now, and one more of two cases: an `issuewild` of
 another CA forbids the wildcard, not the name itself. 61 of 61 green.*
 
+*Since phase M (§7.1) against both servers, but the self-tests of the bench's
+name server. With the tests that closed the gaps of the sweep: 125 of 125 on
+Debian 13 (pins of 2026-12-15).*
+
 http-01: 404/500, wrong body, trailing whitespace and CRLF (SHOULD ignore),
 leading whitespace (must fail), body > 8 KiB, slow body, redirects (to HTTPS
 with a bad certificate, to other ports, to other schemes, loops, > 10), Host
@@ -760,7 +769,7 @@ NXDOMAIN vs. empty answer, timeouts. The *policy* questions (redirect ports,
 private addresses) go into the "Interpretations" section of `FINDINGS.md`,
 because RFC 8555 does not settle them.
 
-### 4.4 Client (`PKIConformance.ACME.Client.Tests`) — Hermod → `ScriptedACMEServer` ✅ 172
+### 4.4 Client (`PKIConformance.ACME.Client.Tests`) — Hermod → `ScriptedACMEServer` ✅ 173
 
 *Phase 3, 2026-11-26: 161 tests of Hermod's client and certificate manager,
 and 5 of the bench itself (`BenchACMEServerTests`, by RawACME's client); 43
@@ -1230,8 +1239,8 @@ conformance/
   PKIConformance.ACME.Validation.Tests/
   PKIConformance.ACME.Client.Tests/
 interop/
-  PKIInterop.ACMEClients.Tests/     certbot and acme.sh (Debian's and upstream's), lego, dehydrated, uacme, Python's acme → PKI;
-                                    Posh-ACME, win-acme → PKI natively on Windows (WindowsInteropFixture)
+  PKIInterop.ACMEClients.Tests/     certbot and acme.sh (Debian's and upstream's), lego, dehydrated, uacme, Python's acme → PKI and Hermod's server;
+                                    Posh-ACME, win-acme → both, natively on Windows (WindowsInteropFixture)
   PKIInterop.ACMEServers.Tests/     Hermod → Pebble, step-ca, Boulder
   PKIInterop.Diagonal.Tests/        Hermod ↔ the PKI, in-process on the loopback (§4.7); BenchDiagonalTests: the judge of answers, RawCRL
   PKIInterop.PublicCAs.Tests/       Let's Encrypt staging (Online, opt-in)

@@ -218,8 +218,8 @@ every `dotnet build` and `dotnet test` in this tree.
   and its doc comment quotes the requirement and says why it exists; each test
   says the requirement level, `[Property("Level", "MUST")]`.
 - Server tests take the server from `ServersUnderTest`, never a product
-  directly: the ACME server is moving from the PKI into Hermod, and the same
-  tests will run against both.
+  directly: the same tests run against the PKI and against Hermod's server
+  with the bench's CA.
 - Assertions use the constraint model, and their messages carry the evidence:
   the server, its answer, the peer's output.
 
