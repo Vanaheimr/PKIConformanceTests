@@ -415,6 +415,10 @@ a MetrologicalCBOR.NET of its own, so `MetrologicalCBORProject` in
 the build and as `-restoreProperty` for the restore within it, which sees no
 `-p` of that file.*
 
+*2027-01-02: the pins need them too, Styx `bfea80b5` and Hermod `eec82aa9`.
+Neither moves alone: Norn and `WWCP_CoreData` of before do not build against
+a Styx without CBOR and COSE, so every submodule moved to its master.*
+
 ### 2.4 ToDos (§0.4)
 
 Each has tracker tests tagged `ToDo` (excluded from CI like `KnownIssue`).
