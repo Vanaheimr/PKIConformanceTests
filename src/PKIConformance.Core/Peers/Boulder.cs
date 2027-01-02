@@ -47,8 +47,18 @@ namespace PKIConformance.Core.Peers
         /// </summary>
         public const String  PublicNetV6  = "2602:80a:6000:abba";
 
-        /// <summary>What the suite lays over Boulder's compose file: its "public" network with both families.</summary>
+        /// <summary>
+        /// What the suite lays over Boulder's compose file: its "public" network with
+        /// both families, and the data of Vitess in memory. They are thrown away with
+        /// the stack anyway; and on a busy disk the MySQL within takes longer to set
+        /// them up than vttestserver waits for it: that one is killed, and no later
+        /// start gets along with the half of them it left behind.
+        /// </summary>
         private const String ComposeOverride = $$"""
+                                                 services:
+                                                   bvitess:
+                                                     tmpfs:
+                                                       - /vt/vtdataroot:mode=1777
                                                  networks:
                                                    publicnet:
                                                      enable_ipv6: true
@@ -211,6 +221,16 @@ namespace PKIConformance.Core.Peers
 
                     }
 
+                    while (!LintsInTime)
+                    {
+
+                        if (DateTime.UtcNow > deadline)
+                            throw new InvalidOperationException($"Boulder's linter did not answer in time: {boulder.Log}");
+
+                        Thread.Sleep(TimeSpan.FromSeconds(1));
+
+                    }
+
                 }
                 catch
                 {
@@ -232,6 +252,17 @@ namespace PKIConformance.Core.Peers
         /// <summary>Whether its WFE answers at the directory.</summary>
         private Boolean Answers
             => Wsl.Run($"curl -fs -o /dev/null {DirectoryURL}", TimeSpan.FromSeconds(15)).Success;
+
+        /// <summary>
+        /// Whether its linter, pkimetal, answers as fast as Boulder wants it to. Its
+        /// CA has every certificate linted and waits two seconds for it; pkimetal
+        /// takes half a minute after its start for the first one, and milliseconds
+        /// from then on. An order finalized before that is answered with a
+        /// serverInternal.
+        /// </summary>
+        private static Boolean LintsInTime
+            => Docker($"exec {Project}-boulder-1 curl -fs -m 1 -o /dev/null --unix-socket /var/run/pkimetal/pkimetal.sock " +
+                       "--data-urlencode b64input@/boulder/test/certs/ipki/va.boulder/cert.pem -d format=json -d severity=notice http://pkimetal/lintcert").Success;
 
         /// <summary>Whether its main container has given up already - its start.py exits when a service of it does not come up.</summary>
         private static Boolean IsExited

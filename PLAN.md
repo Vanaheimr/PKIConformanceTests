@@ -191,7 +191,11 @@ Status legend: ✅ done · 🔶 in progress · ⬜ planned · 📋 optional / do
   and only a public one - and no more than two certificates of one set of
   identifiers in three hours, so the forwarder takes an address of its own
   at every start. Vitess takes longer to become healthy the first time than
-  compose waits; the second `up` finds it so. And `compose down` keeps the
+  compose waits; the second `up` finds it so. On a busy disk none did: its
+  MySQL was killed while it set up its data, and never got along with the
+  half of them; since 2027-01-02 they lie in memory. Its CA gives the linter,
+  pkimetal, two seconds, which takes half a minute for its first certificate:
+  the tests wait until it answers in time. And `compose down` keeps the
   volumes, on which Boulder's MTC log does not start again ("tile exists"):
   the stack is taken down with them, before a start and after the tests.
 - **Pebble 2.10.3 refuses a request without a User-Agent** (RFC 8555,
